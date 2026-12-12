@@ -35,7 +35,7 @@ Never launch execution as an order. Give the executor the goals and intentions (
 2. where it disagrees and what it would change;
 3. what is missing to start.
 
-Resolve the disagreements with the user, update the plan, and only then continue. An executor with a clean context usually changes 30–40% of the brief — that is the expected result of this step, not a failure. Record the outcome as a short "objections resolved" note in the progress report. See [analytics-process-prototypes.md](../../../references/analytics-process-prototypes.md).
+Resolve the disagreements with the user, update the plan, and only then continue. An executor with a clean context usually changes 30–40% of the brief — that is the expected result of this step, not a failure. Record the outcome as a short "objections resolved" note in the progress report, with an estimate of the share of the brief that changed (e.g. `brief_changed: ~35%`). Well above 30–40% means the brainstorm missed something — go back to `$grace-hypothesis-scan`; near 0% means the executor did not really object — ask again with the goals restated. See [analytics-process-prototypes.md](../../../references/analytics-process-prototypes.md).
 
 ### Step 1: Load and Parse the Plan Once
 Read `docs/development-plan.xml`, `docs/knowledge-graph.xml`, and `docs/verification-plan.xml`, then build the execution queue.

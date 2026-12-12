@@ -12,4 +12,4 @@ GRACE (Graph-RAG Anchored Code Engineering) — методика Владими�
 
 ## Код этого репозитория
 
-`registry/`, `experiments/`, `tools/grace7/` написаны в этом репозитории и не являются кодом автора методики или osovv.
+`registry/`, `experiments/`, `tools/grace7/`, `tools/rubric/` (включая стартовую библиотеку битых идей) написаны в этом репозитории и не являются кодом автора методики или osovv.

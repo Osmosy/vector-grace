@@ -1,6 +1,6 @@
 # Аналитика с ИИ: процесс через прототипы, а не через бумагу
 
-> **Источник:** пост автора GRACE (Владимир Иванов, канал «AI Projects», декабрь 2026) о том, как он ведёт аналитику требований с ИИ и чему учит. Ранняя статья про «суперпозицию смыслов»: <https://vk.ru/@turboplanner-kot-shredingera-v-golove-u-gpt-kak-superpoziciya-smyslov-men>.
+> **Источник:** пост автора GRACE (Владимир Иванов, канал «AI Projects», декабрь 2026) о том, как он ведёт аналитику требований с ИИ и чему учит. Ранняя статья про «суперпозицию смыслов» (VK, 6 июля 2025): <https://vk.ru/@turboplanner-kot-shredingera-v-golove-u-gpt-kak-superpoziciya-smyslov-men>. Её примеры — про выбор архитектуры кода; перенос на аналитику требований сделан в посте 2026 года. Подробный разбор шага 1 и рубрик — [brainstorm-and-rubrics.md](brainstorm-and-rubrics.md).
 > **Актуально на:** 2026-12-12.
 > **Связано:** [hypothesis-superposition.md](hypothesis-superposition.md), [sdd-myths-and-anchors.md](sdd-myths-and-anchors.md), [claude-prototype-pipeline.md](claude-prototype-pipeline.md), [professions-of-refuge.md](professions-of-refuge.md), [verification-harder-than-generation.md](verification-harder-than-generation.md).
 
@@ -18,7 +18,7 @@
 
 ### 1. Мозговой штурм на суперпозиции смыслов и рубриках
 
-Полуавтомат: в диалоге с агентом вырабатываются предварительные требования. ИИ приносит варианты и оценивает их по критериям — в обучении LLM это техника рубрик, и в 2026 году так обучены даже модели уровня Flash. Человек должен понимать, как модель учили, и вмешиваться: задавать цели, акценты и веса критериев. Подробнее о разделении ролей — [hypothesis-superposition.md](hypothesis-superposition.md) и навык [grace-hypothesis-scan](../skills/grace/grace-hypothesis-scan/SKILL.md).
+Полуавтомат: в диалоге с агентом вырабатываются предварительные требования. ИИ приносит варианты и оценивает их по критериям — в обучении LLM это техника рубрик, и в 2026 году так обучены даже модели уровня Flash. Человек должен понимать, как модель учили, и вмешиваться: задавать цели, акценты и веса критериев. Подробнее о разделении ролей — [hypothesis-superposition.md](hypothesis-superposition.md) и навык [grace-hypothesis-scan](../skills/grace/grace-hypothesis-scan/SKILL.md). Вопросы для обсуждения и наша реконструкция приёмов (рубрика до вариантов, калибровочный вариант, несколько проходов, библиотека битых идей) — [brainstorm-and-rubrics.md](brainstorm-and-rubrics.md), инструмент — [tools/rubric](../tools/rubric/README.md).
 
 ### 2. Быстрые прототипы на HTML/JS и эскизы
 
@@ -54,7 +54,8 @@
 | Принцип «Синтез сверху вниз: Requirements → Technology → Plan → … → Code, никогда не прыгать в код» ([руководство](grace-methodology-guide.md)) | Цикл прототипов перед планом: требования-черновик → болванки и эскизы → рабочие прототипы с отчётами → утверждённый набор → план и сборка. «Не прыгать в код» относится к продуктовому коду, не к одноразовым прототипам. |
 | Агент получает задание и исполняет | Обязательный **раунд возражений** до исполнения — у исполнителя прототипа и у сборщика ([grace-plan](../skills/grace/grace-plan/SKILL.md), [grace-execute](../skills/grace/grace-execute/SKILL.md), [grace-multiagent-execute](../skills/grace/grace-multiagent-execute/SKILL.md)). Правка 30–40% постановки — норма, а не сбой. |
 | Верификация = тесты, трейсы, логи | Плюс **скрытый UI аналитика** как артефакт приёмки ([grace-verification](../skills/grace/grace-verification/SKILL.md)). |
-| Варианты оценивает модель | Критерии и веса рубрики задаёт аналитик; модель оценивает по ним ([grace-hypothesis-scan](../skills/grace/grace-hypothesis-scan/SKILL.md)). |
+| Варианты оценивает модель | Критерии и веса рубрики задаёт аналитик; модель оценивает по ним ([grace-hypothesis-scan](../skills/grace/grace-hypothesis-scan/SKILL.md), [tools/rubric](../tools/rubric/README.md)). |
+| Качество аналитики не измеряется | Доля постановки, изменённая исполнителем в раунде возражений, пишется в отчёт; заметно больше 30–40% — сигнал вернуться к штурму. |
 | Предварительная проверка применимости — про рутину, выгоду и риск | Плюс вопрос «есть ли у человека опыт отвергать битые идеи заказчика» ([agent-project-viability.md](agent-project-viability.md)). |
 
 ## Где это расходится с другими материалами репозитория

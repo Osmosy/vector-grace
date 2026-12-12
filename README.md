@@ -18,6 +18,8 @@
 | `references/grace-evolution-and-deprecations.md` | **Начинать отсюда.** Хронология 1.x → 2.0 → 7, таблица устаревшего (что, почему, чем заменено, когда старое ещё оправдано), миграция legacy-проекта |
 | `references/grace-log-envelope.md` | JSON-конверт логов: схема, классификаторы, Pandas/SQLite «одним движением», ECS/OTel, компромисс про «секретный язык» агентов |
 | `references/analytics-process-prototypes.md` | Аналитика с ИИ через прототипы: пять шагов, раунд возражений агента, «не читать, а смотреть», почему вернулся Agile |
+| `references/brainstorm-and-rubrics.md` | Мозговой штурм и рубрики: что сказал автор (пост 2026, статьи июля и сентября 2025), вопросы для обсуждения, RaR-категории, приёмы против шума и смещения, закон Гудхарта, вопросы к автору |
+| `tools/rubric/` | Рубрика для штурма: заморозка до вариантов, задания судье в разном порядке, подсчёт кодом, калибровочный вариант, коллапс человеком, библиотека битых идей (`python3 tools/rubric/rubric.py lint\|freeze\|plan\|score\|collapse`), 23 теста |
 | `tools/grace7/` | Шапка модуля `<module-contract>`, линтер ссылок, сборка `AGENTS.md` по папкам, проверка конверта логов (`python3 tools/grace7/grace7.py --root <проект> lint\|agents-md\|log-check`), 18 тестов |
 | `references/grace-methodology-guide.md` | Полное руководство (~24K); разделы о блочной разметке, графе и логах — legacy |
 | `references/agent-project-viability.md` | Pre-check: когда GRACE применим |
