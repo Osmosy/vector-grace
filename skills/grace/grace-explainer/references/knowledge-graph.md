@@ -1,5 +1,7 @@
 # Knowledge Graph Maintenance
 
+> **Legacy (GRACE 1.x–2.0).** Большой `knowledge-graph.xml` современные агенты не читают. В GRACE 7 — линтер ссылок по шапкам и проекции `AGENTS.md` по папкам (`tools/grace7`). См. [grace-evolution-and-deprecations.md](../../../../references/grace-evolution-and-deprecations.md).
+
 The file `docs/knowledge-graph.xml` is the single source of truth for the project's module structure. It maps every module, its public interface, its dependencies, and how modules connect to each other.
 
 ## Structure

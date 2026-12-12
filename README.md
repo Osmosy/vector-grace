@@ -1,4 +1,4 @@
-# Vector Grace 2.0
+# Vector Grace
 
 [![Ecosystem: Vector](https://img.shields.io/badge/Ecosystem-Vector-blue.svg)](https://osmosy.github.io/)
 
@@ -6,12 +6,22 @@
 
 **GRACE (Graph-RAG Anchored Code Engineering)** — методология навигации LLM-агентов по кодовой базе через контракты, семантическую разметку и граф знаний. Собрано по крупицам в Telegram-канале «AI Projects» Владимира Иванова.
 
+> **Статус.** Это неофициальная подборка по публичным постам автора GRACE. Автор в этом репозитории не участвует и прямо заявляет, что не ведёт никаких открытых GitHub-проектов с GRACE. Навыки `skills/grace/*` происходят от общественной реализации [osovv/grace-marketplace](https://github.com/osovv/grace-marketplace) (MIT, автор osovv) — см. [NOTICE.md](NOTICE.md). Лицензия этого репозитория относится к подборке, а не к методике.
+>
+> **Актуальность.** Действующая версия у автора — GRACE 7 (конец 2026). Разметка функций и блоков `START_BLOCK`/`END_BLOCK`, `knowledge-graph.xml` и плоские логи из ранних материалов и навыков устарели и оставлены как legacy-профиль для малых моделей и моделей с окном 4K. Что устарело и чем заменено — [references/grace-evolution-and-deprecations.md](references/grace-evolution-and-deprecations.md). У каждого нового справочного файла есть строка «Актуально на»: полгода для ИИ — вечность.
+
 ## Что внутри
 
 | Файл | Содержание |
 |------|-----------|
-| `SKILL.md` | Ядро GRACE — workflow, PCAM, уникальные теги, Controller/Worker, профили |
-| `references/grace-methodology-guide.md` | Полное руководство (~24K) |
+| `SKILL.md` | Ядро GRACE — workflow, PCAM, Controller/Worker, профили; что действует в GRACE 7 и что ушло в legacy |
+| `references/grace-evolution-and-deprecations.md` | **Начинать отсюда.** Хронология 1.x → 2.0 → 7, таблица устаревшего (что, почему, чем заменено, когда старое ещё оправдано), миграция legacy-проекта |
+| `references/grace-log-envelope.md` | JSON-конверт логов: схема, классификаторы, Pandas/SQLite «одним движением», ECS/OTel, компромисс про «секретный язык» агентов |
+| `references/analytics-process-prototypes.md` | Аналитика с ИИ через прототипы: пять шагов, раунд возражений агента, «не читать, а смотреть», почему вернулся Agile |
+| `references/brainstorm-and-rubrics.md` | Мозговой штурм и рубрики: что сказал автор (пост 2026, статьи июля и сентября 2025), вопросы для обсуждения, RaR-категории, приёмы против шума и смещения, закон Гудхарта, вопросы к автору |
+| `tools/rubric/` | Рубрика для штурма: заморозка до вариантов, задания судье в разном порядке, подсчёт кодом, калибровочный вариант, коллапс человеком, библиотека битых идей (`python3 tools/rubric/rubric.py lint\|freeze\|plan\|score\|collapse`), 23 теста |
+| `tools/grace7/` | Шапка модуля `<module-contract>`, линтер ссылок, сборка `AGENTS.md` по папкам, проверка конверта логов (`python3 tools/grace7/grace7.py --root <проект> lint\|agents-md\|log-check`), 18 тестов |
+| `references/grace-methodology-guide.md` | Полное руководство (~24K); разделы о блочной разметке, графе и логах — legacy |
 | `references/agent-project-viability.md` | Pre-check: когда GRACE применим |
 | `references/ax-tree-rules.md` | Семантический AX Tree для UI |
 | `references/deepseek-math-analysis.md` | GRACE глазами математика (5 принципов, AAG, Belief State) |
@@ -57,14 +67,16 @@
 
 ## Ключевые принципы
 
-1. **Примат замысла** — разработка с формальных XML-артефактов
-2. **Синтез по чертежу** — код = compile(DevelopmentPlan.xml)
-3. **Дуальность разметки** — якоря = шаблон + навигационная карта
+1. **Примат замысла** — цель и отбраковка идей за человеком; требования уточняются на прототипах, а не на бумаге
+2. **Контракт в шапке модуля** — стандартный XML, модуль до ~800 строк; разметка функций и блоков — только legacy-профиль
+3. **Проекции вместо графа** — граф не хранится файлом, линтер проверяет ссылки, агент получает `AGENTS.md` своей папки
 4. **Grep-first** — векторный поиск проигрывает grep (PwC, 2026)
-5. **Наблюдаемость** — belief state LLM → верифицируемый артефакт
+5. **Наблюдаемость** — JSON-конверт логов с классификаторами; доказательство в логе с полем для независимой проверки
+6. **Смотреть, а не читать** — приёмка через визуализацию и скрытый UI аналитика
 
 ## Основание
 
-- Автор: Владимир Иванов (Telegram-канал «AI Projects»)
-- GRACE 2.0: Doxygen для Python, Wenyan-prompting, GREP-hints
-- Подтверждено исследованиями: ETH Zurich (AGENTS.md −3%), PwC (grep > vector)
+- Автор методики: Владимир Иванов (Telegram-канал «AI Projects»); в этом репозитории не участвует
+- GRACE 7 (конец 2026): XML-шапка модуля, проекции `AGENTS.md` по папкам, JSON-конверт логов, процесс аналитики через прототипы
+- GRACE 2.0 (май 2026, устарело частично): Doxygen для Python, Wenyan-prompting, GREP-hints
+- Исследования: ETH Zurich (AGENTS.md −3%) — о контекстных файлах проекта в корне; к `AGENTS.md`, собранным из шапок кода по папкам, напрямую не относится (см. evolution). PwC — grep > vector

@@ -3,6 +3,8 @@ name: grace-init
 description: "Разворачивание структуры GRACE-фреймворка для нового проекта. Использовать при старте нового проекта по методологии GRACE — создаёт директорию docs/, AGENTS.md, CLAUDE.md (активация Claude Code), .claude/settings.json (SessionStart-хук) и XML-шаблоны для требований, технологий, плана разработки, плана верификации, графа знаний и контрактов операционных пакетов."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** шапки `<module-contract>` вместо графа; вместо одного корневого AGENTS.md — проекции по папкам (`python3 tools/grace7/grace7.py --root . agents-md`); логи — JSON-конверт. Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 Initialize GRACE framework structure for this project.
 
 ## Template Files
@@ -44,7 +46,9 @@ Read each template file, replace the `$PLACEHOLDER` variables with actual values
     - Replace `$PLACEHOLDER` variables with user-provided values
     - Write the result to the corresponding `docs/` path
 
-3. **Create or verify `AGENTS.md` at project root:**
+3. **GRACE 7 alternative (recommended for current models):** skip the graph template, ask the user to put a `<module-contract>` header into each module (see `tools/grace7/README.md`), then run `python3 tools/grace7/grace7.py --root . agents-md` to generate per-folder `AGENTS.md` projections and add `lint` + `agents-md --check` to CI. A short root `AGENTS.md` may still hold project-wide rules, but not a narrative map of modules. Steps below are the legacy profile.
+
+3a. **Create or verify `AGENTS.md` at project root (legacy):**
     - If `AGENTS.md` does not exist — read `assets/AGENTS.md.template`, fill in `$KEYWORDS` and `$ANNOTATION`, and write to project root
     - If `AGENTS.md` already exists — warn the user and ask whether to overwrite or keep the existing one
 

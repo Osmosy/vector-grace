@@ -3,6 +3,8 @@ name: grace-fix
 description: "Отладка и исправление проблемы через GRACE-семантическую навигацию с паттерном Prove-It. Использовать при встрече с багами, ошибками или неожиданным поведением — пройти по графу, плану верификации и семантическим блокам, написать ПАДАЮЩИЙ тест, который доказывает баг, применить точечное исправление, убедиться в прохождении теста и защититься от регрессии."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** ищи по коду события из JSON-лога: `grep -rn 'UPL.RETRY'` находит и шапку модуля (`<log-codes>`), и место эмиссии. Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 Debug and fix an issue using GRACE semantic navigation — with a **failing test written before the fix**.
 
 ## Prove-It Pattern
@@ -32,7 +34,12 @@ If the optional `grace` CLI is available, you may use:
 - `grace file show <path> --path <project-root> --contracts --blocks` when you already know the governed file and need its local/private navigation surface
 
 ### Step 2: Navigate to Block
-If the error contains a log reference like `[Module][function][BLOCK_NAME]`:
+If the error comes from a JSON-envelope log (GRACE 7):
+- take `module` and `event` from the record; `grep -rn '<event code>'` finds the module header that declares it in `<log-codes>` and the line that emits it
+- read the module header and the folder's `AGENTS.md` for context; follow `cid` across records to see the whole flow
+- load the log into a table when it is large: `pd.read_json(path, lines=True)` and filter by `cid` / `event`
+
+If the error contains a legacy log reference like `[Module][function][BLOCK_NAME]`:
 - Search for `START_BLOCK_BLOCK_NAME` in the codebase — this is the exact location
 - Read the containing function's CONTRACT for context
 

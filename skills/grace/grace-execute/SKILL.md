@@ -3,6 +3,8 @@ name: grace-execute
 description: "Выполнение полного GRACE-плана разработки шаг за шагом с пакетами контекста под управлением контроллера, выдержками из verification-plan, локальными ревью, поуровневой верификацией и коммитами после валидных последовательных шагов."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** перед исполнением — раунд возражений (шаг 0 ниже); вместо синхронизации графа — `agents-md` и `lint`. Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 Execute the development plan step by step, generating code for each pending module with validation and commits.
 
 ## Prerequisites
@@ -24,6 +26,16 @@ Keep execution **sequential**, but keep context handling and verification discip
 - Verification should be split across step, phase, and final-run levels instead of repeating whole-repo work after every clean step
 
 ## Process
+
+### Step 0: Objection Round (GRACE 7)
+
+Never launch execution as an order. Give the executor the goals and intentions (not only the task), the prototypes and their reports, and ask it to write back, before any code:
+
+1. where it agrees with the brief;
+2. where it disagrees and what it would change;
+3. what is missing to start.
+
+Resolve the disagreements with the user, update the plan, and only then continue. An executor with a clean context usually changes 30–40% of the brief — that is the expected result of this step, not a failure. Record the outcome as a short "objections resolved" note in the progress report, with an estimate of the share of the brief that changed (e.g. `brief_changed: ~35%`). Well above 30–40% means the brainstorm missed something — go back to `$grace-hypothesis-scan`; near 0% means the executor did not really object — ask again with the goals restated. See [analytics-process-prototypes.md](../../../references/analytics-process-prototypes.md).
 
 ### Step 1: Load and Parse the Plan Once
 Read `docs/development-plan.xml`, `docs/knowledge-graph.xml`, and `docs/verification-plan.xml`, then build the execution queue.

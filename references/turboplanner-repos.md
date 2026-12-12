@@ -1,5 +1,7 @@
 # Репозитории автора GRACE (Владимир Иванов)
 
+> **Важно (декабрь 2026).** Автор заявляет, что не ведёт никаких открытых GitHub-проектов с GRACE. Репозитории ниже — его рабочие и личные, а не реализации методики; описание `ai_tests` как «минималистичного GRACE» — наша интерпретация. Открытые реализации GRACE (например, osovv/grace-marketplace) автору не принадлежат — см. [grace-evolution-and-deprecations.md](grace-evolution-and-deprecations.md).
+
 ## GitHub
 
 - **TurboPlanner** — https://github.com/TurboPlanner (организация, 4 репо, 21 фолловер)

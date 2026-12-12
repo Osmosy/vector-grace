@@ -2,7 +2,7 @@
   <GlobalPolicy>
     <!-- Project-wide verification expectations.
 
-         <log-format>[Module][function][BLOCK_NAME] message</log-format>
+         <log-format>JSONL envelope: ts, level, module (M-xxx), event (AREA.EVENT from module log-codes), cid; optional seq, req, detail{}, evidence, human (required when evidence=true). See references/grace-log-envelope.md</log-format>
          <deterministic-first>true</deterministic-first>
          <module-level-focus>Fast deterministic checks close to the module.</module-level-focus>
          <wave-level-focus>Checks only merged surfaces touched by the current wave.</wave-level-focus>

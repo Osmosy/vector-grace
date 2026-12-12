@@ -21,7 +21,7 @@ While implementing:
 - Implement exactly what the module contract requires
 - Keep imports aligned with `DEPENDS`
 - Add or update module-local tests only
-- Keep logs traceable to `[Module][function][BLOCK_NAME]` where relevant
+- Keep logs traceable: JSON envelope with `module` and an `event` declared in the module's `<log-codes>` (legacy projects: `[Module][function][BLOCK_NAME]`)
 - Preserve substantive test-file markup when present
 - Run module-local verification only unless the controller explicitly expands scope
 

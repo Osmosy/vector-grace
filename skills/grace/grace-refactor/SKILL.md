@@ -3,6 +3,8 @@ name: grace-refactor
 description: "Безопасный рефакторинг кода под управлением GRACE: переименование, перенос, разделение, слияние или выделение модулей с синхронизацией контрактов, графа, верификации и семантической разметки."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** при переносе модуля правь его шапку; коды событий из `<log-codes>` переезжают вместе с модулем; проекции пересобери `agents-md`, ссылки проверь `lint`. Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 Refactor a GRACE project without letting architecture or verification drift.
 
 ## When to Use

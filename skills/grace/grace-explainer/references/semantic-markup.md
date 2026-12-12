@@ -1,5 +1,7 @@
 # Semantic Markup Convention
 
+> **Legacy (GRACE 1.x–2.0).** Контракты функций, блоки `START_BLOCK`/`END_BLOCK` и плоские маркеры логов оправданы только для малых моделей и окна 4K. В GRACE 7 — только XML-шапка `<module-contract>` и JSON-конверт логов. См. [grace-evolution-and-deprecations.md](../../../../references/grace-evolution-and-deprecations.md).
+
 Semantic markup in GRACE serves dual purpose: navigation anchors for RAG agents and attention anchors for LLM context management. Markers are not comments - they are load-bearing structure.
 
 ## Module Level (top of each file)

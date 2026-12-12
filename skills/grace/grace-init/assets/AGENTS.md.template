@@ -90,13 +90,11 @@ Use `ROLE` and `MAP_MODE` only when the file should be linted differently from a
 
 ## Logging and Trace Convention
 
-All important logs must point back to semantic blocks:
+All important logs are JSON-envelope records, one per line (see `references/grace-log-envelope.md` in vector-grace):
 ```
-logger.info(`[ModuleName][functionName][BLOCK_NAME] message`, {
-  correlationId,
-  stableField: value,
-});
+{"ts":"…","level":"INFO","module":"M-UPLOAD","event":"UPL.RETRY","cid":"…","req":["REQ-0001"],"detail":{"attempt":2}}
 ```
+`event` codes are declared in the module's `<log-codes>`. The legacy flat format `[ModuleName][functionName][BLOCK_NAME] message` is deprecated.
 
 Rules:
 - prefer structured fields over prose-heavy log lines

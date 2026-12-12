@@ -48,7 +48,7 @@ $KEYWORDS
 - Every code change either updates the knowledge graph or is a private-helper edit inside an already-governed file.
 - Every bug fix adds a regression entry to `docs/verification-plan.xml`.
 - Every new external dependency is justified in `development-plan.xml` (size, maintenance, license).
-- Log markers use the `[Module][function][BLOCK_NAME]` convention.
+- Logs use the JSON envelope (`module`, `event` from `<log-codes>`, `cid`, `req`, `detail`); the flat `[Module][function][BLOCK_NAME]` convention is deprecated.
 - XML artifacts use **unique ID-based tags** (`<M-CONFIG>`, not `<Module ID="M-CONFIG">`).
 
 ## Escape Hatch

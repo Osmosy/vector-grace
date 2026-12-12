@@ -3,6 +3,8 @@ name: grace-cli
 description: "Работа с опциональным `grace` CLI в GRACE-проекте. Использовать, когда нужно проверить GRACE-артефакты линтером, найти модули по именам или путям файлов, посмотреть общий/публичный контекст модуля или файловую/приватную разметку через `grace lint`, `grace module find`, `grace module show` и `grace file show`."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** `grace-cli` проверяет legacy-артефакты. Для GRACE 7 — `python3 tools/grace7/grace7.py --root . lint | agents-md --check | log-check <log>`. Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 Use the optional `grace` CLI as a fast GRACE-aware read/query layer.
 
 ## Prerequisites
