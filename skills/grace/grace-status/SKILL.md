@@ -3,6 +3,8 @@ name: grace-status
 description: "Показать текущее состояние здоровья GRACE-проекта. Использовать для обзора артефактов проекта, метрик кодовой базы, состояния графа знаний, покрытия верификацией и подсказок по следующим шагам."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** статус — `grace7.py lint --json` (модули, находки) и `agents-md --check` (актуальность проекций). Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 Show the current state of the GRACE project.
 
 ## Report Contents

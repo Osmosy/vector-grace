@@ -3,6 +3,8 @@ name: grace-explainer
 description: "Полный справочник по методологии GRACE. Использовать при объяснении GRACE пользователям, онбординге новых проектов или когда нужно самому разобраться во фреймворке — принципах, семантической разметке, графах знаний, контрактах, тестировании и конвенциях уникальных тегов."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** объясняй сначала действующую схему — шапка модуля, проекции `AGENTS.md`, JSON-конверт, процесс через прототипы; материал ниже описывает раннюю версию и должен так и называться. Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 # GRACE — Graph-RAG Anchored Code Engineering
 
 GRACE is a methodology for AI-driven code generation that makes codebases **navigable by LLMs**. It solves the core problem of AI coding assistants: they generate code but can't reliably navigate, maintain, or evolve it across sessions.

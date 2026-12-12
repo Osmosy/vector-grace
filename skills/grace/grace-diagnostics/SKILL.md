@@ -26,7 +26,7 @@ Nothing here waives the Prove-It rule of `$grace-fix`: a bug fix still needs a f
 ## Prerequisites
 
 - `docs/verification-plan.xml` with `V-M-xxx` entries — criteria are derived from it, not invented per run;
-- `MODULE_CONTRACT` / function contracts / `START_BLOCK_*` and log markers `[Module][function][BLOCK_NAME]` inside the module;
+- the module contract (GRACE 7: the `<module-contract>` header with `<log-codes>`; legacy: `MODULE_CONTRACT`, function contracts, `START_BLOCK_*` and `[Module][function][BLOCK_NAME]` markers);
 - a run that can write a machine-readable journal (JSONL), ideally into the module's own directory.
 
 ## Process
@@ -45,7 +45,7 @@ Each criterion gets a record: `id`, `stage`, `rule`, `why`. Keep them next to th
 
 For every transformation stage emit one event with: `rows_in`, `rows_out`, `unmatched` **by the same predicate the code uses**, `orphan_keys`, dimension duplicates with the fan-out multiplier, key-hygiene suspects (whitespace, case, homoglyphs, leading zeros, number/string mismatch), `sum_in` / `sum_out` / `delta` per numeric column, `distinct_keys_in` / `distinct_keys_out`, and an **offenders sample with full records** — counts alone give no context.
 
-Plus the always-needed envelope: `spec_id`, `correlation_id`, code version (commit hash), environment, timestamp, `signal`.
+Plus the always-needed envelope — use the JSON envelope from [grace-log-envelope.md](../../../references/grace-log-envelope.md): `ts`, `level`, `module`, `event` (= `signal`), `cid` (= `correlation_id`), `req` (= `spec_id`), with the stage counters inside `detail`; add code version (commit hash) and environment to `detail` or to the run header record.
 
 ### 3. Evaluate from the journal only
 

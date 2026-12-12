@@ -3,6 +3,8 @@ name: grace-verification
 description: "Проектирование и обеспечение тестирования, трасс и log-driven-верификации для GRACE-проекта, включая гейт реестра требований (покрытие спанов, три класса дрейфа, перезапуск чекера). Использовать, когда модулям нужны более сильные автотесты, проверки execution-trace или поддерживаемый verification-plan.xml, на который могут опираться автономные и мультиагентные сценарии."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** логи — JSON-конверт, а не `[Module][function][BLOCK_NAME]`; приёмка включает скрытый UI аналитика (см. разделы ниже). Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 Design verification that autonomous agents can trust: deterministic where possible, observable and traceable where equality checks alone are not enough.
 
 ## Prerequisites
@@ -57,7 +59,7 @@ Every scenario in that matrix must trace to a requirement record in the registry
 For each critical path, define the minimum telemetry needed to debug and verify it.
 
 At a minimum:
-- important logs must reference `[ModuleName][functionName][BLOCK_NAME]`
+- important logs use the JSON envelope (GRACE 7): `module` from the module header, `event` declared in its `<log-codes>`, `cid`, and `req` where the record belongs to a requirement — see [grace-log-envelope.md](../../../references/grace-log-envelope.md); check with `python3 tools/grace7/grace7.py --root . log-check <log>`. Legacy projects: `[ModuleName][functionName][BLOCK_NAME]`
 - each critical branch should be visible in the trace
 - side effects should be logged at a high-signal level
 - secrets, credentials, and sensitive payloads must be redacted or omitted
@@ -151,6 +153,16 @@ Use this packet to drive `$grace-fix` or to hand off the issue to another agent 
 
 If `docs/operational-packets.xml` exists, align the handoff to its canonical `FailurePacket` fields.
 
+## Analyst Hidden UI (GRACE 7)
+
+The human cannot read the volume of code agents produce — that is a dead end. Acceptance is done by **looking, not reading**. For every aspect that needs a human check, require the agent to build a hidden analyst surface that end users do not see:
+
+- dashboards over the JSON log (counts by `event`, records per `req`, `evidence` records with their `human` text);
+- graphs of data and control flow for backend internals;
+- buttons that launch simulations of scenarios with controlled inputs.
+
+List these surfaces in `docs/verification-plan.xml` next to the scenarios they cover. A residual drift of agents from the goals is expected even after automated checks; the hidden UI is where it becomes visible. See [analytics-process-prototypes.md](../../../references/analytics-process-prototypes.md), step 5.
+
 ## Requirements Registry Gate
 
 The registry (`docs/requirements-registry.xml` or `.jsonl`) is the source of truth for "what was asked". The spec, the development plan, module contracts and the evidence log are **derived views**: each carries `req_id` plus the hash of the requirement text it was derived from.
@@ -230,7 +242,7 @@ Thoughts that mean STOP — you are about to ship verification that autonomous a
 Stop immediately if any of the below apply — your verification plan is unsafe for autonomous or multi-agent execution:
 
 - A `V-M-xxx` entry references a test file or command that does not exist on disk.
-- A critical branch has no `[Module][function][BLOCK_NAME]` log marker or no trace assertion covering it.
+- A critical branch has no log event (GRACE 7: an `event` code declared in the module's `<log-codes>`; legacy: a `[Module][function][BLOCK_NAME]` marker) or no trace assertion covering it.
 - A refactor renamed semantic blocks but the verification-plan still references the old marker names.
 - Phase-level gates are missing entirely, and wave-level checks are doing phase-level work.
 - Test files contain scenario names and setup code but no `expect(...)` / `assert` statements.
@@ -257,7 +269,7 @@ Before claiming this skill is complete, confirm every box:
 
 - [ ] `docs/verification-plan.xml` updated and still well-formed (verification: open the file and confirm each touched `V-M-xxx` has targets, commands, scenarios, and markers)
 - [ ] Every critical branch has a stable log marker (verification: `grep -rn "\[.*\]\[.*\]\[.*\]" src/` matches the markers named in the plan)
-- [ ] Marker names in the plan exist in code AND match the block names (verification: for each marker `X`, `grep -rn "START_BLOCK_X" src/` returns exactly one match)
+- [ ] Marker names in the plan exist in code (GRACE 7: each event code is declared in exactly one module header — `grep -rn "<log-codes>.*X" src/`; legacy: `grep -rn "START_BLOCK_X" src/` returns exactly one match)
 - [ ] Module-, wave-, and phase-level commands are explicit and runnable (verification: each listed command executes, e.g. `bun test <path>` returns a real exit code)
 - [ ] Tests contain real assertions, not just scenario setup (verification: `grep -rEn "expect\(|assert(Equal|That|True|False)?\(" tests/` for each target test file)
 - [ ] No chain-of-thought or sensitive payloads logged (verification: `grep -rnE "reasoning|thought|password|token|secret" src/` in logged strings returns no hits that escape redaction)

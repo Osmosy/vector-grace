@@ -51,7 +51,7 @@
     <!-- Log-driven development needs stable evidence surfaces.
 
          <logger>$LOGGER_STACK</logger>
-         <log-format>[Module][function][BLOCK_NAME] message</log-format>
+         <log-format>JSONL envelope: ts, level, module (M-xxx), event (AREA.EVENT from module log-codes), cid; optional seq, req, detail{}, evidence, human (required when evidence=true). See references/grace-log-envelope.md</log-format>
          <required-fields>correlationId, actorId, requestId</required-fields>
          <redaction>Never log secrets, credentials, or raw high-risk payloads.</redaction>
     -->

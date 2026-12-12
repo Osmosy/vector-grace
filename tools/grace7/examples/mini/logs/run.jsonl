@@ -1,0 +1,5 @@
+{"ts":"2026-12-12T19:30:00.010Z","level":"INFO","module":"M-CONFIG","event":"CFG.LOADED","cid":"c-7f3a","seq":1,"detail":{"retries":3,"timeout_s":5.0}}
+{"ts":"2026-12-12T19:30:00.020Z","level":"INFO","module":"M-UPLOAD","event":"UPL.START","cid":"c-7f3a","seq":2,"req":["REQ-0001"],"detail":{"path":"a.bin","size":1048576}}
+{"ts":"2026-12-12T19:30:05.031Z","level":"WARN","module":"M-UPLOAD","event":"UPL.RETRY","cid":"c-7f3a","seq":3,"req":["REQ-0001"],"detail":{"attempt":2,"max":3,"cause":{"kind":"timeout","after_s":5.0}}}
+{"ts":"2026-12-12T19:30:05.140Z","level":"INFO","module":"M-STORAGE","event":"STO.PUT","cid":"c-7f3a","seq":4,"detail":{"key":"a.bin","bytes":1048576}}
+{"ts":"2026-12-12T19:30:05.150Z","level":"INFO","module":"M-UPLOAD","event":"UPL.DONE","cid":"c-7f3a","seq":5,"req":["REQ-0001"],"evidence":true,"human":"файл загружен со второй попытки после таймаута; повторов не больше лимита","detail":{"attempts":2,"max":3,"checksum_match":true}}

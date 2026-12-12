@@ -3,6 +3,8 @@ name: grace-multiagent-execute
 description: "Выполнение GRACE-плана разработки параллельными волнами под управлением контроллера с выбираемыми профилями безопасности, выдержками из verification-plan, пакетной синхронизацией общих артефактов и локальными ревью."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** перед раздачей волн — раунд возражений сборщика (шаг 0 ниже); вместо пакетной синхронизации графа — `agents-md` и `lint` controller'ом. Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 Execute a GRACE development plan with multiple agents while keeping planning artifacts and shared context consistent.
 
 ## Prerequisites
@@ -52,6 +54,10 @@ Default to `balanced` unless the user asks otherwise.
 Every module still gets a fresh worker. Do not optimize this workflow by reusing worker sessions across modules.
 
 ## Process
+
+### Step 0: Integrator Objection Round (GRACE 7)
+
+The controller acts as the integrator. Before building waves, give it all approved prototypes, their reports and the tasks, restate the refined goals (prototypes usually change the brief), and get its review: what it likes, what not, which integration questions are open. Resolve them with the user. Only then build waves and dispatch workers. Skipping this step and dispatching "by order" is the typical novice mistake. Under the `fast` profile the round is still mandatory; it is the one approval that profile keeps. See [analytics-process-prototypes.md](../../../references/analytics-process-prototypes.md).
 
 ### Step 1: Build the Execution Waves Once
 Read `docs/development-plan.xml`, `docs/knowledge-graph.xml`, and `docs/verification-plan.xml` once per run, then build the controller view of the execution queue.

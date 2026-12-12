@@ -3,7 +3,22 @@ name: grace-plan
 description: "Фаза архитектурного планирования GRACE. Использовать, когда определены требования и технологические решения и нужно спроектировать архитектуру модулей, создать контракты, описать потоки данных и задать точки верификации. Результат — development-plan.xml, verification-plan.xml и knowledge-graph.xml."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** план строится по утверждённым прототипам, а не по бумажным требованиям (см. «Prototype gate» ниже); модули — до ~800 строк с контрактом в шапке. Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 Run the GRACE architectural planning phase.
+
+## Prototype Gate (GRACE 7)
+
+Do not plan a product from paper requirements alone. Before Phase 1 confirm with the user:
+
+- [ ] every UI form has an agreed prototype (HTML/JS mock or prototype in the target stack); backend tasks have one too — UI fixes the inputs and outputs, so the front-end task is part of the back-end task;
+- [ ] every backend technology has a working prototype with an agent report;
+- [ ] each prototype was preceded by an **objection round**: the executing agent got goals and intentions, wrote where it agrees and where not, and the disagreements were resolved (rewriting 30–40% of the brief is normal);
+- [ ] the human analyst has rejected the "битые идеи" — expect to drop about half of the customer's ideas.
+
+If any box is open, route to prototyping first: [analytics-process-prototypes.md](../../../references/analytics-process-prototypes.md). Throwaway prototypes are not "jumping into code"; product code is.
+
+Module sizing: one contract per module in the `<module-contract>` header, modules up to ~800 lines (pre-training window ~32K). Function- and block-level contracts belong to the legacy profile.
 
 ## Prerequisites
 - `docs/requirements.xml` must exist and have at least one UseCase

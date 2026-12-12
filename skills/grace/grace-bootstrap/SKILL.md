@@ -3,6 +3,8 @@ name: grace-bootstrap
 description: "Использовать в начале любого разговора в репозитории, который может управляться GRACE. Устанавливает протокол активации: если GRACE-артефакты существуют, загружает минимальный контекст проекта и направляет запрос в подходящий grace-* скилл ДО любых действий (включая уточняющие вопросы, чтение файлов и правки кода)."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** не удаляй шапку `<module-contract>`; в legacy-проекте не трогай блоки, пока логи не переведены на JSON-конверт (см. миграцию). Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 <SUBAGENT-FAST-TRACK>
 If you were dispatched as a subagent for a narrowly scoped task, skip the full activation
 protocol below BUT you are still subject to GRACE integrity rules on the files you touch:

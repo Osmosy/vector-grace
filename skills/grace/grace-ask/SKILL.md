@@ -3,6 +3,8 @@ name: grace-ask
 description: "Ответ на вопрос о GRACE-проекте с прогрессивным раскрытием контекста. Использовать, когда у пользователя есть вопрос о кодовой базе, архитектуре, модулях или реализации — начинает с самого дешёвого уровня контекста, углубляется ТОЛЬКО при необходимости и даёт обоснованный ответ со ссылками на источники."
 ---
 
+> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** загружай контекст уровнями: `AGENTS.md` папки → шапка модуля → grep по `id` модуля или коду события. Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+
 Answer a question about the current GRACE project using the **smallest context that still answers
 correctly**. Naïve loading of every XML artifact and every governed file wastes tokens and buries
 the answer in noise.
