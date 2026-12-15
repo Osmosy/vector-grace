@@ -1,0 +1,3 @@
+{"req_id": "REQ-0001", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Не менее 3 повторов при сбое выгрузки, иначе пакет считается потерянным.", "note": "упрощённая запись для примера tools/grace7: поля source и req_hash опущены, registry/ её не примет"}
+{"req_id": "REQ-0002", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "После успешной загрузки временный файл удаляется.", "note": "«мелкое» требование: такие агент теряет чаще всего"}
+{"req_id": "REQ-0003", "rev": 1, "kind": "requirement", "strength": "should", "status": "rejected", "raw_text": "Загрузка идёт по FTP.", "note": "отвергнуто на прототипе"}

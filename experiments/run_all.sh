@@ -17,3 +17,6 @@ python3 phantom-join/run_log.py --orphan-amount && python3 phantom-join/evaluate
 
 hr "model-probe: как модель пишет модуль сама"
 python3 model-probe/analyze_probe.py
+
+hr "markup-stability: самопроверка измерителя на синтетических прогонах"
+(cd markup-stability && python3 -m unittest -q test_measure)
