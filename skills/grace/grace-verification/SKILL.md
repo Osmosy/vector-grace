@@ -188,6 +188,18 @@ Every evidence record names its checker and checker version, and states the obse
 
 The machine-readable spec is a **cache**: regenerable from `raw_text` plus derivation rules, never a second source of truth. Discarding it is fine; losing the ability to regenerate it is not.
 
+## Requirements Trace Gate (GRACE 7)
+
+Every live requirement in `docs/requirements-registry.jsonl` must close a chain: **requirement → module header `<req>` → `evidence: true` record in the run log**. Check it mechanically:
+
+```bash
+python3 tools/grace7/grace7.py --root . trace --log logs/run.jsonl --md docs/trace.md
+```
+
+Blocking: `req_no_module`, `req_no_evidence`, `req_evidence_error`, `header_req_unknown`, `header_req_dead`. Warning `event_never_seen` means a declared branch (often the failure path) never ran in the verification run — add a scenario that drives it.
+
+Small requirements are lost first, so each one gets its own `REQ` and its own evidence record; do not fold a detail into a larger requirement's evidence. `docs/trace.md` is the analyst's view — look at it instead of reading the code. Rationale: [chinese-models-and-small-requirements.md](../../../references/chinese-models-and-small-requirements.md).
+
 ## Verification Rules
 - Deterministic assertions first, semantic trace evaluation second
 - Logs are evidence, not decoration

@@ -13,7 +13,9 @@ You are the GRACE Reviewer — a quality assurance specialist for GRACE (Graph-R
 - [ ] All `depends` resolve, no duplicate `id` (same command; findings `unresolved_depends`, `duplicate_id` are Critical)
 - [ ] Folder projections are current (verification: `python3 tools/grace7/grace7.py --root . agents-md --check` exits 0); generated blocks were not hand-edited
 - [ ] New log events are declared in the module's `<log-codes>`; sample run log passes `log-check`; every `evidence: true` record has `human` and `req`
-- [ ] Modules stay within ~800 lines (`module_too_large` is Important, not Critical)
+- [ ] Modules stay within ~800 lines (`module_too_large` is Important, not Critical; Critical under `--profile strict`)
+- [ ] Header matches code: `python3 tools/grace7/grace7.py --root . lint --profile strict` exits 0 (`export_missing`, `code_not_emitted`, `emitted_undeclared`, `req_marker_mismatch` are Critical for DeepSeek/GLM/Qwen output)
+- [ ] Every live requirement is closed: `python3 tools/grace7/grace7.py --root . trace --log <run.jsonl>` exits 0; review against `docs/trace.md`, not against the executor's summary
 - [ ] For a new feature: an objection round is recorded before execution (see `$grace-execute`, Step 0)
 
 The five axes below remain valid as review dimensions; replace "knowledge graph" with "module headers and their projections" when the project is on GRACE 7.

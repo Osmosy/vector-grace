@@ -67,6 +67,15 @@ When the optional `grace` CLI is available, `grace module show M-XXX --path <pro
 ### Step 2: Execute Each Step Sequentially
 For each approved step, process exactly one module at a time.
 
+**Checkers in the loop (GRACE 7).** After every step, not at the end, run:
+
+```bash
+python3 tools/grace7/grace7.py --root . lint --profile strict
+python3 tools/grace7/grace7.py --root . trace --log <run.jsonl of this step's verification> --md docs/trace.md
+```
+
+A step is not done while either is red. The executor does not keep track of small obligations on its own and does not see a half-done detail until a checker shows it; DeepSeek in particular tends to lose small requirements (author's observation, December 2026 — see [chinese-models-and-small-requirements.md](../../../references/chinese-models-and-small-requirements.md)). Report the trace matrix, not the executor's own account of what it did. For DeepSeek, GLM and Qwen the strict profile is mandatory; for other models it is recommended.
+
 #### 2a. Implement the Module from the Step Packet
 Follow this protocol for the assigned module:
 - use the step packet as the primary source of truth

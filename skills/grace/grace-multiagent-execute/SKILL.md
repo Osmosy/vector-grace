@@ -34,7 +34,7 @@ Default to `balanced` unless the user asks otherwise.
 ### `safe`
 - Ask for approval on the proposed waves before dispatch
 - Run contract review and verification review for every module output
-- Run targeted graph sync after each wave and a full refresh at each phase boundary
+- Run targeted graph sync after each wave and a full refresh at each phase boundary (GRACE 7: after each wave the controller runs `grace7.py lint --profile strict` and `grace7.py trace` and blocks the next wave on red; see [chinese-models-and-small-requirements.md](../../../references/chinese-models-and-small-requirements.md))
 - Use when modules are novel, risky, or touch poorly understood integration surfaces
 
 ### `balanced` (default)
