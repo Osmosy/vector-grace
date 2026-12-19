@@ -352,6 +352,18 @@ class GateAndBrief(Base):
         self.assertFalse([x for x in f if x.severity == "BLOCK"])
         self.assertEqual({s["step"]: s["state"] for s in steps}["contract-diff"], "пропущен")
 
+    def test_gate_without_required_step_cannot_pass(self):
+        # без --log trace пропущен, а он обязателен по умолчанию: код 3, а не зелёный 0
+        self.assertEqual(self.run_cli("gate"), 3)
+        self.assertEqual(self.run_cli("gate", "--require", ""), 0, "явно снятое требование — осознанный выбор")
+        self.assertEqual(self.run_cli("gate", "--log", "logs/run.jsonl", "--require", "trace,sabotage"), 3)
+        self.assertEqual(self.run_cli("gate", "--require", "trace,nonsense"), 2)
+
+    def test_inputs_resolve_from_root(self):
+        self.assertEqual(self.run_cli("trace", "--log", "logs/run.jsonl"), 0)
+        self.assertEqual(self.run_cli("log-check", "logs/run.jsonl"), 0)
+        self.assertEqual(self.run_cli("gate", "--log", "logs/run.jsonl"), 0)
+
     def test_gate_red_when_any_step_red(self):
         self.edit("src/upload/storage.py", "def put(", "def put_object(")
         self.assertEqual(self.run_cli("gate", "--log", str(self.root / "logs/run.jsonl")), 1)

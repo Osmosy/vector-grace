@@ -18,7 +18,7 @@
 | `... contract-diff --base-ref origin/main` | Ослабление контракта относительно базы (`--base-dir` — каталог вместо ревизии). Блокируют: модуль исчез, `<req>`/код события/экспорт убран из шапки, новое `<assumes>`, требование удалено из реестра, переведено из `elicited`/`assumed` в `rejected`/`superseded`/`open`, ослаблено по силе (`must` → `should`), стало допущением. Одобрение в `docs/approvals.jsonl` (`code`, `target`, `by`, `reason` не короче 10 символов) превращает блок в предупреждение, но только если `by` — `human:имя`. Одобрение `agent:имя` — `self_approval`, кроме случая действующего делегирования от человека в `docs/delegations.jsonl` (`granted_to`, `granted_by: human:…`, `scopes` — коды находок, `expires`, `revoked`). С `--approvers who.json` (`{"human:имя": [e-mail]}`) автор строки одобрения по `git blame` обязан быть среди адресов этого человека. Убранное из шапки `<decision>` — предупреждение. |
 | `... sabotage --scenario "<команда> {root}"` | Для каждой строки модуля с комментарием-маркером `# REQ-NNNN` живого требования: копия проекта без этой строки → сценарий → `trace`. Требование осталось закрытым — `sabotage_survived`: доказательство не зависит от кода, который выполняет требование. Сценарий упал — `sabotage_crash` (слабый сигнал: маркер стоит на строке, без которой ломается синтаксис). |
 | `... trace --min-substrate staging` | Засчитывает только доказательства с субстрата не слабее заданного (`synthetic` < `test` < `staging` < `prod`; без поля — `synthetic`); остальные — `req_evidence_substrate`. Отделяет «зелёное в тестах» от «работает на реальных данных». |
-| `... gate --log <run.jsonl> [--base-ref origin/main] [--scenario "…{root}"]` | Все гейты одной командой: `lint` (по умолчанию strict), `agents-md --check`, `trace`, `log-check`, `contract-diff`, `isolation`, `sabotage`. Шаг без входа помечается «пропущен». Один код выхода для CI и проверки перед слиянием: «готово» — это когда прошли гейты, а не когда агент так сказал. |
+| `... gate --log <run.jsonl> [--base-ref origin/main] [--scenario "…{root}"] [--require trace,contract-diff,sabotage]` | Все гейты одной командой: `lint` (по умолчанию strict), `agents-md --check`, `trace`, `log-check`, `contract-diff`, `isolation`, `sabotage`. Шаг без входа помечается «пропущен». **Обязательные шаги** (`--require`, по умолчанию `trace`): если такой шаг пропущен — «НЕ ЗАПУЩЕН» и код выхода 3, а не зелёный 0: тишина не равна разрешению. `--require ''` снимает требование осознанно. «Готово» — это когда прошли гейты, а не когда агент так сказал. |
 | `... brief --log <run.jsonl> [--check]` | Бриф проекта первым блоком корневого `AGENTS.md`: модули, требования в силе и сколько закрыто, открытые обязательства, действующие и заменённые решения, открытые известные проблемы, как принять изменение. Рукописный текст после блока сохраняется. |
 | `... trace --require-formalization [--min-confidence 0.7]` | Требование без `docs/formalizations/REQ-NNNN.json` — блок. Формализация проверяется всегда, если файл есть: привязана к хэшу текста требования (`formalization_stale`), одобрена человеком (`formalization_unapproved`), у каждой неоднозначности есть ответ человека (`choice_unresolved`), неоднозначности и непокрытое записаны (`no_choices`, `not_covered_undeclared`). Доказательство ниже уровня формализации не засчитывается (`req_evidence_tier`). |
 | `... formalize REQ-NNNN --tier algorithmic [--choices-from choices.json]` | Заготовка формализации: текст и его хэш, вопросы (например, из `experiments/requirements-bridge --emit-choices`), пустые ответы. Пока человек не заполнит `chosen`, `by`, `statement`, `not_covered`, `approved_by`, `trace` её не примет. Существующий файл не перезаписывает. |
@@ -26,7 +26,9 @@
 | `... log-check <файл.jsonl>` | Проверяет конверт лога и сверяет `module` и `event` со шапками. `--no-headers` — без сверки. |
 | `... headers` | Все шапки в JSON (вход для своих скриптов). |
 
-Все команды принимают `--json` для машинного вывода.
+Все команды принимают `--json` для машинного вывода. Входные пути (`--log`, `--registry`, лог в `log-check`) считаются от `--root`, как в `registry/`; если от `--root` файла нет, а от текущего каталога есть — от текущего. Выходные (`--md`) — от текущего каталога.
+
+Коды выхода: `0` чисто, `1` блокирующие находки, `2` плохой вход, `3` запускать нельзя (обязательный шаг `gate` пропущен).
 
 ## Шапка модуля
 
@@ -107,7 +109,7 @@ Rattle (Anthropic, декабрь 2026) не доверяет генератор
 ## Проверка
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 100 тестов
+python3 -m unittest discover -s tests -t .     # 102 теста
 python3 grace7.py --root examples/mini lint --profile strict
 python3 grace7.py --root examples/mini trace --log examples/mini/logs/run.jsonl
 python3 grace7.py --root examples/mini sabotage --scenario "python3 $PWD/examples/run_mini.py {root}"

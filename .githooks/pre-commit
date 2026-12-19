@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Включить: git config core.hooksPath .githooks
+exec "$(git rev-parse --show-toplevel)/scripts/check_all.sh"

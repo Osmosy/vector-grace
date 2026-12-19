@@ -45,7 +45,7 @@
 Зависимостей нет: только stdlib, Python 3.10+.
 
 Коды выхода: 0 чисто (предупреждения допустимы), 1 блокирующие находки,
-2 плохой вход.
+2 плохой вход, 3 запускать нельзя (gate: обязательный шаг пропущен).
 """
 from __future__ import annotations
 
@@ -77,7 +77,19 @@ PREFIX_RE = re.compile(r"^\s*(?:#+|//+|--|;+|/\*+|\*/|\*)?\s?")
 LEVELS = {"TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL"}
 BEGIN = "<!-- grace7:begin — сгенерировано `grace7.py agents-md`, руками не править -->"
 END = "<!-- grace7:end -->"
-EXIT_OK, EXIT_BLOCK, EXIT_BAD_INPUT = 0, 1, 2
+EXIT_OK, EXIT_BLOCK, EXIT_BAD_INPUT, EXIT_CANNOT_RUN = 0, 1, 2, 3
+GATE_STEPS = ("lint", "agents-md", "trace", "contract-diff", "isolation", "sabotage")
+
+
+def resolve_input(root: Path, x: str) -> Path:
+    """Входной путь: абсолютный — как есть; иначе относительно --root, как в registry/.
+    Для обратной совместимости, если от --root файла нет, а от текущего каталога есть, — от текущего."""
+    p = Path(x)
+    if p.is_absolute():
+        return p
+    if (root / p).exists() or not p.exists():
+        return root / p
+    return p
 
 
 @dataclass
@@ -1479,6 +1491,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--checkers", default="checkers"); p.add_argument("--src", default="src")
     p.add_argument("--approvals", default="docs/approvals.jsonl"); p.add_argument("--delegations", default="docs/delegations.jsonl")
     p.add_argument("--approvers")
+    p.add_argument("--require", default="trace",
+                   help=f"обязательные шаги через запятую ({', '.join(GATE_STEPS)}); пропуск — код выхода 3. По умолчанию trace; '' — ничего")
     p = sub.add_parser("brief", help="бриф проекта в корневом AGENTS.md")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl")
     p.add_argument("--log", action="append", default=[])
@@ -1503,8 +1517,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "agents-md":
         return report(agents_md(root, a.name, a.check), a.json)
     if a.cmd == "trace":
-        reg = Path(a.registry) if Path(a.registry).is_absolute() else root / a.registry
-        logs = [Path(x) for x in a.log]
+        reg = resolve_input(root, a.registry)
+        logs = [resolve_input(root, x) for x in a.log]
         missing = [str(x) for x in [reg, *logs] if not x.is_file()]
         if missing:
             print("нет файла: " + ", ".join(missing), file=sys.stderr)
@@ -1541,20 +1555,35 @@ def main(argv: list[str] | None = None) -> int:
                 return EXIT_BAD_INPUT
             return report(contract_diff(base, root, a.registry, appr, dels, who), a.json)
     if a.cmd == "gate":
-        logs = [Path(x) for x in a.log]
+        logs = [resolve_input(root, x) for x in a.log]
+        required = [s.strip() for s in a.require.split(",") if s.strip()] if a.require else []
+        unknown = [s for s in required if s not in GATE_STEPS]
+        if unknown:
+            print(f"неизвестные шаги в --require: {', '.join(unknown)}; есть {', '.join(GATE_STEPS)}", file=sys.stderr)
+            return EXIT_BAD_INPUT
         missing = [str(x) for x in logs if not x.is_file()]
         if missing:
             print("нет файла: " + ", ".join(missing), file=sys.stderr)
             return EXIT_BAD_INPUT
         steps, findings = gate(root, a.profile, a.registry, logs, a.build, a.min_substrate, a.base_ref, a.scenario,
                                a.scenario_log, a.checkers, a.src, a.approvals, a.delegations, a.approvers)
+        missing_req = [s["step"] for s in steps if s["state"] == "пропущен" and s["step"] in required]
+        for s in steps:
+            if s["step"] in missing_req:
+                s["state"] = "НЕ ЗАПУЩЕН"
+                s["note"] += " — шаг обязателен (--require)"
         if not a.json:
             for s in steps:
                 extra = f" ({s['blocking']} блок., {s['warnings']} пред.)" if "blocking" in s else ""
-                print(f"{s['state']:9} {s['step']:22}{extra} {s['note']}")
-        return report(findings, a.json, {"steps": steps} if a.json else None)
+                print(f"{s['state']:10} {s['step']:22}{extra} {s['note']}")
+        rc = report(findings, a.json, {"steps": steps, "required_not_run": missing_req} if a.json else None)
+        if missing_req:
+            # пропуск обязательного шага — не «зелёный»: тишина не равна разрешению
+            print(f"обязательные шаги не запущены: {', '.join(missing_req)} — код выхода 3", file=sys.stderr)
+            return EXIT_CANNOT_RUN
+        return rc
     if a.cmd == "brief":
-        logs = [Path(x) for x in a.log]
+        logs = [resolve_input(root, x) for x in a.log]
         return report(brief(root, a.registry, logs, a.name, a.check), a.json)
     if a.cmd == "sabotage":
         if not (root / a.registry).is_file():
@@ -1568,7 +1597,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "isolation":
         return report(isolation(root, a.checkers, a.src), a.json)
     if a.cmd == "log-check":
-        log = Path(a.log)
+        log = resolve_input(root, a.log)
         if not log.is_file():
             print(f"нет файла {log}", file=sys.stderr)
             return EXIT_BAD_INPUT
