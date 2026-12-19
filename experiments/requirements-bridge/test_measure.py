@@ -23,8 +23,8 @@ class Bridge(unittest.TestCase):
         self.assertNotIn("S7", self.res["divergent"])
 
     def test_boundary_queue_date_extension_and_timezone_diverge(self):
-        self.assertEqual(set(self.res["divergent"]), {"S3", "S4", "S5", "S6", "S8"})
-        self.assertAlmostEqual(self.res["ambiguity"], 5 / 8)
+        self.assertEqual(set(self.res["divergent"]), {"S3", "S4", "S5", "S6", "S8", "S10"})
+        self.assertAlmostEqual(self.res["ambiguity"], 6 / 11, places=3)
 
     def test_identical_formalizations_show_zero_ambiguity(self):
         d = Path(tempfile.mkdtemp())
@@ -38,8 +38,21 @@ class Bridge(unittest.TestCase):
 
     def test_choices_feed_grace7_formalize(self):
         ch = measure.choices(SCEN, self.res)
-        self.assertEqual(len(ch), 5)
+        self.assertEqual(len(ch), 6)
         self.assertTrue(all(c["question"] and len(c["options"]) >= 2 for c in ch))
+
+    def test_minimal_pairs_catch_accidents_of_writing(self):
+        self.assertEqual(self.res["pair_violations"], {"model_a": ["P1", "P3"], "model_b": ["P1", "P2"], "model_c": []})
+
+    def test_strict_pairs_exit_code(self):
+        self.assertEqual(measure.main(["--strict-pairs"]), 1)
+        d = Path(tempfile.mkdtemp())
+        try:
+            for n in ("x", "y"):
+                shutil.copy(HERE / "formalizations" / "model_c.py", d / f"{n}.py")
+            self.assertEqual(measure.main(["--strict-pairs", "--dir", str(d)]), 0)
+        finally:
+            shutil.rmtree(d)
 
     def test_crashing_formalization_is_a_result_not_a_crash(self):
         class Boom:
