@@ -1,6 +1,8 @@
 """Прогон примера mini: одна неудачная попытка записи, затем успех. Пишет mini/logs/run.jsonl.
 
-python3 tools/grace7/examples/run_mini.py
+python3 tools/grace7/examples/run_mini.py [КОРЕНЬ_ПРОЕКТА]
+
+Корень можно передать аргументом: так `grace7.py sabotage` гоняет сценарий на копиях.
 """
 import io
 import os
@@ -8,7 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-MINI = Path(__file__).resolve().parent / "mini"
+MINI = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent / "mini"
 sys.path.insert(0, str(MINI))
 
 import src.log as L  # noqa: E402
@@ -28,6 +30,9 @@ class Flaky(dict):
 
 
 def main() -> None:
+    # Оператор настроил 1 попытку; требование REQ-0001 обязано поднять её до трёх.
+    # Без этого сценарий не проверял бы требование: при значении по умолчанию (3) защита не нужна.
+    os.environ.setdefault("UPLOAD_RETRIES", "1")
     buf = io.StringIO()
     L.stream = buf
     S.backend = Flaky()

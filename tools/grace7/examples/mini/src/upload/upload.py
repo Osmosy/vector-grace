@@ -5,6 +5,7 @@
 #   <export>upload_file(path, cid) -> UploadResult</export>
 #   <req>REQ-0001 REQ-0002</req>
 #   <log-codes>UPL.START UPL.RETRY UPL.DONE UPL.FAIL UPL.TMP_CLEANED</log-codes>
+#   <assumes>Хранилище подтверждает запись только после того, как данные сохранены (put не возвращается раньше)</assumes>
 # </module-contract>
 import hashlib
 import os
@@ -13,6 +14,8 @@ from dataclasses import dataclass
 from src.config import load_config
 from src.log import emit
 from src.upload.storage import put
+
+MIN_RETRIES = 3
 
 
 @dataclass
@@ -25,23 +28,26 @@ def upload_file(path: str, cid: str) -> UploadResult:
     cfg = load_config(cid)
     data = open(path, "rb").read()
     emit("M-UPLOAD", "UPL.START", cid, req=["REQ-0001"], detail={"path": path, "bytes": len(data)})
-    for attempt in range(1, cfg.retries + 1):  # REQ-0001
+    max_attempts = cfg.retries
+    max_attempts = max(max_attempts, MIN_RETRIES)  # REQ-0001
+    for attempt in range(1, max_attempts + 1):
         try:
             digest = put(os.path.basename(path), data, cid)
         except OSError as e:
             emit("M-UPLOAD", "UPL.RETRY", cid, level="WARN", req=["REQ-0001"],
-                 detail={"attempt": attempt, "max": cfg.retries, "cause": repr(e)})
+                 detail={"attempt": attempt, "max": max_attempts, "configured": cfg.retries, "cause": repr(e)})
             continue
         ok = digest == hashlib.sha256(data).hexdigest()
         emit("M-UPLOAD", "UPL.DONE", cid, req=["REQ-0001"], evidence=True,
-             human=f"файл загружен с попытки {attempt} из {cfg.retries}; контрольная сумма {'совпала' if ok else 'НЕ совпала'}",
-             detail={"attempts": attempt, "max": cfg.retries, "checksum_match": ok})
+             human=f"файл загружен с попытки {attempt} из {max_attempts}; контрольная сумма {'совпала' if ok else 'НЕ совпала'}",
+             detail={"attempts": attempt, "max": max_attempts, "configured": cfg.retries, "checksum_match": ok})
         os.remove(path)  # REQ-0002
-        emit("M-UPLOAD", "UPL.TMP_CLEANED", cid, req=["REQ-0002"], evidence=True,
-             human="временный файл удалён после успешной загрузки",
-             detail={"path": path, "exists_after": os.path.exists(path)})
+        gone = not os.path.exists(path)  # доказательство — факт после действия, а не сам факт вызова
+        emit("M-UPLOAD", "UPL.TMP_CLEANED", cid, level="INFO" if gone else "ERROR", req=["REQ-0002"], evidence=True,
+             human="временный файл удалён после успешной загрузки" if gone else "временный файл остался после загрузки",
+             detail={"path": path, "exists_after": not gone})
         return UploadResult(ok=ok, attempts=attempt)
     emit("M-UPLOAD", "UPL.FAIL", cid, level="ERROR", req=["REQ-0001"], evidence=True,
-         human=f"загрузка не удалась за {cfg.retries} попыток; пакет считается потерянным",
-         detail={"attempts": cfg.retries})
-    return UploadResult(ok=False, attempts=cfg.retries)
+         human=f"загрузка не удалась за {max_attempts} попыток; пакет считается потерянным",
+         detail={"attempts": max_attempts, "configured": cfg.retries})
+    return UploadResult(ok=False, attempts=max_attempts)

@@ -16,6 +16,10 @@ You are the GRACE Reviewer — a quality assurance specialist for GRACE (Graph-R
 - [ ] Modules stay within ~800 lines (`module_too_large` is Important, not Critical; Critical under `--profile strict`)
 - [ ] Header matches code: `python3 tools/grace7/grace7.py --root . lint --profile strict` exits 0 (`export_missing`, `code_not_emitted`, `emitted_undeclared`, `req_marker_mismatch` are Critical for DeepSeek/GLM/Qwen output)
 - [ ] Every live requirement is closed: `python3 tools/grace7/grace7.py --root . trace --log <run.jsonl>` exits 0; review against `docs/trace.md`, not against the executor's summary
+- [ ] The contract is not weakened: `python3 tools/grace7/grace7.py --root . contract-diff --base-ref origin/main` exits 0; every new line in `docs/approvals.jsonl` was written by a human, with a plausible reason
+- [ ] Evidence depends on code: `grace7.py sabotage` kills every mutant; each `must` requirement has a `# REQ-NNNN` marker on the line that fulfils it
+- [ ] The Assumptions section of `docs/trace.md` is read in full; every new assumption is justified
+- [ ] For money, permissions or data integrity: `$grace-red-team` has run and `docs/known-issues.md` is updated
 - [ ] For a new feature: an objection round is recorded before execution (see `$grace-execute`, Step 0)
 
 The five axes below remain valid as review dimensions; replace "knowledge graph" with "module headers and their projections" when the project is on GRACE 7.
