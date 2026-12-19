@@ -1,4 +1,5 @@
 """Самопроверка measure.py на синтетических прогонах из примера tools/grace7/examples/mini."""
+import json
 import shutil
 import sys
 import tempfile
@@ -44,6 +45,18 @@ class Measure(unittest.TestCase):
     def test_clean_model_is_stable(self):
         s = self.res["model-a"]["summary"]
         self.assertEqual({k: s[k]["min"] for k in measure.METRICS}, {"header": 1.0, "consistent": 1.0, "log": 1.0, "trace": 1.0})
+
+    def test_assumed_closed_requirement_counts_as_closed(self):
+        # trace ставит assumed-требованию «ok (допущено)»; в замере оно тоже закрыто
+        runs = self.tmp / "runs2"
+        shutil.copytree(MINI, runs / "model-c" / "r1", ignore=shutil.ignore_patterns("__pycache__", "AGENTS.md"))
+        reg = runs / "model-c" / "r1" / "docs" / "requirements-registry.jsonl"
+        rec = json.loads(reg.read_text(encoding="utf-8").splitlines()[1])
+        rec.update({"rev": 2, "status": "assumed"})
+        with open(reg, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        res = measure.measure(runs)
+        self.assertEqual(res["model-c"]["summary"]["trace"]["min"], 1.0)
 
     def test_drifting_run_drags_minimum_not_only_mean(self):
         s = self.res["model-b"]["summary"]

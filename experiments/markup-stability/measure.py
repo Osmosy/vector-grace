@@ -50,7 +50,7 @@ def measure_run(root: Path) -> dict:
     reg = root / "docs" / "requirements-registry.jsonl"
     if reg.is_file() and logs:
         rows, _ = grace7.trace(root, reg, logs)
-        out["trace"] = sum(r["state"] == "ok" for r in rows) / len(rows) if rows else None
+        out["trace"] = sum(r["state"].startswith("ok") for r in rows) / len(rows) if rows else None  # "ok (допущено)" — тоже закрыто
     return out
 
 
