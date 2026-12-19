@@ -1,4 +1,6 @@
-**Русский** | [English](README.en.md)
+<p align="center">
+  <strong>Русский</strong> · <a href="./README_EN.md">English</a>
+</p>
 
 # Vector Grace
 
