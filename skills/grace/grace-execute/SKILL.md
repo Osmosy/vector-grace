@@ -86,6 +86,7 @@ A step is not done while either is red. The executor does not keep track of smal
 - copy requirement ids, module ids and event codes from the output, never guess them;
 - **never get a pass by weakening the contract**: do not remove a `<req>`, an event code or an export from a header, do not mark a requirement `rejected`/`superseded`/`assumed`, do not add an `<assumes>` to make a check green. `contract-diff --base-ref origin/main` blocks all of these without a human approval in `docs/approvals.jsonl`;
 - if an obligation cannot be closed, say which one is open and why — that is a valid result, a weakened contract is not;
+- never resolve an ambiguity of a requirement silently in code: if the text admits two readings and `docs/formalizations/REQ-NNNN.json` does not answer it, stop and add the question to the formalization for a human;
 - write evidence as a fact checked after the action (the file is gone, the sum matches), not as a record that the action was called; `sabotage` will show evidence that does not depend on the code.
 
 See [rattle-formal-verification.md](../../../references/rattle-formal-verification.md) and [grace-threat-model.md](../../../references/grace-threat-model.md).

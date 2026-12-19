@@ -27,6 +27,14 @@
 границы; доказательство несёт субстрат (`--min-substrate`); `gate` — один код выхода
 для слияния; `brief` — проект брифует сам себя в корневом AGENTS.md.
 
+Разрыв «требование → инвариант» (эссе автора GRACE, декабрь 2026): формализация —
+это абдукция и выбор модели, а не перевод. Поэтому выбор записывается: на каждое
+требование `docs/formalizations/REQ-NNNN.json` с найденными неоднозначностями, выбранными
+прочтениями, одобрением человека и уровнем проверки (`semantic` < `algorithmic` < `formal`).
+`trace` засчитывает только доказательства нужного уровня и блокирует формализацию,
+устаревшую относительно текста требования; семантический вердикт ИИ — отдельный вид
+доказательства со своим судьёй и пакетом контекста.
+
 Зависимостей нет: только stdlib, Python 3.10+.
 
 Коды выхода: 0 чисто (предупреждения допустимы), 1 блокирующие находки,
@@ -35,6 +43,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -471,6 +480,8 @@ def check_log(path: Path, by_id: dict[str, Module] | None) -> list[Finding]:
             findings.append(Finding("BLOCK", "bad_build", where, "build — непустая строка (коммит или хэш исходников)"))
         if "proof" in rec:
             findings += proof_findings(rec["proof"], where)
+        if "semantic" in rec:
+            findings += semantic_findings(rec["semantic"], where)
         if "substrate" in rec and rec["substrate"] not in SUBSTRATES:
             findings.append(Finding("BLOCK", "bad_substrate", where, f"substrate вне {list(SUBSTRATES)}"))
         if rec.get("evidence") is True:
@@ -512,8 +523,86 @@ def load_registry(path: Path) -> dict[str, dict]:
     return latest
 
 
+TIERS = {"semantic": 0, "algorithmic": 1, "formal": 2}
+SEMANTIC_VERDICTS = ("holds", "violated", "unclear")
+FORMALIZATIONS_REL = "docs/formalizations"
+
+
+def text_sha256(s: str) -> str:
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+
+def evidence_tier(rec: dict) -> str:
+    if isinstance(rec.get("proof"), dict):
+        return "formal"
+    if isinstance(rec.get("semantic"), dict):
+        return "semantic"
+    return "algorithmic"
+
+
+def semantic_findings(sem, where: str) -> list[Finding]:
+    """Семантический вердикт ИИ: судья — не исполнитель, есть хэш пакета глобального контекста."""
+    if not isinstance(sem, dict):
+        return [Finding("BLOCK", "bad_semantic", where, "semantic — объект {judge, executor, context_sha256, verdict, confidence}")]
+    f = []
+    for k in ("judge", "executor", "context_sha256"):
+        if not isinstance(sem.get(k), str) or not sem[k].strip():
+            f.append(Finding("BLOCK", "bad_semantic", where, f"semantic.{k} — непустая строка"))
+    if sem.get("verdict") not in SEMANTIC_VERDICTS:
+        f.append(Finding("BLOCK", "bad_semantic", where, f"semantic.verdict вне {SEMANTIC_VERDICTS}"))
+    c = sem.get("confidence")
+    if not isinstance(c, (int, float)) or isinstance(c, bool) or not 0 <= c <= 1:
+        f.append(Finding("BLOCK", "bad_semantic", where, "semantic.confidence — число 0..1"))
+    if sem.get("judge") and sem.get("judge") == sem.get("executor"):
+        f.append(Finding("BLOCK", "semantic_self_judged", where, f"{sem['judge']} судит свою же работу"))
+    return f
+
+
+def load_formalizations(root: Path, rel: str = FORMALIZATIONS_REL) -> dict[str, dict]:
+    d = root / rel
+    out = {}
+    if d.is_dir():
+        for f in sorted(d.glob("REQ-*.json")):
+            rec = json.loads(f.read_text(encoding="utf-8"))
+            rec["_path"] = f.relative_to(root).as_posix()
+            out[rec.get("req", f.stem)] = rec
+    return out
+
+
+def formalization_findings(fz: dict, req: dict | None) -> list[Finding]:
+    """Формализация — записанный выбор прочтения: неоднозначности, решения человека, уровень, что не покрыто."""
+    where = fz.get("_path", fz.get("req", "?"))
+    f = []
+    if req is None:
+        return [Finding("BLOCK", "formalization_orphan", where, f"{fz.get('req')} нет среди требований в силе")]
+    if fz.get("req_text_sha256") != text_sha256(req.get("raw_text", "")):
+        f.append(Finding("BLOCK", "formalization_stale", where,
+                         f"текст {fz.get('req')} изменился после формализации: выбор прочтения надо сделать заново"))
+    if fz.get("tier") not in TIERS:
+        f.append(Finding("BLOCK", "bad_tier", where, f"tier вне {list(TIERS)}"))
+    if not str(fz.get("statement", "")).strip():
+        f.append(Finding("BLOCK", "no_statement", where, "нет statement — проверяемой формулировки"))
+    if not HUMAN_RE.match(str(fz.get("approved_by", ""))):
+        f.append(Finding("BLOCK", "formalization_unapproved", where, "approved_by не human:… — прочтение не одобрено человеком"))
+    choices = fz.get("choices")
+    if not isinstance(choices, list) or not choices:
+        f.append(Finding("BLOCK", "no_choices", where,
+                         "нет ни одной записанной неоднозначности; если их правда нет — запиши это выбором словами"))
+    else:
+        for i, c in enumerate(choices, 1):
+            if not str(c.get("question", "")).strip() or not str(c.get("chosen", "")).strip():
+                f.append(Finding("BLOCK", "choice_unresolved", where, f"выбор {i}: нет вопроса или ответа"))
+            elif not HUMAN_RE.match(str(c.get("by", ""))):
+                f.append(Finding("BLOCK", "choice_unresolved", where, f"выбор {i} сделал не человек ({c.get('by') or 'никто'})"))
+    nc = fz.get("not_covered")
+    if not (isinstance(nc, list) and nc and all(isinstance(x, str) and x.strip() for x in nc)):
+        f.append(Finding("BLOCK", "not_covered_undeclared", where, "not_covered пуст: что формализация НЕ покрывает, пишется явно"))
+    return f
+
+
 def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None,
-          min_substrate: str | None = None) -> tuple[list[dict], list[Finding]]:
+          min_substrate: str | None = None, require_formalization: bool = False,
+          min_confidence: float = 0.7) -> tuple[list[dict], list[Finding]]:
     modules, findings, _ = scan(root)
     reqs = load_registry(registry)
     live = {rid: r for rid, r in reqs.items()
@@ -528,6 +617,7 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
                 findings.append(Finding("BLOCK", "header_req_dead", m.path,
                                         f"{m.id}: {r} в статусе {reqs[r]['status']} — код держит отменённое требование"))
     evidence: dict[str, list[dict]] = {}
+    sem_rejected: dict[str, list[str]] = {}
     stale: dict[str, int] = {}
     weak: dict[str, int] = {}
     floor = SUBSTRATES.get(min_substrate, 0) if min_substrate else None
@@ -549,21 +639,51 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
                     if floor is not None and SUBSTRATES.get(rec.get("substrate", "synthetic"), 0) < floor:
                         weak[r] = weak.get(r, 0) + 1  # доказательство со слабого субстрата не засчитывается
                         continue
+                    sem = rec.get("semantic")
+                    if sem is not None:
+                        bad = semantic_findings(sem, f"{lp.name}:{r}")
+                        why = ("некорректный вердикт" if bad else
+                               f"вердикт {sem['verdict']}" if sem["verdict"] != "holds" else
+                               f"уверенность {sem['confidence']} < {min_confidence}" if sem["confidence"] < min_confidence else "")
+                        findings.extend(x for x in bad if x.code == "semantic_self_judged")
+                        if why:
+                            sem_rejected.setdefault(r, []).append(why)
+                            continue
                     evidence.setdefault(r, []).append(rec)
-                    if not rec.get("detail") and not rec.get("proof"):
+                    if not rec.get("detail") and not rec.get("proof") and sem is None:
                         findings.append(Finding("WARN", "evidence_thin", r,
                                                 f"доказательство {rec.get('event')} без detail: проверить, что оно говорит не меньше, чем кажется"))
+    forms = load_formalizations(root)
+    for rid, fz in forms.items():
+        findings.extend(formalization_findings(fz, live.get(rid)))
     rows = []
     for rid in sorted(live):
         r = live[rid]
         mods = by_req.get(rid, [])
         ev = evidence.get(rid, [])
+        fz = forms.get(rid)
+        tier = fz.get("tier") if fz and fz.get("tier") in TIERS else None
+        low_tier = []
+        if tier:
+            low_tier = [x for x in ev if TIERS[evidence_tier(x)] < TIERS[tier]]
+            ev = [x for x in ev if TIERS[evidence_tier(x)] >= TIERS[tier]]
+        elif require_formalization:
+            findings.append(Finding("BLOCK", "formalization_missing", rid,
+                                    f"нет {FORMALIZATIONS_REL}/{rid}.json: прочтение требования не записано и не одобрено"))
         last = max(ev, key=lambda x: x.get("ts", "")) if ev else None
         state = "ok"
         if not mods:
             state = "нет модуля"
             findings.append(Finding("BLOCK", "req_no_module", rid,
                                     f"требование в силе, но ни одна шапка не ссылается на него: «{_short(r.get('raw_text', ''))}»"))
+        elif logs and not ev and low_tier:
+            state = f"доказательство ниже уровня {tier}"
+            findings.append(Finding("BLOCK", "req_evidence_tier", rid,
+                                    f"есть доказательства уровня {', '.join(sorted({evidence_tier(x) for x in low_tier}))}, "
+                                    f"а формализация требует {tier}"))
+        elif logs and not ev and sem_rejected.get(rid):
+            state = "семантический вердикт не засчитан"
+            findings.append(Finding("BLOCK", "req_semantic_not_holds", rid, "; ".join(sorted(set(sem_rejected[rid])))))
         elif logs and not ev and weak.get(rid):
             state = "доказательство слабого субстрата"
             findings.append(Finding("BLOCK", "req_evidence_substrate", rid,
@@ -589,8 +709,12 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
             state = "ok (допущено)"
         rows.append({"req": rid, "strength": r.get("strength", ""), "text": r.get("raw_text", ""),
                      "status": r.get("status", ""), "modules": [m.id for m in mods], "evidence": len(ev),
-                     "kinds": sorted({"proof:" + x["proof"]["tool"] if isinstance(x.get("proof"), dict) else "log" for x in ev}),
+                     "kinds": sorted({"proof:" + x["proof"]["tool"] if isinstance(x.get("proof"), dict)
+                                      else "semantic:" + x["semantic"]["judge"] if isinstance(x.get("semantic"), dict)
+                                      else "log" for x in ev}),
                      "substrates": sorted({x.get("substrate", "synthetic") for x in ev}),
+                     "tier": tier or "—", "not_covered": (fz or {}).get("not_covered") or [],
+                     "formalization": (fz or {}).get("_path", ""),
                      "last_human": (last or {}).get("human", ""), "state": state})
     uniq, seen = [], set()
     for x in findings:  # event_never_seen и evidence_thin повторяются
@@ -643,12 +767,15 @@ def render_trace_md(rows: list[dict], logs: list[Path], assumed: list[dict] | No
     ok = sum(r["state"].startswith("ok") for r in rows)
     out = ["# Трассировка требований", "",
            f"Требований в силе: {len(rows)}; закрыто: {ok}; логи: {', '.join(p.name for p in logs) or 'не заданы'}.", "",
-           "| Требование | Сила | Текст | Модули | Доказательств | Последнее (human) | Состояние |",
-           "|---|---|---|---|---|---|---|"]
+           "✓ значит: требование закрыто доказательством указанного уровня и только в пределах своей формализации. "
+           "Это не «проверено» вообще: что не покрыто — в последней колонке.", "",
+           "| Требование | Сила | Текст | Уровень | Модули | Доказательств | Последнее (human) | Состояние | Не покрыто |",
+           "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         mark = "✓" if r["state"].startswith("ok") else "✗"
-        out.append(f"| {r['req']} | {r['strength']} | {_short(r['text'], 70)} | {', '.join(r['modules']) or '—'} | "
-                   f"{r['evidence']} ({', '.join(r['kinds']) or '—'}) | {_short(r['last_human'], 60) or '—'} | {mark} {r['state']} |")
+        nc = "; ".join(r["not_covered"]) if r["not_covered"] else ("формализации нет" if r["tier"] == "—" else "—")
+        out.append(f"| {r['req']} | {r['strength']} | {_short(r['text'], 70)} | {r['tier']} | {', '.join(r['modules']) or '—'} | "
+                   f"{r['evidence']} ({', '.join(r['kinds']) or '—'}) | {_short(r['last_human'], 60) or '—'} | {mark} {r['state']} | {_short(nc, 80)} |")
     out += ["", "## Допущения", "",
             "Принято без проверки. Одно ложное допущение обнуляет доказательства, которые на него опираются: прочитай каждое.", ""]
     if assumed:
@@ -778,6 +905,15 @@ def contract_diff(base: Path, root: Path, registry_rel: str, approvals: Path | N
                 raw.append(("BLOCK", "req_made_assumption", rid, f"{rid}: требование стало допущением — больше не проверяется"))
             if o.get("raw_text") != n.get("raw_text"):
                 raw.append(("WARN", "req_revised", rid, f"{rid}: текст изменён (ревизия {o.get('rev')} → {n.get('rev')})"))
+    of, nf = load_formalizations(base), load_formalizations(root)
+    for rid, o in sorted(of.items()):
+        n = nf.get(rid)
+        if n is None:
+            raw.append(("BLOCK", "formalization_deleted", rid, f"формализация {rid} удалена"))
+        elif TIERS.get(n.get("tier"), -1) < TIERS.get(o.get("tier"), -1):
+            raw.append(("BLOCK", "formalization_tier_lowered", rid, f"{rid}: уровень проверки {o.get('tier')} → {n.get('tier')}"))
+        elif n.get("statement") != o.get("statement") or n.get("choices") != o.get("choices"):
+            raw.append(("WARN", "formalization_changed", rid, f"{rid}: прочтение требования изменено — сверь выборы"))
     appr, out = load_approvals(approvals, delegations, approvers)
     for sev, code, target, msg in raw:
         a = appr.get((code, target))
@@ -913,6 +1049,27 @@ def isolation(root: Path, checkers_rel: str, src_rel: str) -> list[Finding]:
         if re.search(r"sys\.path\.(insert|append)\([^)]*" + re.escape(src_rel), text):
             out.append(Finding("WARN", "checker_path_hack", f.relative_to(root).as_posix(),
                                f"чекер добавляет {src_rel} в sys.path — вероятно, ради импорта реализации"))
+    return out
+
+
+# ---------------------------------------------------------------- formalize
+
+def formalize_skeleton(root: Path, registry: Path, rid: str, tier: str, choices_from: Path | None) -> Path:
+    """Заготовка формализации: хэш текста, пустые ответы. Без ответов и одобрения человека trace её не примет."""
+    reqs = load_registry(registry)
+    if rid not in reqs:
+        raise ValueError(f"{rid} нет в реестре")
+    choices = []
+    if choices_from and choices_from.is_file():
+        choices = [{**c, "chosen": "", "by": ""} for c in json.loads(choices_from.read_text(encoding="utf-8"))]
+    rec = {"req": rid, "req_text": reqs[rid].get("raw_text", ""), "req_text_sha256": text_sha256(reqs[rid].get("raw_text", "")),
+           "tier": tier, "statement": "", "choices": choices or [{"question": "", "options": [], "chosen": "", "by": ""}],
+           "not_covered": [], "approved_by": ""}
+    out = root / FORMALIZATIONS_REL / f"{rid}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        raise ValueError(f"{out} уже есть — правь его, а не перезаписывай")
+    out.write_text(json.dumps(rec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return out
 
 
@@ -1079,6 +1236,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--md", help="записать матрицу трассировки в Markdown")
     p.add_argument("--build", help="засчитывать только доказательства этой сборки (поле build в логе)")
     p.add_argument("--min-substrate", choices=list(SUBSTRATES), help="засчитывать доказательства не слабее этого субстрата")
+    p.add_argument("--require-formalization", action="store_true", help="требование без docs/formalizations/REQ-….json — блок")
+    p.add_argument("--min-confidence", type=float, default=0.7, help="порог уверенности семантического вердикта")
+    p = sub.add_parser("formalize", help="заготовка формализации требования для человека")
+    p.add_argument("req"); p.add_argument("--tier", choices=list(TIERS), required=True)
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
+    p.add_argument("--choices-from", help="JSON-список {question, options} — например, из experiments/requirements-bridge")
     p = sub.add_parser("contract-diff", help="ослабление контракта относительно базы")
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--base-ref", help="git-ревизия базы, например origin/main")
@@ -1134,12 +1297,20 @@ def main(argv: list[str] | None = None) -> int:
         if missing:
             print("нет файла: " + ", ".join(missing), file=sys.stderr)
             return EXIT_BAD_INPUT
-        rows, findings = trace(root, reg, logs, a.build, a.min_substrate)
+        rows, findings = trace(root, reg, logs, a.build, a.min_substrate, a.require_formalization, a.min_confidence)
         assumed = assumptions(root, reg, logs)
         if a.md:
             Path(a.md).write_text(render_trace_md(rows, logs, assumed), encoding="utf-8")
         return report(findings, a.json, {"requirements": len(rows), "closed": sum(r["state"].startswith("ok") for r in rows),
                                          "assumptions": len(assumed)})
+    if a.cmd == "formalize":
+        try:
+            out = formalize_skeleton(root, root / a.registry, a.req, a.tier, Path(a.choices_from) if a.choices_from else None)
+        except ValueError as e:
+            print(str(e), file=sys.stderr)
+            return EXIT_BAD_INPUT
+        print(f"заготовка: {out}; заполни statement, chosen и by (human:…), not_covered, approved_by")
+        return EXIT_OK
     if a.cmd == "contract-diff":
         appr = root / a.approvals
         dels = root / a.delegations

@@ -31,6 +31,7 @@
 | `human` | при `evidence: true` | строка | одна-две фразы для человека и независимого ревьюера |
 | `build` | нет | строка | коммит или хэш исходников, на которых шёл прогон; `trace --build` засчитывает только доказательства текущей сборки |
 | `proof` | нет | `{tool, verdict_sha256, spec_sha256, assumptions[], trusted_base[], not_covered[], axioms[]?}` | запись-доказательство — вердикт формального верификатора (Rattle, Dafny, Verus, Lean). `assumptions`, `trusted_base`, `not_covered` обязаны быть непустыми: «нет допущений» — тоже допущение, пишется словами (как proof-spec в Forge). `trace` печатает все эти списки в разделе допущений ([rattle-formal-verification.md](rattle-formal-verification.md), [forge-governance-layer.md](forge-governance-layer.md)) |
+| `semantic` | нет | `{judge, executor, context_sha256, verdict, confidence}` | запись-доказательство — семантический вердикт ИИ в глобальном контексте (уровень `semantic`). Судья ≠ исполнитель; `context_sha256` — хэш пакета, на котором судили; засчитывается только `verdict: holds` с `confidence` не ниже порога `trace --min-confidence` ([requirements-to-invariants-gap.md](requirements-to-invariants-gap.md)) |
 | `substrate` | нет | `synthetic` / `test` / `staging` / `prod` | на чём получено доказательство; без поля — `synthetic`. `trace --min-substrate` засчитывает только доказательства не слабее порога |
 
 ```json
