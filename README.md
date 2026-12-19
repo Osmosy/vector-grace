@@ -29,7 +29,7 @@
 | `skills/grace/grace-red-team/` | Аудитор после сборки: ищет, где шапка, доказательство или отчёт обещают больше, чем делает код; пишет `docs/known-issues.md` |
 | `references/chinese-models-and-small-requirements.md` | Дополнение автора: китайские модели сбиваются с правил разметки и логов, DeepSeek теряет мелкие требования; профиль для DeepSeek/GLM/Qwen, трассировка требование → модуль → доказательство |
 | `experiments/markup-stability/` | Протокол и измеритель стабильности разметки и логов по прогонам моделей (среднее и минимум); замеров моделей пока нет |
-| `tools/grace7/` | Шапка модуля `<module-contract>`, линтер ссылок и строгий профиль (шапка = код), сборка `AGENTS.md` по папкам, проверка конверта логов, трассировка требований, гейт ослабления контракта, саботаж, изоляция чекеров, решения ADR, единый гейт и бриф проекта, формализации требований с уровнями проверки и графом утверждений (`python3 tools/grace7/grace7.py --root <проект> lint [--profile strict]\|agents-md\|log-check\|trace\|formalize\|contract-diff\|sabotage\|isolation\|gate\|brief`), 100 тестов |
+| `tools/grace7/` | Шапка модуля `<module-contract>`, линтер ссылок и строгий профиль (шапка = код), сборка `AGENTS.md` по папкам, проверка конверта логов, трассировка требований, гейт ослабления контракта, саботаж, изоляция чекеров, решения ADR, единый гейт и бриф проекта, формализации требований с уровнями проверки и графом утверждений (`python3 tools/grace7/grace7.py --root <проект> lint [--profile strict]\|agents-md\|log-check\|trace\|formalize\|contract-diff\|sabotage\|isolation\|gate\|brief`), 102 теста |
 | `references/grace-methodology-guide.md` | Полное руководство (~24K); разделы о блочной разметке, графе и логах — legacy |
 | `references/agent-project-viability.md` | Pre-check: когда GRACE применим |
 | `references/ax-tree-rules.md` | Семантический AX Tree для UI |
@@ -69,10 +69,29 @@
 | `references/tdflow-human-vs-llm-tests.md` | TDFlow (EACL 2026): 94.3 % с человеческими тестами против 68.0 % с самотестами, но 93.3 % при BTR = 0 — авторство не важно, если тест корректен; BTR требует gold-патча и в проде недоступен |
 | `references/tddev-acceptance-oracle-closed-loop.md` | TDDev (20 веб-приложений): TDD +15.5…23.7 п.п. у Sonnet, отрицательная экономика у Qwen (−2.36 п.п./Mtoken); оракул замкнут на acceptance-критерии; в статье нет чисел «34–48 %» и «25×» из пересказа |
 | `experiments/` | Воспроизводимые прогоны к разборам: `phantom-join/` (журнал + критерии + оценка в трёх состояниях), `model-probe/` (как модель пишет модуль сама). Запуск: `bash experiments/run_all.sh` |
-| `registry/` | Гейт реестра требований в коде: спаны по байтовым смещениям, три класса дрейфа, перезапуск чекеров, замер предикатов на посаженных дефектах (`python3 registry/grace.py --root <проект> parse\|coverage\|drift\|replay\|measure`). Рабочий пример — `registry/examples/mini/`, тесты — 35 шт. |
+| `registry/` | Гейт реестра требований в коде: спаны по байтовым смещениям, три класса дрейфа, перезапуск чекеров, замер предикатов на посаженных дефектах (`python3 registry/grace.py --root <проект> parse\|coverage\|drift\|replay\|measure`). Рабочий пример — `registry/examples/mini/`, тесты — 46 шт. |
 | `PLAN-grace8-kernel.md` | План следующей версии ядра: семь пунктов (наблюдение в записи, инвалидация по `code_hash`, `kind=refute`, coverage требований с трендом, `boundary`-инварианты, замер ревьюера на подделках, `selfcheck` статьи) — каждый с командой приёмки, ожидаемым кодом выхода и посаженным дефектом, который обязан покрасить проверку |
 | `skills/grace/grace-diagnostics/SKILL.md` | Навык: диагностика в первую очередь — критерии надёжности в журнале, три состояния вердикта, evidence по пунктам спеки (остальные навыки — в `skills/`) |
 | `skills/grace/grace-hypothesis-scan/SKILL.md` | Навык: сканирование гипотез до фиксации требований — суперпозиция вариантов, инъекция критериев аналитиком, коллапс с основанием, список отвергнутых альтернатив |
+
+## Проверка перед слиянием
+
+CI в репозитории нет. Полная проверка — `scripts/check_all.sh`: тесты `registry/`, `tools/grace7`, `tools/rubric`, все эксперименты и `gate` на примере с обязательными `trace` и `sabotage`. Включить как git-хук: `git config core.hooksPath .githooks`.
+
+Чтобы получить CI на GitHub Actions, добавьте через браузер файл `.github/workflows/check.yml` (у агентов этого репозитория нет права создавать workflow):
+
+```yaml
+name: check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: bash scripts/check_all.sh
+```
 
 ## Ключевые принципы
 

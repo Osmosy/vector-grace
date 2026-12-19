@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Полная проверка репозитория перед слиянием. CI в репозитории нет — это и есть «CI»:
+# запускай руками или включи хук: git config core.hooksPath .githooks
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+hr() { printf '\n== %s\n' "$1"; }
+
+hr "registry: unittest"
+(cd registry && python3 -m unittest discover -s tests -t . 2>&1 | tail -1)
+hr "tools/grace7: unittest"
+(cd tools/grace7 && python3 -m unittest discover -s tests -t . 2>&1 | tail -1)
+hr "tools/rubric: unittest"
+(cd tools/rubric && python3 -m unittest discover -s tests -t . 2>&1 | tail -1)
+hr "experiments: run_all.sh"
+bash experiments/run_all.sh > /tmp/vector-grace-run-all.log 2>&1 || { tail -20 /tmp/vector-grace-run-all.log; exit 1; }
+echo OK
+hr "tools/grace7: gate на examples/mini (trace и sabotage обязательны)"
+G=(python3 tools/grace7/grace7.py --root tools/grace7/examples/mini)
+"${G[@]}" agents-md --check > /dev/null
+"${G[@]}" brief --log logs/run.jsonl --check > /dev/null
+"${G[@]}" gate --log logs/run.jsonl --require trace,sabotage \
+  --scenario "python3 $ROOT/tools/grace7/examples/run_mini.py {root}" | tail -1
+find . -name __pycache__ -prune -exec rm -rf {} +
+hr "всё зелёное"
