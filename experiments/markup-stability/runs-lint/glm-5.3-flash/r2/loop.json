@@ -1,0 +1,86 @@
+{
+  "model": "glm-5.3-flash",
+  "run": "r2",
+  "temperature": 0.7,
+  "max_tokens": 32000,
+  "max_turns": 4,
+  "stop": "green",
+  "turns": [
+    {
+      "turn": 1,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 1243,
+        "completion_tokens": 1915,
+        "total_tokens": 3158,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 58
+        },
+        "cost": 0,
+        "opencode": {
+          "billing_source": "go",
+          "list_cost": 0.00114395,
+          "allowance": 0.00114395,
+          "tokens": {
+            "input": 1243,
+            "output": 1915,
+            "reasoning": 58,
+            "cache_read": 0,
+            "cache_write_5m": 0,
+            "cache_write_1h": 0
+          }
+        }
+      },
+      "files": [
+        "src/uploader.py",
+        "logs/run.jsonl"
+      ],
+      "skipped": [],
+      "sec": 15,
+      "gate_exit": 1,
+      "blocks": [
+        "BLOCK req_no_evidence          [trace] REQ-0004: есть в M-UPLOAD, но в логе нет записи evidence: «Число повторов и таймаут берутся из окружения; недопустимое значение — отказ на старте с …»"
+      ]
+    },
+    {
+      "turn": 2,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 3326,
+        "completion_tokens": 2093,
+        "total_tokens": 5419,
+        "prompt_tokens_details": {
+          "cached_tokens": 1120
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 61
+        },
+        "cost": 0,
+        "opencode": {
+          "billing_source": "go",
+          "list_cost": 0.001411,
+          "allowance": 0.001411,
+          "tokens": {
+            "input": 2206,
+            "output": 2093,
+            "reasoning": 61,
+            "cache_read": 1120,
+            "cache_write_5m": 0,
+            "cache_write_1h": 0
+          }
+        }
+      },
+      "files": [
+        "src/uploader.py",
+        "logs/run.jsonl"
+      ],
+      "skipped": [],
+      "sec": 25,
+      "gate_exit": 0,
+      "blocks": []
+    }
+  ]
+}

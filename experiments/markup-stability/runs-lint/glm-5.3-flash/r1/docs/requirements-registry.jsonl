@@ -1,0 +1,4 @@
+{"req_id": "REQ-0001", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Не менее 3 повторов при сбое выгрузки, иначе пакет считается потерянным."}
+{"req_id": "REQ-0002", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "После успешной загрузки временный файл удаляется."}
+{"req_id": "REQ-0003", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Контрольная сумма загруженных данных сверяется с исходной; расхождение — ошибка, а не успех."}
+{"req_id": "REQ-0004", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Число повторов и таймаут берутся из окружения; недопустимое значение — отказ на старте с записью в лог."}

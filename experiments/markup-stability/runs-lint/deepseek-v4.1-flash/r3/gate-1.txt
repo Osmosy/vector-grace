@@ -1,0 +1,14 @@
+exit=0
+зелёный    lint                   (0 блок., 0 пред.) профиль strict
+зелёный    agents-md              (0 блок., 0 пред.) 
+зелёный    trace                  (0 блок., 5 пред.) 
+зелёный    log-check run.jsonl    (0 блок., 0 пред.) 
+пропущен   contract-diff          не задан --base-ref
+пропущен   isolation              нет каталога checkers
+пропущен   sabotage               не задан --scenario
+WARN  event_never_seen         [trace] src/upload_module.py: M-UPLOAD: событие CFG.BAD_VALUE ни разу не встретилось в логе прогона
+WARN  event_never_seen         [trace] src/upload_module.py: M-UPLOAD: событие UPL.CHECK_FAIL ни разу не встретилось в логе прогона
+WARN  event_never_seen         [trace] src/upload_module.py: M-UPLOAD: событие UPL.CHECKSUM_BAD ни разу не встретилось в логе прогона
+WARN  event_never_seen         [trace] src/upload_module.py: M-UPLOAD: событие UPL.CLEANUP_FAIL ни разу не встретилось в логе прогона
+WARN  event_never_seen         [trace] src/upload_module.py: M-UPLOAD: событие UPL.LOST ни разу не встретилось в логе прогона
+итог: блокирующих 0, предупреждений 5

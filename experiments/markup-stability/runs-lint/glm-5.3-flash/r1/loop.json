@@ -1,0 +1,47 @@
+{
+  "model": "glm-5.3-flash",
+  "run": "r1",
+  "temperature": 0.7,
+  "max_tokens": 32000,
+  "max_turns": 4,
+  "stop": "green",
+  "turns": [
+    {
+      "turn": 1,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 1243,
+        "completion_tokens": 2225,
+        "total_tokens": 3468,
+        "prompt_tokens_details": {
+          "cached_tokens": 1120
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 17
+        },
+        "cost": 0,
+        "opencode": {
+          "billing_source": "go",
+          "list_cost": 0.00116455,
+          "allowance": 0.00116455,
+          "tokens": {
+            "input": 123,
+            "output": 2225,
+            "reasoning": 17,
+            "cache_read": 1120,
+            "cache_write_5m": 0,
+            "cache_write_1h": 0
+          }
+        }
+      },
+      "files": [
+        "src/uploader.py",
+        "logs/run.jsonl"
+      ],
+      "skipped": [],
+      "sec": 32,
+      "gate_exit": 0,
+      "blocks": []
+    }
+  ]
+}
