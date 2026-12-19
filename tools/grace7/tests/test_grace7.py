@@ -1,5 +1,6 @@
 """Тесты grace7: каждый посаженный дефект обязан покрасить проверку, чистый пример — остаться зелёным."""
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -25,6 +26,19 @@ class Base(unittest.TestCase):
 
     def run_cli(self, *args):
         return grace7.main(["--root", str(self.root), *args])
+
+    def strip_claims(self):
+        """Режим без графа утверждений: требование закрывается последней записью-доказательством в логе.
+
+        Этот режим не умеет выразить «здесь ERROR — правильный результат», поэтому он работает только
+        на первом сценарии (сбой и успешный повтор); сценарий исчерпания (cid c-9b1e) из лога убирается."""
+        for f in (self.root / "docs/formalizations").glob("REQ-*.json"):
+            rec = json.loads(f.read_text(encoding="utf-8"))
+            rec.pop("claims", None)
+            f.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+        log = self.root / "logs/run.jsonl"
+        log.write_text("".join(l + "\n" for l in log.read_text(encoding="utf-8").splitlines()
+                               if json.loads(l).get("cid") != "c-9b1e"), encoding="utf-8")
 
     def edit(self, rel, old, new):
         p = self.root / rel
@@ -105,6 +119,10 @@ class StrictProfile(Base):
 
 
 class Trace(Base):
+    def setUp(self):
+        super().setUp()
+        self.strip_claims()
+
     LOG = "logs/run.jsonl"
     REG = "docs/requirements-registry.jsonl"
 
@@ -116,7 +134,7 @@ class Trace(Base):
         rows, f = grace7.trace(self.root, self.root / self.REG, [self.root / self.LOG])
         self.assertEqual({r["req"]: r["state"] for r in rows}, {"REQ-0001": "ok", "REQ-0002": "ok"})
         self.assertFalse([x for x in f if x.severity == "BLOCK"])
-        self.assertIn("event_never_seen", {x.code for x in f}, "UPL.FAIL не проходился — это должно быть видно")
+        self.assertIn("event_never_seen", {x.code for x in f}, "в этом режиме лог только первого сценария: UPL.FAIL не проходится")
 
     def test_lost_small_requirement_is_caught(self):
         p = self.root / self.LOG
@@ -168,6 +186,7 @@ class Assumptions(Base):
         self.assertIn("требование-допущение", kinds)
 
     def test_proof_axioms_are_listed_and_proof_counts_as_evidence(self):
+        self.strip_claims()
         log = self.root / "logs/run.jsonl"
         lines = [l for l in log.read_text(encoding="utf-8").splitlines() if "UPL.TMP_CLEANED" not in l]
         lines.append(json.dumps({"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.TMP_CLEANED",
@@ -220,6 +239,10 @@ class ProofDeclared(Base):
 
 
 class Substrate(Base):
+    def setUp(self):
+        super().setUp()
+        self.strip_claims()
+
     def test_test_substrate_counts_for_test_floor(self):
         _, f = grace7.trace(self.root, self.root / "docs/requirements-registry.jsonl", [self.root / "logs/run.jsonl"], None, "test")
         self.assertFalse([x for x in f if x.severity == "BLOCK"])
@@ -336,10 +359,11 @@ class GateAndBrief(Base):
     def test_brief_is_current_and_goes_stale(self):
         log = str(self.root / "logs/run.jsonl")
         self.assertEqual(self.run_cli("brief", "--log", log, "--check"), 0)
-        self.edit("docs/known-issues.md", "- Статус: открыто", "- Статус: закрыто — сценарий доводит до исчерпания")
+        self.assertIn("Открытых нет", (self.root / "AGENTS.md").read_text(encoding="utf-8"))
+        self.edit("docs/known-issues.md", "- Статус: закрыто — доказательство теперь", "- Статус: открыто снова — доказательство теперь")
         self.assertEqual(self.run_cli("brief", "--log", log, "--check"), 1)
         self.run_cli("brief", "--log", log)
-        self.assertIn("Открытых нет", (self.root / "AGENTS.md").read_text(encoding="utf-8"))
+        self.assertIn("KI-0001", (self.root / "AGENTS.md").read_text(encoding="utf-8"))
 
     def test_brief_keeps_handwritten_text_after_block(self):
         p = self.root / "AGENTS.md"
@@ -401,6 +425,7 @@ class Formalization(Base):
         self.assertIn("formalization_missing", self.codes(require_formalization=True)[0])
 
     def test_formal_tier_rejects_log_evidence(self):
+        self.strip_claims()
         rec = self.load()
         rec["tier"] = "formal"
         self.save(rec)
@@ -436,6 +461,7 @@ class Semantic(Base):
 
     def setUp(self):
         super().setUp()
+        self.strip_claims()
         rec = json.loads((self.root / "docs/formalizations/REQ-0002.json").read_text(encoding="utf-8"))
         rec["tier"] = "semantic"
         (self.root / "docs/formalizations/REQ-0002.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
@@ -471,7 +497,139 @@ class Semantic(Base):
         self.assertIn("bad_semantic", {x.code for x in grace7.check_log(self.slog, None)})
 
 
+class Matcher(unittest.TestCase):
+    rec = {"event": "UPL.DONE", "level": "INFO", "detail": {"retries_allowed": 3, "configured": 1, "ok": False}}
+
+    def test_ops(self):
+        m = grace7.match_record
+        self.assertTrue(m(self.rec, {"event": "UPL.DONE", "detail.retries_allowed": {"gte": 3}, "detail.configured": {"lt": 3}}))
+        self.assertFalse(m(self.rec, {"detail.retries_allowed": {"gt": 3}}))
+        self.assertTrue(m(self.rec, {"event": {"in": ["UPL.DONE", "UPL.FAIL"]}}))
+        self.assertTrue(m(self.rec, {"detail.ok": False}))
+        self.assertTrue(m(self.rec, {"detail.missing": {"exists": False}}))
+        self.assertFalse(m(self.rec, {"detail.missing": {"gte": 0}}), "нет поля — не совпадение")
+        self.assertFalse(m(self.rec, {"level": {"gte": 3}}), "несравнимые типы — не совпадение, а не исключение")
+
+    def test_expect_forms(self):
+        recs = [self.rec, {**self.rec, "detail": {"retries_allowed": 1}}]
+        self.assertEqual(grace7.expect_holds({"match": {"detail.retries_allowed": {"gte": 3}}}, recs)[0], True)
+        self.assertEqual(grace7.expect_holds({"match": {"detail.retries_allowed": {"gte": 3}}, "min": 2}, recs)[0], False)
+        self.assertEqual(grace7.expect_holds({"none": {"detail.retries_allowed": {"lt": 3}}}, recs)[0], False)
+
+
+class Claims(Base):
+    REG = "docs/requirements-registry.jsonl"
+    LOG = "logs/run.jsonl"
+
+    def fz(self, rid="REQ-0001"):
+        return json.loads((self.root / "docs/formalizations" / f"{rid}.json").read_text(encoding="utf-8"))
+
+    def save(self, rec, rid="REQ-0001"):
+        (self.root / "docs/formalizations" / f"{rid}.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+
+    def run_trace(self):
+        rows, f = grace7.trace(self.root, self.root / self.REG, [self.root / self.LOG])
+        return {r["req"]: r for r in rows}, {(x.code, x.where) for x in f if x.severity == "BLOCK"}, f
+
+    def drop(self, pred):
+        log = self.root / self.LOG
+        log.write_text("".join(l + "\n" for l in log.read_text(encoding="utf-8").splitlines() if not pred(json.loads(l))),
+                       encoding="utf-8")
+
+    def rewrite(self, fn):
+        log = self.root / self.LOG
+        recs = [fn(json.loads(l)) for l in log.read_text(encoding="utf-8").splitlines()]
+        log.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs), encoding="utf-8")
+
+    def test_example_graph_is_closed(self):
+        rows, blocks, _ = self.run_trace()
+        self.assertEqual(blocks, set())
+        self.assertEqual([c["id"] for c in rows["REQ-0001"]["claims"]], ["C1", "C2", "C3"])
+        self.assertTrue(all(c["ok"] for r in rows.values() for c in r["claims"]))
+
+    def test_missing_data_opens_exactly_that_claim(self):
+        self.drop(lambda r: r["event"] == "UPL.RETRY")
+        rows, blocks, _ = self.run_trace()
+        self.assertIn(("claim_open", "REQ-0001#C1"), blocks)
+        self.assertEqual(rows["REQ-0001"]["state"], "утверждения не закрыты: C1")
+
+    def test_failed_dependency_opens_dependent_claim(self):
+        self.drop(lambda r: r["event"] == "UPL.DONE")
+        rows, _, _ = self.run_trace()
+        c3 = {c["id"]: c for c in rows["REQ-0001"]["claims"]}["C3"]
+        self.assertFalse(c3["ok"])
+        self.assertEqual(c3["why"], "зависимость C2 не выполнена")
+
+    def test_trace_does_not_trust_self_assessed_level(self):
+        # код пишет INFO и evidence, но данные показывают 1 разрешённый повтор
+        def lie(r):
+            if r["event"] == "UPL.DONE":
+                r["level"], r["detail"]["retries_allowed"] = "INFO", 1
+            return r
+        self.rewrite(lie)
+        self.assertIn(("claim_open", "REQ-0001#C2"), self.run_trace()[1])
+
+    def test_error_record_is_fine_when_claims_expect_it(self):
+        rows, blocks, _ = self.run_trace()
+        self.assertNotIn("req_evidence_error", {c for c, _ in blocks})
+        self.assertTrue(rows["REQ-0001"]["state"].startswith("ok"))
+
+    def test_claim_lint(self):
+        rec = self.fz()
+        rec["claims"][0]["depends_on"] = ["C3"]
+        rec["claims"][1]["depends_on"] = ["C9"]
+        rec["claims"][2]["expect"] = {"match": {"detail.attempts": {"approx": 4}}}
+        codes = {x.code for x in grace7.claim_findings(rec)}
+        self.assertTrue({"claim_dep_unknown", "bad_expect"} <= codes)
+        rec = self.fz()
+        rec["claims"][1]["depends_on"] = ["C3"]
+        self.assertIn("claim_cycle", {x.code for x in grace7.claim_findings(rec)})
+        rec = self.fz()
+        del rec["claims"][0]["expect"]
+        self.assertIn("claim_no_expect", {x.code for x in grace7.claim_findings(rec)})
+
+    def test_review_claim_needs_pointed_semantic_verdict(self):
+        rec = self.fz("REQ-0002")
+        rec["claims"].append({"id": "C2", "text": "Удаляется только файл, переданный вызывающим, а не данные пользователя",
+                              "check": "review", "why_check": "намерение вызывающего в данных прогона не видно"})
+        self.save(rec, "REQ-0002")
+        rows, blocks, _ = self.run_trace()
+        self.assertIn(("claim_open", "REQ-0002#C2"), blocks)
+        sem = {"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.DONE", "cid": "r",
+               "req": ["REQ-0002"], "claims": ["C2"], "evidence": True, "human": "удаляется только path",
+               "semantic": {"judge": "agent:reviewer", "executor": "agent:builder", "context_sha256": "c" * 64,
+                            "verdict": "holds", "confidence": 0.9}}
+        with open(self.root / self.LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps(sem, ensure_ascii=False) + "\n")
+        rows, blocks, _ = self.run_trace()
+        self.assertEqual(blocks, set())
+        self.assertEqual(grace7.formalizability(list(rows.values()))["review"], 1)
+
+    def test_wide_review_claim_warns(self):
+        rec = self.fz("REQ-0002")
+        rec["claims"].append({"id": "C2", "text": "Модуль в целом корректен", "check": "review", "depends_on": ["C1"],
+                              "why_check": "x"})
+        self.assertIn("review_claim_wide", {x.code for x in grace7.claim_findings(rec)})
+
+    def test_formalizability_share(self):
+        rows, _, _ = self.run_trace()
+        fm = grace7.formalizability(list(rows.values()))
+        self.assertEqual((fm["claims"], fm["mechanical"], fm["share"]), (4, 4, 1.0))
+        self.assertIn("механически проверяемых: 100%", (self.root / "AGENTS.md").read_text(encoding="utf-8"))
+
+    def test_sabotage_kills_even_if_code_lies_about_level(self):
+        self.edit("src/upload/upload.py", 'level="INFO" if floor_held else "ERROR"', 'level="INFO"')
+        self.edit("src/upload/upload.py", 'level="INFO" if gone else "ERROR"', 'level="INFO"')
+        scen = f"{sys.executable} {HERE / 'examples' / 'run_mini.py'} {{root}}"
+        res, f = grace7.sabotage(self.root, self.REG, self.LOG, scen, 60)
+        self.assertEqual({r["verdict"] for r in res}, {"убит (trace)"})
+
+
 class Build(Base):
+    def setUp(self):
+        super().setUp()
+        self.strip_claims()
+
     def stamp(self, build):
         log = self.root / "logs/run.jsonl"
         recs = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -560,7 +718,10 @@ class Sabotage(Base):
         self.assertFalse([x for x in f if x.severity == "BLOCK"])
 
     def test_unconditional_evidence_survives(self):
-        # слабое доказательство: запись пишется, даже если файл не удалён
+        # слабое доказательство: запись пишется, даже если файл не удалён (без графа утверждений)
+        self.strip_claims()
+        os.environ["RUN_MINI_SCENARIOS"] = "flaky"
+        self.addCleanup(os.environ.pop, "RUN_MINI_SCENARIOS", None)
         self.edit("src/upload/upload.py", 'level="INFO" if gone else "ERROR"', 'level="INFO"')
         _, f = grace7.sabotage(self.root, "docs/requirements-registry.jsonl", "logs/run.jsonl", self.SCEN, 60)
         self.assertIn("sabotage_survived", {x.code for x in f})
@@ -568,6 +729,18 @@ class Sabotage(Base):
     def test_markers_come_only_from_comments(self):
         self.assertEqual(grace7.comment_markers('emit("X", req=["REQ-0001"])'), [])
         self.assertEqual(grace7.comment_markers("os.remove(p)  # REQ-0002"), ["REQ-0002"])
+
+    def test_evidence_mode_misreads_expected_error_as_failure(self):
+        # без графа утверждений правильный UPL.FAIL (ERROR) из сценария исчерпания проваливает требование
+        log = self.root / "logs/run.jsonl"
+        rows, f = grace7.trace(self.root, self.root / "docs/requirements-registry.jsonl", [log])
+        self.assertTrue({r["req"]: r for r in rows}["REQ-0001"]["state"].startswith("ok"), "с графом — закрыто")
+        for fz in (self.root / "docs/formalizations").glob("REQ-*.json"):
+            rec = json.loads(fz.read_text(encoding="utf-8"))
+            rec.pop("claims", None)
+            fz.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+        rows, f = grace7.trace(self.root, self.root / "docs/requirements-registry.jsonl", [log])
+        self.assertIn("req_evidence_error", {x.code for x in f})
 
     def test_red_baseline_stops(self):
         _, f = grace7.sabotage(self.root, "docs/requirements-registry.jsonl", "logs/run.jsonl", f"{sys.executable} -c 'pass'", 30)

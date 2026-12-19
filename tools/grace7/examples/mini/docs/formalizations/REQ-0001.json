@@ -36,8 +36,78 @@
   ],
   "not_covered": [
     "сбой после записи, но до подтверждения хранилища (см. допущение M-UPLOAD)",
-    "таймауты сети не моделируются: в примере сбой имитирует исключение",
-    "ветка исчерпания попыток не проходится сценарием (KI-0002)"
+    "таймауты сети не моделируются: в примере сбой имитирует исключение"
   ],
-  "approved_by": "human:analyst"
+  "approved_by": "human:analyst",
+  "claims": [
+    {
+      "id": "C1",
+      "text": "При сбое записи в хранилище (OSError) модуль повторяет запись",
+      "check": "inline",
+      "why_check": "повтор — наблюдаемое событие в логе того же прогона",
+      "depends_on": [],
+      "expect": {
+        "match": {
+          "event": "UPL.RETRY",
+          "detail.attempt": {
+            "gte": 1
+          }
+        },
+        "min": 1
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Повторов разрешено не меньше трёх при любом UPLOAD_RETRIES, в том числе ниже трёх",
+      "check": "test",
+      "why_check": "проверяется данными прогона с конфигом ниже порога, а не словами кода о себе",
+      "depends_on": [],
+      "expect": [
+        {
+          "match": {
+            "event": "UPL.DONE",
+            "detail.configured": {
+              "lt": 3
+            },
+            "detail.retries_allowed": {
+              "gte": 3
+            }
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": {
+              "in": [
+                "UPL.DONE",
+                "UPL.FAIL"
+              ]
+            },
+            "detail.retries_allowed": {
+              "lt": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "text": "После исчерпания попыток пакет считается потерянным: UPL.FAIL уровня ERROR после не менее чем 4 попыток",
+      "check": "test",
+      "why_check": "исчерпание воспроизводится сценарием с недоступным хранилищем",
+      "depends_on": [
+        "C2"
+      ],
+      "expect": {
+        "match": {
+          "event": "UPL.FAIL",
+          "level": "ERROR",
+          "detail.attempts": {
+            "gte": 4
+          }
+        },
+        "min": 1
+      }
+    }
+  ]
 }

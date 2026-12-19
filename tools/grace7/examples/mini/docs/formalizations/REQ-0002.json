@@ -29,5 +29,29 @@
     "удаление при неуспешной загрузке не требуется и не проверяется",
     "права на удаление файла не моделируются"
   ],
-  "approved_by": "human:analyst"
+  "approved_by": "human:analyst",
+  "claims": [
+    {
+      "id": "C1",
+      "text": "После успешной записи временного файла по пути path нет",
+      "check": "test",
+      "why_check": "факт после действия виден в данных (exists_after), а не в уровне записи",
+      "depends_on": [],
+      "expect": [
+        {
+          "match": {
+            "event": "UPL.TMP_CLEANED",
+            "detail.exists_after": false
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "UPL.TMP_CLEANED",
+            "detail.exists_after": true
+          }
+        }
+      ]
+    }
+  ]
 }

@@ -27,7 +27,8 @@ Before a requirement gets a module and a test plan, its reading is chosen and wr
 1. find the ambiguities: run several independent formalizations over a shared scenario table (`experiments/requirements-bridge/measure.py --emit-choices`), or ask an auditor model for boundary cases (moment of evaluation, time zones, races, missing fields, changes over time);
 2. `python3 tools/grace7/grace7.py --root . formalize REQ-NNNN --tier <semantic|algorithmic|formal> --choices-from choices.json`;
 3. the human answers every question (`chosen`, `by: human:…`), writes `statement` and `not_covered`, and sets `approved_by`;
-4. every divergent scenario becomes a verification scenario.
+4. every divergent scenario becomes a verification scenario;
+5. split the requirement into a **graph of claims** (`claims`): each claim is small, has its own check (`test`, `inline`, `review`, `proof`) with a reason (`why_check`), dependencies, and — for `test`/`inline` — **expected data** (`expect`): what must and must not appear in the run log if the claim holds. Write the expectations before the code (TDD in the original sense: observations first). Keep `review` claims pointed and narrow; a whole-requirement review is a "semantic casino". See [requirements-claim-graph.md](../../../references/requirements-claim-graph.md).
 
 Choose the tier per requirement: `formal` where a proof tool exists for the language and the property is crisp, `algorithmic` for log/predicate evidence, `semantic` where only an AI judgment in the global context is possible — and say so. A reading chosen silently is the most expensive defect: in the example project "not fewer than 3 retries" was implemented as 3 attempts in total, and every other check stayed green. See [requirements-to-invariants-gap.md](../../../references/requirements-to-invariants-gap.md).
 
