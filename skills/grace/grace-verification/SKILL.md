@@ -200,6 +200,10 @@ Blocking: `req_no_module`, `req_no_evidence`, `req_evidence_error`, `header_req_
 
 Only evidence from the current build counts: stamp records with `build` (commit or source hash) and run `trace --build "$(git rev-parse --short HEAD)"`; older evidence is `req_evidence_stale`. Read the **Assumptions** section of `docs/trace.md` in full — module `<assumes>`, `assumed` requirements and axioms of formal verdicts are taken without proof, and one false assumption voids the evidence that relies on it. A formal verdict (Rattle, Dafny, Verus, Lean) can be evidence: an `evidence: true` record with `proof: {tool, verdict_sha256, axioms}`.
 
+**Substrate.** Stamp records with `substrate` (`synthetic`, `test`, `staging`, `prod`). For requirements that must hold on real data, run `trace --min-substrate staging` (or `prod`); test-only evidence does not count there. A formal verdict as evidence must declare `spec_sha256`, `assumptions`, `trusted_base` and `not_covered`, otherwise `log-check` refuses it.
+
+**One gate.** `python3 tools/grace7/grace7.py --root . gate --log logs/run.jsonl --base-ref origin/main --scenario "<run command> {root}"` runs lint (strict), projections, trace, log-check, contract-diff, isolation and sabotage with one exit code — use it in CI and before merge.
+
 **Sabotage gate.** Put a comment marker `# REQ-NNNN` on the line that actually fulfils each `must` requirement (choose a line whose removal keeps the code valid), then run `python3 tools/grace7/grace7.py --root . sabotage --scenario "<run command> {root}"`. Every mutant must die by `trace`; `sabotage_survived` means the evidence does not depend on the code. Make sure the scenario actually exercises the requirement (defaults can make a guard unnecessary). Checkers must not import the code they check: `grace7.py isolation`.
 
 Small requirements are lost first, so each one gets its own `REQ` and its own evidence record; do not fold a detail into a larger requirement's evidence. `docs/trace.md` is the analyst's view — look at it instead of reading the code. Rationale: [chinese-models-and-small-requirements.md](../../../references/chinese-models-and-small-requirements.md).

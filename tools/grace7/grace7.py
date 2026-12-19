@@ -21,6 +21,12 @@
 ради зелёного, `sabotage` против слишком слабых доказательств и `isolation`: чекеры
 не импортируют проверяемый код.
 
+Уроки Forge (обсуждение эссе, декабрь 2026): решения живут в репозитории и в шапке
+модуля (`<decision>ADR-NNNN</decision>`); одобряет человек (`human:`), агент — только по
+делегированию; формальный вердикт объявляет допущения, доверенную базу и непокрытые
+границы; доказательство несёт субстрат (`--min-substrate`); `gate` — один код выхода
+для слияния; `brief` — проект брифует сам себя в корневом AGENTS.md.
+
 Зависимостей нет: только stdlib, Python 3.10+.
 
 Коды выхода: 0 чисто (предупреждения допустимы), 1 блокирующие находки,
@@ -72,6 +78,7 @@ class Module:
     req: list[str] = field(default_factory=list)
     log_codes: list[str] = field(default_factory=list)
     assumes: list[str] = field(default_factory=list)
+    decisions: list[str] = field(default_factory=list)
     body: str = field(default="", repr=False)  # код после шапки; в JSON не выводится
 
 
@@ -137,6 +144,7 @@ def parse_module(rel: str, text: str) -> tuple[Module | None, list[Finding]]:
         req=_split(" ".join(e.text or "" for e in root.findall("req"))),
         log_codes=_split(root.findtext("log-codes")),
         assumes=[(e.text or "").strip() for e in root.findall("assumes") if (e.text or "").strip()],
+        decisions=_split(" ".join(e.text or "" for e in root.findall("decision"))),
         body=_after_header(text),
     )
     f: list[Finding] = []
@@ -208,6 +216,61 @@ def body_checks(m: Module, strict: bool) -> list[Finding]:
     return f
 
 
+ADR_ID_RE = re.compile(r"ADR-\d{4}")
+ADR_STATUS_RE = re.compile(r"^\s*(?:Статус|Status)\s*:\s*(.+?)\s*$", re.I | re.M)
+
+
+@dataclass
+class Adr:
+    id: str
+    path: str
+    title: str
+    status: str  # принято | предложено | заменено | отклонено | ""
+    superseded_by: str = ""
+
+
+def load_adrs(root: Path, adr_rel: str = "docs/adr") -> dict[str, Adr]:
+    """docs/adr/ADR-NNNN-*.md: заголовок `# ADR-NNNN: …` и строка `Статус: принято|предложено|заменено ADR-NNNN|отклонено`."""
+    d = root / adr_rel
+    out: dict[str, Adr] = {}
+    if not d.is_dir():
+        return out
+    for f in sorted(d.glob("ADR-*.md")):
+        mid = ADR_ID_RE.match(f.name)
+        if not mid:
+            continue
+        text = f.read_text(encoding="utf-8")
+        title = next((l.lstrip("# ").split(":", 1)[-1].strip() for l in text.splitlines() if l.startswith("# ")), "")
+        sm = ADR_STATUS_RE.search(text)
+        raw = sm.group(1).lower() if sm else ""
+        status = next((s for s in ("заменено", "отклонено", "предложено", "принято") if raw.startswith(s)), "")
+        status = status or {"superseded": "заменено", "rejected": "отклонено", "proposed": "предложено",
+                            "accepted": "принято"}.get(raw.split()[0] if raw else "", "")
+        repl = ADR_ID_RE.search(raw.upper()) if status == "заменено" else None
+        out[mid.group(0)] = Adr(mid.group(0), f.relative_to(root).as_posix(), title, status, repl.group(0) if repl else "")
+    return out
+
+
+def decision_checks(modules: list[Module], adrs: dict[str, Adr]) -> list[Finding]:
+    f: list[Finding] = []
+    for a in adrs.values():
+        if not a.status:
+            f.append(Finding("BLOCK", "adr_no_status", a.path, f"{a.id}: нет строки «Статус: принято|предложено|заменено ADR-NNNN|отклонено»"))
+    for m in modules:
+        for d in m.decisions:
+            a = adrs.get(d)
+            if a is None:
+                f.append(Finding("BLOCK", "decision_unknown", m.path, f"{m.id} ссылается на {d}, а файла docs/adr/{d}-*.md нет"))
+            elif a.status == "заменено":
+                f.append(Finding("BLOCK", "decision_superseded", m.path,
+                                 f"{m.id} опирается на {d}, а оно заменено {a.superseded_by or '(чем — не указано)'}"))
+            elif a.status == "отклонено":
+                f.append(Finding("BLOCK", "decision_rejected", m.path, f"{m.id} опирается на отклонённое {d}"))
+            elif a.status == "предложено":
+                f.append(Finding("WARN", "decision_not_accepted", m.path, f"{m.id} опирается на ещё не принятое {d}"))
+    return f
+
+
 def lint(root: Path, max_lines: int, require_header: bool, strict: bool = False) -> tuple[list[Module], list[Finding]]:
     require_header = require_header or strict
     modules, findings, headerless = scan(root)
@@ -232,6 +295,7 @@ def lint(root: Path, max_lines: int, require_header: bool, strict: bool = False)
         findings.append(Finding(sev, "missing_header", rel, "нет <module-contract> в шапке"))
     for cycle in _cycles(by_id):
         findings.append(Finding("WARN", "dependency_cycle", by_id[cycle[0]].path, " → ".join(cycle + [cycle[0]])))
+    findings += decision_checks(modules, load_adrs(root))
     return modules, findings
 
 
@@ -263,7 +327,7 @@ def _cycles(by_id: dict[str, Module]) -> list[list[str]]:
 
 # ---------------------------------------------------------------- AGENTS.md
 
-def render_block(folder: str, modules: list[Module], by_id: dict[str, Module]) -> str:
+def render_block(folder: str, modules: list[Module], by_id: dict[str, Module], adrs: dict[str, Adr] | None = None) -> str:
     here = sorted((m for m in modules if Path(m.path).parent.as_posix() == folder), key=lambda m: m.path)
     ids_here = {m.id for m in here}
     inbound: dict[str, list[str]] = {}
@@ -293,6 +357,9 @@ def render_block(folder: str, modules: list[Module], by_id: dict[str, Module]) -
             out.append("- Коды событий в логе: " + ", ".join(f"`{c}`" for c in m.log_codes))
         for a in m.assumes:
             out.append(f"- Допущение (не проверяется кодом модуля): {a}")
+        for d in m.decisions:
+            ad = (adrs or {}).get(d)
+            out.append(f"- Решение: {d} — {ad.title} ({ad.status}, `{ad.path}`)" if ad else f"- Решение: {d} (файла нет)")
         out.append("")
     out.append("Источник истины — шапка `<module-contract>` в файле. Меняешь контракт — меняй шапку, этот блок пересоберётся.")
     out.append("")
@@ -317,11 +384,12 @@ def merge(existing: str | None, block: str) -> str:
 def agents_md(root: Path, name: str, check: bool) -> list[Finding]:
     modules, findings, _ = scan(root)
     by_id = {m.id: m for m in modules}
+    adrs = load_adrs(root)
     folders = sorted({Path(m.path).parent.as_posix() for m in modules})
     for folder in folders:
         target = root / folder / name
         existing = target.read_text(encoding="utf-8") if target.exists() else None
-        new = merge(existing, render_block(folder, modules, by_id))
+        new = merge(existing, render_block(folder, modules, by_id, adrs))
         rel = (Path(folder) / name).as_posix()
         if check:
             if existing != new:
@@ -337,6 +405,26 @@ def agents_md(root: Path, name: str, check: bool) -> list[Finding]:
 # ---------------------------------------------------------------- логи
 
 REQUIRED = ("ts", "level", "module", "event", "cid")
+SUBSTRATES = {"synthetic": 0, "test": 1, "staging": 2, "prod": 3}
+PROOF_DECLARED = ("assumptions", "trusted_base", "not_covered")
+
+
+def proof_findings(pr, where: str) -> list[Finding]:
+    """Формальный вердикт без объявленного доверия не принимается (как proof-spec в Forge:
+    «нет допущений» — тоже допущение и пишется явно)."""
+    if not isinstance(pr, dict) or not isinstance(pr.get("tool"), str) or not isinstance(pr.get("verdict_sha256"), str):
+        return [Finding("BLOCK", "bad_proof", where, "proof — объект {tool, verdict_sha256, spec_sha256, assumptions, trusted_base, not_covered}")]
+    f = []
+    if not isinstance(pr.get("spec_sha256"), str) or not pr["spec_sha256"].strip():
+        f.append(Finding("BLOCK", "proof_unbound", where, "proof без spec_sha256: вердикт не привязан к спецификации"))
+    for k in PROOF_DECLARED:
+        v = pr.get(k)
+        if not (isinstance(v, list) and v and all(isinstance(x, str) and x.strip() for x in v)):
+            f.append(Finding("BLOCK", "proof_undeclared_trust", where,
+                             f"proof.{k} пуст или не список строк: объяви явно (пустота — тоже утверждение, напиши его словами)"))
+    if "axioms" in pr and not isinstance(pr["axioms"], list):
+        f.append(Finding("BLOCK", "bad_proof", where, "proof.axioms — список"))
+    return f
 
 
 def check_log(path: Path, by_id: dict[str, Module] | None) -> list[Finding]:
@@ -382,10 +470,9 @@ def check_log(path: Path, by_id: dict[str, Module] | None) -> list[Finding]:
         if "build" in rec and (not isinstance(rec["build"], str) or not rec["build"].strip()):
             findings.append(Finding("BLOCK", "bad_build", where, "build — непустая строка (коммит или хэш исходников)"))
         if "proof" in rec:
-            pr = rec["proof"]
-            if not (isinstance(pr, dict) and isinstance(pr.get("tool"), str) and isinstance(pr.get("verdict_sha256"), str)
-                    and isinstance(pr.get("axioms", []), list)):
-                findings.append(Finding("BLOCK", "bad_proof", where, "proof — объект {tool, verdict_sha256, axioms: []}"))
+            findings += proof_findings(rec["proof"], where)
+        if "substrate" in rec and rec["substrate"] not in SUBSTRATES:
+            findings.append(Finding("BLOCK", "bad_substrate", where, f"substrate вне {list(SUBSTRATES)}"))
         if rec.get("evidence") is True:
             if not isinstance(rec.get("human"), str) or not rec["human"].strip():
                 findings.append(Finding("BLOCK", "evidence_without_human", where,
@@ -425,7 +512,8 @@ def load_registry(path: Path) -> dict[str, dict]:
     return latest
 
 
-def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None) -> tuple[list[dict], list[Finding]]:
+def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None,
+          min_substrate: str | None = None) -> tuple[list[dict], list[Finding]]:
     modules, findings, _ = scan(root)
     reqs = load_registry(registry)
     live = {rid: r for rid, r in reqs.items()
@@ -441,6 +529,8 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
                                         f"{m.id}: {r} в статусе {reqs[r]['status']} — код держит отменённое требование"))
     evidence: dict[str, list[dict]] = {}
     stale: dict[str, int] = {}
+    weak: dict[str, int] = {}
+    floor = SUBSTRATES.get(min_substrate, 0) if min_substrate else None
     seen_events: set[tuple[str, str]] = set()
     for lp in logs:
         for line in lp.read_text(encoding="utf-8").splitlines():
@@ -455,6 +545,9 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
                 for r in rec.get("req") or []:
                     if build is not None and rec.get("build") != build:
                         stale[r] = stale.get(r, 0) + 1  # доказательство не этой сборки не засчитывается
+                        continue
+                    if floor is not None and SUBSTRATES.get(rec.get("substrate", "synthetic"), 0) < floor:
+                        weak[r] = weak.get(r, 0) + 1  # доказательство со слабого субстрата не засчитывается
                         continue
                     evidence.setdefault(r, []).append(rec)
                     if not rec.get("detail") and not rec.get("proof"):
@@ -471,6 +564,10 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
             state = "нет модуля"
             findings.append(Finding("BLOCK", "req_no_module", rid,
                                     f"требование в силе, но ни одна шапка не ссылается на него: «{_short(r.get('raw_text', ''))}»"))
+        elif logs and not ev and weak.get(rid):
+            state = "доказательство слабого субстрата"
+            findings.append(Finding("BLOCK", "req_evidence_substrate", rid,
+                                    f"доказательства есть ({weak[rid]}), но ниже субстрата {min_substrate}"))
         elif logs and not ev and stale.get(rid):
             state = "доказательство устарело"
             findings.append(Finding("BLOCK", "req_evidence_stale", rid,
@@ -493,6 +590,7 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
         rows.append({"req": rid, "strength": r.get("strength", ""), "text": r.get("raw_text", ""),
                      "status": r.get("status", ""), "modules": [m.id for m in mods], "evidence": len(ev),
                      "kinds": sorted({"proof:" + x["proof"]["tool"] if isinstance(x.get("proof"), dict) else "log" for x in ev}),
+                     "substrates": sorted({x.get("substrate", "synthetic") for x in ev}),
                      "last_human": (last or {}).get("human", ""), "state": state})
     uniq, seen = [], set()
     for x in findings:  # event_never_seen и evidence_thin повторяются
@@ -525,12 +623,14 @@ def assumptions(root: Path, registry: Path, logs: list[Path]) -> list[dict]:
                 continue
             pr = rec.get("proof") if isinstance(rec, dict) else None
             if isinstance(pr, dict):
-                for ax in pr.get("axioms") or []:
-                    key = (pr.get("tool"), str(ax))
-                    if key not in seen:
-                        seen.add(key)
-                        out.append({"kind": f"аксиома доказательства ({pr.get('tool')})",
-                                    "where": ", ".join(rec.get("req") or []), "text": str(ax)})
+                for field_, label in (("axioms", "аксиома"), ("assumptions", "допущение"),
+                                      ("trusted_base", "доверенная база"), ("not_covered", "не покрыто")):
+                    for ax in pr.get(field_) or []:
+                        key = (pr.get("tool"), field_, str(ax))
+                        if key not in seen:
+                            seen.add(key)
+                            out.append({"kind": f"{label} доказательства ({pr.get('tool')})",
+                                        "where": ", ".join(rec.get("req") or []), "text": str(ax)})
     return out
 
 
@@ -563,21 +663,81 @@ def render_trace_md(rows: list[dict], logs: list[Path], assumed: list[dict] | No
 STRENGTH_ORDER = {"must": 3, "should": 2, "may": 1}
 
 
-def load_approvals(path: Path | None) -> dict[tuple[str, str], dict]:
-    """Одобрения человека: docs/approvals.jsonl, {code, target, by, reason}."""
-    if not path or not path.is_file():
-        return {}
-    out = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        a = json.loads(line)
-        if str(a.get("by", "")).strip() and len(str(a.get("reason", "")).strip()) >= 10:
-            out[(a.get("code"), a.get("target"))] = a
+HUMAN_RE = re.compile(r"^human:[a-z0-9][a-z0-9-]*$")
+AGENT_RE = re.compile(r"^agent:[a-z0-9][a-z0-9-]*$")
+
+
+def _blame_authors(path: Path) -> dict[int, str] | None:
+    """Номер строки → e-mail автора по git blame; None, если файл не в git."""
+    try:
+        pr = subprocess.run(["git", "-C", str(path.parent), "blame", "--line-porcelain", "--", path.name],
+                            capture_output=True, text=True, check=True)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+    out, cur = {}, None
+    for line in pr.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and re.fullmatch(r"[0-9a-f]{40}", parts[0]):
+            cur = int(parts[2])
+        elif line.startswith("author-mail ") and cur is not None:
+            out[cur] = line.split(" ", 1)[1].strip("<>").lower()
     return out
 
 
-def contract_diff(base: Path, root: Path, registry_rel: str, approvals: Path | None) -> list[Finding]:
+def load_approvals(path: Path | None, delegations: Path | None = None, approvers: Path | None = None,
+                   today: str | None = None) -> tuple[dict[tuple[str, str], dict], list[Finding]]:
+    """Одобрения в docs/approvals.jsonl: {code, target, by, reason}.
+
+    Засчитывается только одобрение человека (`by: human:имя`). Агент (`agent:имя`) — только
+    при действующем делегировании от человека в docs/delegations.jsonl. С --approvers
+    автор строки по git blame обязан быть среди адресов этого человека. Это политика и
+    аудит, а не криптография: подделать автора коммита можно, подписи здесь нет."""
+    f: list[Finding] = []
+    if not path or not path.is_file():
+        return {}, f
+    today = today or datetime.now().date().isoformat()
+    dels = []
+    if delegations and delegations.is_file():
+        dels = [json.loads(l) for l in delegations.read_text(encoding="utf-8").splitlines() if l.strip()]
+    who = json.loads(approvers.read_text(encoding="utf-8")) if approvers and approvers.is_file() else None
+    blame = _blame_authors(path) if who is not None else None
+    if who is not None and blame is None:
+        f.append(Finding("WARN", "approval_unverified", path.name, "файл не в git: автора одобрений проверить нельзя"))
+    out = {}
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        a = json.loads(line)
+        by, where = str(a.get("by", "")).strip(), f"{path.name}:{n}"
+        if len(str(a.get("reason", "")).strip()) < 10:
+            continue
+        if AGENT_RE.match(by):
+            d = next((d for d in dels if d.get("granted_to") == by and HUMAN_RE.match(str(d.get("granted_by", "")))
+                      and a.get("code") in (d.get("scopes") or []) and not d.get("revoked")
+                      and str(d.get("expires", "9999-12-31")) >= today), None)
+            if d is None:
+                f.append(Finding("BLOCK", "self_approval", where,
+                                 f"{by} одобряет {a.get('code')} без действующего делегирования от человека"))
+                continue
+            a = {**a, "by": f"{by} по делегированию {d['granted_by']}"}
+            human = d["granted_by"]
+        elif HUMAN_RE.match(by):
+            human = by
+        else:
+            f.append(Finding("WARN", "approval_bad_identity", where, f"by «{by}» не вида human:имя или agent:имя — не засчитано"))
+            continue
+        if who is not None and blame is not None:
+            mail = blame.get(n, "")
+            if mail not in [m.lower() for m in who.get(human, [])]:
+                f.append(Finding("BLOCK", "approval_author_mismatch", where,
+                                 f"строку записал {mail or 'неизвестно кто'}, а не {human} — не засчитано"))
+                continue
+        out[(a.get("code"), a.get("target"))] = a
+    return out, f
+
+
+def contract_diff(base: Path, root: Path, registry_rel: str, approvals: Path | None,
+                  delegations: Path | None = None, approvers: Path | None = None) -> list[Finding]:
     """Ослабление контракта относительно базы. Правило из навыка Rattle: не получать «зелёное»
     ослаблением контракта; если обязательство не выполнить, назови его и причину."""
     raw: list[tuple[str, str, str, str]] = []  # (severity, code, target, message)
@@ -599,6 +759,8 @@ def contract_diff(base: Path, root: Path, registry_rel: str, approvals: Path | N
             raw.append(("BLOCK", "assumption_added", f"{mid}:{a}", f"{mid}: новое допущение — обязательство снято с кода: «{_short(a)}»"))
         if o.purpose != n.purpose:
             raw.append(("WARN", "purpose_changed", mid, f"{mid}: назначение изменено — проверь, не стало ли оно уже"))
+        for d in sorted(set(o.decisions) - set(n.decisions)):
+            raw.append(("WARN", "decision_removed", f"{mid}:{d}", f"{mid} больше не ссылается на решение {d}"))
     oreg, nreg = base / registry_rel, root / registry_rel
     if oreg.is_file():
         o_reqs = load_registry(oreg)
@@ -616,8 +778,7 @@ def contract_diff(base: Path, root: Path, registry_rel: str, approvals: Path | N
                 raw.append(("BLOCK", "req_made_assumption", rid, f"{rid}: требование стало допущением — больше не проверяется"))
             if o.get("raw_text") != n.get("raw_text"):
                 raw.append(("WARN", "req_revised", rid, f"{rid}: текст изменён (ревизия {o.get('rev')} → {n.get('rev')})"))
-    appr = load_approvals(approvals)
-    out = []
+    appr, out = load_approvals(approvals, delegations, approvers)
     for sev, code, target, msg in raw:
         a = appr.get((code, target))
         if a and sev == "BLOCK":
@@ -755,6 +916,129 @@ def isolation(root: Path, checkers_rel: str, src_rel: str) -> list[Finding]:
     return out
 
 
+# ---------------------------------------------------------------- gate и brief
+
+def gate(root: Path, profile: str, registry_rel: str, logs: list[Path], build: str | None, min_substrate: str | None,
+         base_ref: str | None, scenario: str | None, log_rel: str, checkers_rel: str, src_rel: str,
+         approvals_rel: str, delegations_rel: str, approvers_rel: str | None) -> tuple[list[dict], list[Finding]]:
+    """«Готово» — это когда прошли гейты, а не когда агент так сказал: одна команда, один код выхода."""
+    steps: list[dict] = []
+    allf: list[Finding] = []
+
+    def step(name: str, findings: list[Finding] | None, note: str = ""):
+        if findings is None:
+            steps.append({"step": name, "state": "пропущен", "note": note})
+            return
+        b = sum(x.severity == "BLOCK" for x in findings)
+        steps.append({"step": name, "state": "красный" if b else "зелёный", "blocking": b,
+                      "warnings": len(findings) - b, "note": note})
+        allf.extend(Finding(x.severity, x.code, f"[{name}] {x.where}", x.message) for x in findings)
+
+    step("lint", lint(root, 800, False, profile == "strict")[1], f"профиль {profile}")
+    step("agents-md", agents_md(root, "AGENTS.md", True))
+    reg = root / registry_rel
+    if reg.is_file() and logs:
+        step("trace", trace(root, reg, logs, build, min_substrate)[1])
+    else:
+        step("trace", None, "нет реестра или лога")
+    for lp in logs:
+        step(f"log-check {lp.name}", check_log(lp, {m.id: m for m in scan(root)[0]}))
+    if base_ref:
+        with tempfile.TemporaryDirectory() as td:
+            try:
+                base = materialize_ref(root, base_ref, Path(td))
+                step("contract-diff", contract_diff(base, root, registry_rel, root / approvals_rel,
+                                                    root / delegations_rel, root / approvers_rel if approvers_rel else None))
+            except (subprocess.CalledProcessError, ValueError) as e:
+                step("contract-diff", [Finding("BLOCK", "base_unavailable", base_ref, str(e))])
+    else:
+        step("contract-diff", None, "не задан --base-ref")
+    if (root / checkers_rel).is_dir():
+        step("isolation", isolation(root, checkers_rel, src_rel))
+    else:
+        step("isolation", None, f"нет каталога {checkers_rel}")
+    if scenario and reg.is_file():
+        step("sabotage", sabotage(root, registry_rel, log_rel, scenario, 120)[1])
+    else:
+        step("sabotage", None, "не задан --scenario")
+    return steps, allf
+
+
+BRIEF_BEGIN = "<!-- grace7:brief — сгенерировано `grace7.py brief`, руками не править -->"
+BRIEF_END = "<!-- grace7:brief-end -->"
+KI_RE = re.compile(r"^##\s+(KI-\d+)\s*[—-]\s*(.+)$", re.M)
+
+
+def known_issues(root: Path) -> list[dict]:
+    f = root / "docs" / "known-issues.md"
+    if not f.is_file():
+        return []
+    text = f.read_text(encoding="utf-8")
+    out = []
+    marks = list(KI_RE.finditer(text))
+    for i, m in enumerate(marks):
+        chunk = text[m.end(): marks[i + 1].start() if i + 1 < len(marks) else len(text)]
+        sm = re.search(r"Статус:\s*(.+)", chunk)
+        out.append({"id": m.group(1), "title": m.group(2).strip(), "status": (sm.group(1).strip() if sm else "")})
+    return out
+
+
+def render_brief(root: Path, registry_rel: str, logs: list[Path]) -> str:
+    modules = scan(root)[0]
+    adrs = load_adrs(root)
+    reg = root / registry_rel
+    out = [BRIEF_BEGIN, "", "# Состояние проекта (бриф для любой сессии)", "",
+           "Источник истины — шапки модулей, реестр требований, решения и лог прогона. Этот блок пересобирается командой `grace7.py brief`.", ""]
+    out.append(f"- Модулей со шапкой: {len(modules)}. Описание каждой папки — в её `AGENTS.md`.")
+    if reg.is_file():
+        reqs = load_registry(reg)
+        live = [r for r in reqs.values() if r.get("status") in LIVE_STATUSES and r.get("kind", "requirement") in OBLIGATION_KINDS]
+        out.append(f"- Требований в силе: {len(live)} (реестр `{registry_rel}`).")
+        if logs:
+            rows, f = trace(root, reg, logs)
+            closed = sum(r["state"].startswith("ok") for r in rows)
+            out.append(f"- Закрыто доказательствами по логу {', '.join(l.name for l in logs)}: {closed} из {len(rows)}.")
+            opened = [x for x in f if x.severity == "BLOCK"]
+            if opened:
+                out += ["", "## Открытые обязательства", ""] + [f"- {x.code} {x.where}: {x.message}" for x in opened]
+        else:
+            out.append("- Лог прогона не задан: закрытость требований неизвестна.")
+    acc = [a for a in adrs.values() if a.status == "принято"]
+    other = [a for a in adrs.values() if a.status != "принято"]
+    if adrs:
+        out += ["", "## Решения", ""] + [f"- {a.id} — {a.title} (`{a.path}`)" for a in acc]
+        out += [f"- ~~{a.id} — {a.title}~~ ({a.status}{' → ' + a.superseded_by if a.superseded_by else ''})" for a in other]
+    ki = known_issues(root)
+    open_ki = [k for k in ki if not k["status"].lower().startswith("закрыт")]
+    if ki:
+        out += ["", "## Известные проблемы", ""]
+        out += [f"- {k['id']} — {k['title']} ({k['status'] or 'статус не указан'})" for k in open_ki] or ["- Открытых нет."]
+        out.append(f"- Закрытых: {len(ki) - len(open_ki)} (`docs/known-issues.md`).")
+    out += ["", "## Как принять изменение", "",
+            "`python3 tools/grace7/grace7.py --root . gate --log <run.jsonl> --base-ref origin/main` — «готово» только при коде выхода 0.",
+            "Не ослабляй контракт ради зелёного; открытое обязательство назови.", "", BRIEF_END]
+    return "\n".join(out) + "\n"
+
+
+def brief(root: Path, registry_rel: str, logs: list[Path], name: str, check: bool) -> list[Finding]:
+    target = root / name
+    existing = target.read_text(encoding="utf-8") if target.exists() else None
+    block = render_brief(root, registry_rel, logs)
+    if existing is None:
+        new = block
+    elif BRIEF_BEGIN in existing and BRIEF_END in existing:
+        a, b = existing.index(BRIEF_BEGIN), existing.index(BRIEF_END) + len(BRIEF_END)
+        tail = existing[b:]
+        new = existing[:a] + block + (tail[1:] if tail.startswith("\n") else tail)
+    else:
+        new = block + "\n" + existing  # бриф — первым: с него стартует сессия
+    if check:
+        return [] if new == existing else [Finding("BLOCK", "brief_stale", name, "бриф устарел: запусти `brief` без --check")]
+    if new != existing:
+        target.write_text(new, encoding="utf-8")
+    return []
+
+
 # ---------------------------------------------------------------- CLI
 
 def report(findings: list[Finding], as_json: bool, extra: dict | None = None) -> int:
@@ -794,12 +1078,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--log", action="append", default=[], help="JSONL-лог прогона; можно несколько")
     p.add_argument("--md", help="записать матрицу трассировки в Markdown")
     p.add_argument("--build", help="засчитывать только доказательства этой сборки (поле build в логе)")
+    p.add_argument("--min-substrate", choices=list(SUBSTRATES), help="засчитывать доказательства не слабее этого субстрата")
     p = sub.add_parser("contract-diff", help="ослабление контракта относительно базы")
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--base-ref", help="git-ревизия базы, например origin/main")
     g.add_argument("--base-dir", help="каталог с базовой версией проекта")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl")
     p.add_argument("--approvals", default="docs/approvals.jsonl", help="одобрения человека (относительно --root)")
+    p.add_argument("--delegations", default="docs/delegations.jsonl", help="делегирования human → agent")
+    p.add_argument("--approvers", help="JSON {human:id: [e-mail]} — сверять автора строки одобрения по git blame")
     p = sub.add_parser("sabotage", help="удалить строки с маркерами REQ и проверить, что trace краснеет")
     p.add_argument("--scenario", required=True, help="команда прогона; {root} — путь к копии проекта")
     p.add_argument("--log", default="logs/run.jsonl", help="куда сценарий пишет лог (относительно корня)")
@@ -808,6 +1095,20 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("isolation", help="чекеры не импортируют проверяемый код")
     p.add_argument("--checkers", default="checkers")
     p.add_argument("--src", default="src")
+    p = sub.add_parser("gate", help="все гейты одной командой: один код выхода для слияния")
+    p.add_argument("--profile", choices=["default", "strict"], default="strict")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
+    p.add_argument("--log", action="append", default=[])
+    p.add_argument("--build"); p.add_argument("--min-substrate", choices=list(SUBSTRATES))
+    p.add_argument("--base-ref"); p.add_argument("--scenario"); p.add_argument("--scenario-log", default="logs/run.jsonl")
+    p.add_argument("--checkers", default="checkers"); p.add_argument("--src", default="src")
+    p.add_argument("--approvals", default="docs/approvals.jsonl"); p.add_argument("--delegations", default="docs/delegations.jsonl")
+    p.add_argument("--approvers")
+    p = sub.add_parser("brief", help="бриф проекта в корневом AGENTS.md")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
+    p.add_argument("--log", action="append", default=[])
+    p.add_argument("--name", default="AGENTS.md")
+    p.add_argument("--check", action="store_true")
     p = sub.add_parser("log-check", help="проверить JSONL-конверт лога")
     p.add_argument("log")
     p.add_argument("--no-headers", action="store_true", help="не сверять module/event со шапками")
@@ -833,7 +1134,7 @@ def main(argv: list[str] | None = None) -> int:
         if missing:
             print("нет файла: " + ", ".join(missing), file=sys.stderr)
             return EXIT_BAD_INPUT
-        rows, findings = trace(root, reg, logs, a.build)
+        rows, findings = trace(root, reg, logs, a.build, a.min_substrate)
         assumed = assumptions(root, reg, logs)
         if a.md:
             Path(a.md).write_text(render_trace_md(rows, logs, assumed), encoding="utf-8")
@@ -841,19 +1142,37 @@ def main(argv: list[str] | None = None) -> int:
                                          "assumptions": len(assumed)})
     if a.cmd == "contract-diff":
         appr = root / a.approvals
+        dels = root / a.delegations
+        who = root / a.approvers if a.approvers else None
         if a.base_dir:
             base = Path(a.base_dir)
             if not base.is_dir():
                 print(f"нет каталога {base}", file=sys.stderr)
                 return EXIT_BAD_INPUT
-            return report(contract_diff(base, root, a.registry, appr), a.json)
+            return report(contract_diff(base, root, a.registry, appr, dels, who), a.json)
         with tempfile.TemporaryDirectory() as td:
             try:
                 base = materialize_ref(root, a.base_ref, Path(td))
             except (subprocess.CalledProcessError, ValueError) as e:
                 print(f"не удалось достать {a.base_ref}: {e}", file=sys.stderr)
                 return EXIT_BAD_INPUT
-            return report(contract_diff(base, root, a.registry, appr), a.json)
+            return report(contract_diff(base, root, a.registry, appr, dels, who), a.json)
+    if a.cmd == "gate":
+        logs = [Path(x) for x in a.log]
+        missing = [str(x) for x in logs if not x.is_file()]
+        if missing:
+            print("нет файла: " + ", ".join(missing), file=sys.stderr)
+            return EXIT_BAD_INPUT
+        steps, findings = gate(root, a.profile, a.registry, logs, a.build, a.min_substrate, a.base_ref, a.scenario,
+                               a.scenario_log, a.checkers, a.src, a.approvals, a.delegations, a.approvers)
+        if not a.json:
+            for s in steps:
+                extra = f" ({s['blocking']} блок., {s['warnings']} пред.)" if "blocking" in s else ""
+                print(f"{s['state']:9} {s['step']:22}{extra} {s['note']}")
+        return report(findings, a.json, {"steps": steps} if a.json else None)
+    if a.cmd == "brief":
+        logs = [Path(x) for x in a.log]
+        return report(brief(root, a.registry, logs, a.name, a.check), a.json)
     if a.cmd == "sabotage":
         if not (root / a.registry).is_file():
             print(f"нет реестра {root / a.registry}", file=sys.stderr)

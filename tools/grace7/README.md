@@ -15,8 +15,11 @@
 | `... agents-md` | Собирает в каждой папке с модулями `AGENTS.md`: назначение, экспорт, исходящие и входящие связи, требования, коды событий. Рукописный текст вне блока `grace7:begin … grace7:end` не трогается. |
 | `... agents-md --check` | Ничего не пишет; код `1`, если хоть одна проекция устарела. Для CI и pre-commit. |
 | `... trace --build <commit>` | Засчитывает только доказательства этой сборки (поле `build` в записи); остальные — `req_evidence_stale`. Против доказательства из прогона старого кода. |
-| `... contract-diff --base-ref origin/main` | Ослабление контракта относительно базы (`--base-dir` — каталог вместо ревизии). Блокируют: модуль исчез, `<req>`/код события/экспорт убран из шапки, новое `<assumes>`, требование удалено из реестра, переведено из `elicited`/`assumed` в `rejected`/`superseded`/`open`, ослаблено по силе (`must` → `should`), стало допущением. Одобрение человека в `docs/approvals.jsonl` (`code`, `target`, `by`, `reason` не короче 10 символов) превращает блок в предупреждение. |
+| `... contract-diff --base-ref origin/main` | Ослабление контракта относительно базы (`--base-dir` — каталог вместо ревизии). Блокируют: модуль исчез, `<req>`/код события/экспорт убран из шапки, новое `<assumes>`, требование удалено из реестра, переведено из `elicited`/`assumed` в `rejected`/`superseded`/`open`, ослаблено по силе (`must` → `should`), стало допущением. Одобрение в `docs/approvals.jsonl` (`code`, `target`, `by`, `reason` не короче 10 символов) превращает блок в предупреждение, но только если `by` — `human:имя`. Одобрение `agent:имя` — `self_approval`, кроме случая действующего делегирования от человека в `docs/delegations.jsonl` (`granted_to`, `granted_by: human:…`, `scopes` — коды находок, `expires`, `revoked`). С `--approvers who.json` (`{"human:имя": [e-mail]}`) автор строки одобрения по `git blame` обязан быть среди адресов этого человека. Убранное из шапки `<decision>` — предупреждение. |
 | `... sabotage --scenario "<команда> {root}"` | Для каждой строки модуля с комментарием-маркером `# REQ-NNNN` живого требования: копия проекта без этой строки → сценарий → `trace`. Требование осталось закрытым — `sabotage_survived`: доказательство не зависит от кода, который выполняет требование. Сценарий упал — `sabotage_crash` (слабый сигнал: маркер стоит на строке, без которой ломается синтаксис). |
+| `... trace --min-substrate staging` | Засчитывает только доказательства с субстрата не слабее заданного (`synthetic` < `test` < `staging` < `prod`; без поля — `synthetic`); остальные — `req_evidence_substrate`. Отделяет «зелёное в тестах» от «работает на реальных данных». |
+| `... gate --log <run.jsonl> [--base-ref origin/main] [--scenario "…{root}"]` | Все гейты одной командой: `lint` (по умолчанию strict), `agents-md --check`, `trace`, `log-check`, `contract-diff`, `isolation`, `sabotage`. Шаг без входа помечается «пропущен». Один код выхода для CI и проверки перед слиянием: «готово» — это когда прошли гейты, а не когда агент так сказал. |
+| `... brief --log <run.jsonl> [--check]` | Бриф проекта первым блоком корневого `AGENTS.md`: модули, требования в силе и сколько закрыто, открытые обязательства, действующие и заменённые решения, открытые известные проблемы, как принять изменение. Рукописный текст после блока сохраняется. |
 | `... isolation [--checkers checkers --src src]` | Чекеры не импортируют проверяемый код: читать исходник или лог как данные можно, `import` реализации — `checker_imports_impl`. |
 | `... log-check <файл.jsonl>` | Проверяет конверт лога и сверяет `module` и `event` со шапками. `--no-headers` — без сверки. |
 | `... headers` | Все шапки в JSON (вход для своих скриптов). |
@@ -40,6 +43,8 @@
 
 Необязательный повторяемый `<assumes>` — допущение, которое код модуля не проверяет (контракт внешней системы, свойство окружения). `trace` печатает все допущения отдельным разделом, как Rattle печатает аксиомы в вердикте: одно ложное допущение обнуляет доказательства, которые на него опираются.
 
+Необязательный повторяемый `<decision>ADR-NNNN</decision>` — решения, на которых держится модуль. Файлы `docs/adr/ADR-NNNN-*.md` с заголовком `# ADR-NNNN: …` и строкой `Статус: принято | предложено | заменено ADR-NNNN | отклонено`. `lint` блокирует ссылку на несуществующее, заменённое (и называет замену) или отклонённое решение и ADR без статуса; проекция `AGENTS.md` показывает решения папки — агент видит не только «что», но и «почему».
+
 Обязательны `id` вида `M-XXX` и непустой `<purpose>`. Пустые файлы (`__init__.py`) шапки не требуют. `<req>` ссылается на реестр требований (`registry/`), `<log-codes>` объявляет классификатор событий модуля: `log-check` не пропустит событие, которого нет в списке.
 
 Разметки функций и блоков (`START_BLOCK`/`END_BLOCK`) здесь нет намеренно: см. legacy-профиль в обосновании.
@@ -60,14 +65,20 @@ Rattle (Anthropic, декабрь 2026) не доверяет генератор
 
 `sabotage` первым же запуском нашёл слабое место в этом примере: запись-доказательство для REQ-0002 («удалить временный файл») писалась без проверки, и требование оставалось закрытым, когда строку `os.remove` удаляли. Теперь доказательство — факт после действия (`exists_after`), а сценарий `run_mini.py` задаёт `UPLOAD_RETRIES=1`, чтобы защита REQ-0001 (не меньше трёх попыток) действительно работала в прогоне.
 
+## Уроки Forge
+
+Из обсуждения эссе о Rattle: Forge (github.com/syrokomskyi/forge) держит память проекта в репозитории (RFC, ADR, `AGENTS.md`), пускает в main только через детерминированные гейты и не принимает формальную спецификацию без объявленных допущений, доверенной базы и непокрытых границ. Отсюда `<decision>`, `human:`/`agent:` в одобрениях с делегированием, обязательные `assumptions`/`trusted_base`/`not_covered`/`spec_sha256` в поле `proof`, `substrate`, `gate` и `brief`. Разбор — [references/forge-governance-layer.md](../../references/forge-governance-layer.md).
+
 ## Проверка
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 52 теста
+python3 -m unittest discover -s tests -t .     # 74 теста
 python3 grace7.py --root examples/mini lint --profile strict
 python3 grace7.py --root examples/mini trace --log examples/mini/logs/run.jsonl
 python3 grace7.py --root examples/mini sabotage --scenario "python3 $PWD/examples/run_mini.py {root}"
 python3 grace7.py --root ../../registry/examples/mini isolation
+python3 grace7.py --root examples/mini gate --log examples/mini/logs/run.jsonl --scenario "python3 $PWD/examples/run_mini.py {root}"
+python3 grace7.py --root examples/mini brief --log examples/mini/logs/run.jsonl --check
 python3 grace7.py --root examples/mini agents-md --check
 python3 grace7.py --root examples/mini log-check examples/mini/logs/run.jsonl
 ```

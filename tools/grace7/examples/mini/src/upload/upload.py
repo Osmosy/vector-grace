@@ -4,6 +4,7 @@
 #   <depends>M-CONFIG M-STORAGE M-LOG</depends>
 #   <export>upload_file(path, cid) -> UploadResult</export>
 #   <req>REQ-0001 REQ-0002</req>
+#   <decision>ADR-0001</decision>
 #   <log-codes>UPL.START UPL.RETRY UPL.DONE UPL.FAIL UPL.TMP_CLEANED</log-codes>
 #   <assumes>Хранилище подтверждает запись только после того, как данные сохранены (put не возвращается раньше)</assumes>
 # </module-contract>

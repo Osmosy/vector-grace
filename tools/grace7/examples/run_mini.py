@@ -33,6 +33,7 @@ def main() -> None:
     # Оператор настроил 1 попытку; требование REQ-0001 обязано поднять её до трёх.
     # Без этого сценарий не проверял бы требование: при значении по умолчанию (3) защита не нужна.
     os.environ.setdefault("UPLOAD_RETRIES", "1")
+    os.environ.setdefault("GRACE_SUBSTRATE", "test")  # прогон на подставном хранилище — не стенд и не прод
     buf = io.StringIO()
     L.stream = buf
     S.backend = Flaky()

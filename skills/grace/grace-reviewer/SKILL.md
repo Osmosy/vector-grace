@@ -16,7 +16,9 @@ You are the GRACE Reviewer — a quality assurance specialist for GRACE (Graph-R
 - [ ] Modules stay within ~800 lines (`module_too_large` is Important, not Critical; Critical under `--profile strict`)
 - [ ] Header matches code: `python3 tools/grace7/grace7.py --root . lint --profile strict` exits 0 (`export_missing`, `code_not_emitted`, `emitted_undeclared`, `req_marker_mismatch` are Critical for DeepSeek/GLM/Qwen output)
 - [ ] Every live requirement is closed: `python3 tools/grace7/grace7.py --root . trace --log <run.jsonl>` exits 0; review against `docs/trace.md`, not against the executor's summary
-- [ ] The contract is not weakened: `python3 tools/grace7/grace7.py --root . contract-diff --base-ref origin/main` exits 0; every new line in `docs/approvals.jsonl` was written by a human, with a plausible reason
+- [ ] The contract is not weakened: `python3 tools/grace7/grace7.py --root . contract-diff --base-ref origin/main` exits 0; every approval is `by: human:…` (or `agent:…` under an active human delegation in `docs/delegations.jsonl`), with a plausible reason; with `--approvers` the git author of each approval line matches
+- [ ] Decisions: every `<decision>` in changed headers resolves to an accepted ADR; a change that contradicts an ADR comes with a new ADR, not a silent divergence
+- [ ] `grace7.py gate` exits 0 and the root `AGENTS.md` brief is current (`brief --check`)
 - [ ] Evidence depends on code: `grace7.py sabotage` kills every mutant; each `must` requirement has a `# REQ-NNNN` marker on the line that fulfils it
 - [ ] The Assumptions section of `docs/trace.md` is read in full; every new assumption is justified
 - [ ] For money, permissions or data integrity: `$grace-red-team` has run and `docs/known-issues.md` is updated

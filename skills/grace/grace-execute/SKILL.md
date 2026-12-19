@@ -27,6 +27,10 @@ Keep execution **sequential**, but keep context handling and verification discip
 
 ## Process
 
+### Step −1: Start From the Brief (GRACE 7)
+
+Read the brief block at the top of the root `AGENTS.md` (`python3 tools/grace7/grace7.py --root . brief --log <last run log>` rebuilds it): live requirements and how many are closed, open obligations, accepted and superseded decisions (`docs/adr/`), open known issues. Do not rely on memory of earlier sessions; the repository is the memory. Before changing a module, read the decisions its header points to (`<decision>ADR-NNNN</decision>`); if the change contradicts one, stop and propose a new ADR instead of silently diverging.
+
 ### Step 0: Objection Round (GRACE 7)
 
 Never launch execution as an order. Give the executor the goals and intentions (not only the task), the prototypes and their reports, and ask it to write back, before any code:
@@ -158,6 +162,8 @@ After all steps in a phase are done:
 6. print a phase summary
 
 ### Step 4: Final Summary
+
+"Done" means the gate passed, not that the executor says so: `python3 tools/grace7/grace7.py --root . gate --log <run.jsonl> --base-ref origin/main --scenario "<run command> {root}"` exits 0, and `brief` has been rebuilt.
 After all phases are executed:
 ```text
 === EXECUTION COMPLETE ===
