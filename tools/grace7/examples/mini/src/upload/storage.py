@@ -3,6 +3,7 @@
 #   <scope>одна попытка записи, sha256, без повторов</scope>
 #   <depends>M-LOG</depends>
 #   <export>put(key, data, cid) -> str</export>
+#   <decision>ADR-0002</decision>
 #   <log-codes>STO.PUT STO.FAIL</log-codes>
 # </module-contract>
 import hashlib

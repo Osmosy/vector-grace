@@ -1,6 +1,7 @@
 """Тесты grace7: каждый посаженный дефект обязан покрасить проверку, чистый пример — остаться зелёным."""
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -171,7 +172,9 @@ class Assumptions(Base):
         lines = [l for l in log.read_text(encoding="utf-8").splitlines() if "UPL.TMP_CLEANED" not in l]
         lines.append(json.dumps({"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.TMP_CLEANED",
                                  "cid": "proof", "req": ["REQ-0002"], "evidence": True, "human": "доказано формально",
-                                 "proof": {"tool": "rattle", "verdict_sha256": "ab" * 32, "axioms": ["unlink(2) удаляет файл"]}}))
+                                 "proof": {"tool": "rattle", "verdict_sha256": "ab" * 32, "spec_sha256": "cd" * 32,
+                                           "axioms": ["unlink(2) удаляет файл"], "assumptions": ["нет допущений — замкнутая модель"],
+                                           "trusted_base": ["ядро AnTT"], "not_covered": ["время и память"]}}))
         log.write_text("\n".join(lines) + "\n", encoding="utf-8")
         rows, f = grace7.trace(self.root, self.root / "docs/requirements-registry.jsonl", [log])
         row = {r["req"]: r for r in rows}["REQ-0002"]
@@ -187,6 +190,164 @@ class Assumptions(Base):
             f.write(json.dumps({"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.DONE",
                                 "cid": "x", "seq": 999, "proof": "доверься мне"}) + "\n")
         self.assertIn("bad_proof", {x.code for x in grace7.check_log(log, None)})
+
+
+class ProofDeclared(Base):
+    def rec(self, proof):
+        return {"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.DONE", "cid": "p",
+                "req": ["REQ-0001"], "evidence": True, "human": "доказано", "proof": proof}
+
+    def codes(self, proof):
+        log = self.tmp / "p.jsonl"
+        log.write_text(json.dumps(self.rec(proof), ensure_ascii=False) + "\n", encoding="utf-8")
+        return {x.code for x in grace7.check_log(log, None)}
+
+    full = {"tool": "dafny", "verdict_sha256": "a" * 64, "spec_sha256": "b" * 64,
+            "assumptions": ["нет допущений — замкнутая модель"], "trusted_base": ["Z3", "компилятор Dafny"],
+            "not_covered": ["переполнение стека"]}
+
+    def test_fully_declared_proof_passes(self):
+        self.assertEqual(self.codes(self.full), set())
+
+    def test_empty_trusted_base_is_refused(self):
+        self.assertIn("proof_undeclared_trust", self.codes({**self.full, "trusted_base": []}))
+
+    def test_missing_not_covered_is_refused(self):
+        self.assertIn("proof_undeclared_trust", self.codes({k: v for k, v in self.full.items() if k != "not_covered"}))
+
+    def test_unbound_proof_is_refused(self):
+        self.assertIn("proof_unbound", self.codes({k: v for k, v in self.full.items() if k != "spec_sha256"}))
+
+
+class Substrate(Base):
+    def test_test_substrate_counts_for_test_floor(self):
+        _, f = grace7.trace(self.root, self.root / "docs/requirements-registry.jsonl", [self.root / "logs/run.jsonl"], None, "test")
+        self.assertFalse([x for x in f if x.severity == "BLOCK"])
+
+    def test_test_evidence_does_not_count_for_staging(self):
+        rows, f = grace7.trace(self.root, self.root / "docs/requirements-registry.jsonl", [self.root / "logs/run.jsonl"], None, "staging")
+        self.assertIn("req_evidence_substrate", {x.code for x in f})
+        self.assertEqual({r["state"] for r in rows}, {"доказательство слабого субстрата"})
+
+    def test_bad_substrate_value_blocks(self):
+        log = self.root / "logs/run.jsonl"
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.DONE",
+                                "cid": "x", "seq": 999, "substrate": "production"}) + "\n")
+        self.assertIn("bad_substrate", {x.code for x in grace7.check_log(log, None)})
+
+
+class Decisions(Base):
+    def lint_codes(self):
+        return {x.code for x in grace7.lint(self.root, 800, False, True)[1]}
+
+    def test_example_decisions_resolve_and_are_projected(self):
+        self.assertFalse({"decision_unknown", "decision_superseded"} & self.lint_codes())
+        self.assertIn("Решение: ADR-0001", (self.root / "src/upload/AGENTS.md").read_text(encoding="utf-8"))
+
+    def test_unknown_decision_blocks(self):
+        self.edit("src/upload/upload.py", "<decision>ADR-0001</decision>", "<decision>ADR-0001 ADR-0099</decision>")
+        self.assertIn("decision_unknown", self.lint_codes())
+
+    def test_superseded_decision_blocks_and_names_replacement(self):
+        self.edit("docs/adr/ADR-0001-retry-floor-in-code.md", "Статус: принято", "Статус: заменено ADR-0003")
+        f = [x for x in grace7.lint(self.root, 800, False)[1] if x.code == "decision_superseded"]
+        self.assertTrue(f and "ADR-0003" in f[0].message)
+
+    def test_adr_without_status_blocks(self):
+        self.edit("docs/adr/ADR-0002-in-memory-storage.md", "Статус: принято\n", "")
+        self.assertIn("adr_no_status", self.lint_codes())
+
+    def test_removed_decision_is_reported_by_contract_diff(self):
+        base = self.tmp / "base"
+        shutil.copytree(self.root, base)
+        self.edit("src/upload/upload.py", "#   <decision>ADR-0001</decision>\n", "")
+        f = grace7.contract_diff(base, self.root, "docs/requirements-registry.jsonl", None)
+        self.assertIn(("decision_removed", "WARN"), {(x.code, x.severity) for x in f})
+
+
+class Approvals(Base):
+    def write(self, name, recs):
+        p = self.tmp / name
+        p.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs), encoding="utf-8")
+        return p
+
+    A = {"code": "req_removed_from_header", "target": "M-UPLOAD:REQ-0002", "reason": "требование перенесено в M-CLEANUP"}
+
+    def test_human_approval_counts(self):
+        appr, f = grace7.load_approvals(self.write("a.jsonl", [{**self.A, "by": "human:analyst"}]))
+        self.assertIn(("req_removed_from_header", "M-UPLOAD:REQ-0002"), appr)
+
+    def test_agent_self_approval_blocks(self):
+        appr, f = grace7.load_approvals(self.write("a.jsonl", [{**self.A, "by": "agent:deepseek"}]))
+        self.assertEqual(appr, {})
+        self.assertIn("self_approval", {x.code for x in f})
+
+    def test_agent_with_delegation_counts_until_expiry(self):
+        a = self.write("a.jsonl", [{**self.A, "by": "agent:deepseek"}])
+        d = self.write("d.jsonl", [{"granted_to": "agent:deepseek", "granted_by": "human:lead",
+                                    "scopes": ["req_removed_from_header"], "expires": "2027-01-31"}])
+        appr, f = grace7.load_approvals(a, d, today="2026-12-19")
+        self.assertIn("human:lead", list(appr.values())[0]["by"])
+        appr, f = grace7.load_approvals(a, d, today="2027-02-01")
+        self.assertIn("self_approval", {x.code for x in f})
+
+    def test_delegation_from_agent_does_not_count(self):
+        a = self.write("a.jsonl", [{**self.A, "by": "agent:deepseek"}])
+        d = self.write("d.jsonl", [{"granted_to": "agent:deepseek", "granted_by": "agent:claude", "scopes": ["req_removed_from_header"]}])
+        self.assertIn("self_approval", {x.code for x in grace7.load_approvals(a, d)[1]})
+
+    def test_plain_name_is_not_an_identity(self):
+        appr, f = grace7.load_approvals(self.write("a.jsonl", [{**self.A, "by": "аналитик"}]))
+        self.assertEqual(appr, {})
+        self.assertIn("approval_bad_identity", {x.code for x in f})
+
+    def test_git_author_must_match_human(self):
+        repo = self.tmp / "repo"
+        repo.mkdir()
+        run = lambda *c, **kw: subprocess.run(["git", "-C", str(repo), *c], check=True, capture_output=True, **kw)
+        run("init", "-q")
+        appr = repo / "approvals.jsonl"
+        appr.write_text(json.dumps({**self.A, "by": "human:analyst"}, ensure_ascii=False) + "\n", encoding="utf-8")
+        run("add", ".")
+        run("-c", "user.name=Bot", "-c", "user.email=bot@agents.local", "commit", "-q", "-m", "approve")
+        who = self.write("who.json", [])
+        who.write_text(json.dumps({"human:analyst": ["analyst@example.com"]}), encoding="utf-8")
+        got, f = grace7.load_approvals(appr, None, who)
+        self.assertEqual(got, {})
+        self.assertIn("approval_author_mismatch", {x.code for x in f})
+        who.write_text(json.dumps({"human:analyst": ["bot@agents.local"]}), encoding="utf-8")
+        got, f = grace7.load_approvals(appr, None, who)
+        self.assertEqual(len(got), 1)
+
+
+class GateAndBrief(Base):
+    def test_gate_green_on_example(self):
+        steps, f = grace7.gate(self.root, "strict", "docs/requirements-registry.jsonl", [self.root / "logs/run.jsonl"],
+                               None, "test", None, None, "logs/run.jsonl", "checkers", "src",
+                               "docs/approvals.jsonl", "docs/delegations.jsonl", None)
+        self.assertFalse([x for x in f if x.severity == "BLOCK"])
+        self.assertEqual({s["step"]: s["state"] for s in steps}["contract-diff"], "пропущен")
+
+    def test_gate_red_when_any_step_red(self):
+        self.edit("src/upload/storage.py", "def put(", "def put_object(")
+        self.assertEqual(self.run_cli("gate", "--log", str(self.root / "logs/run.jsonl")), 1)
+
+    def test_brief_is_current_and_goes_stale(self):
+        log = str(self.root / "logs/run.jsonl")
+        self.assertEqual(self.run_cli("brief", "--log", log, "--check"), 0)
+        self.edit("docs/known-issues.md", "- Статус: открыто", "- Статус: закрыто — сценарий доводит до исчерпания")
+        self.assertEqual(self.run_cli("brief", "--log", log, "--check"), 1)
+        self.run_cli("brief", "--log", log)
+        self.assertIn("Открытых нет", (self.root / "AGENTS.md").read_text(encoding="utf-8"))
+
+    def test_brief_keeps_handwritten_text_after_block(self):
+        p = self.root / "AGENTS.md"
+        p.write_text(p.read_text(encoding="utf-8") + "\nПравила команды: пишем по-русски.\n", encoding="utf-8")
+        self.run_cli("brief", "--log", str(self.root / "logs/run.jsonl"))
+        text = p.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(grace7.BRIEF_BEGIN))
+        self.assertIn("Правила команды", text)
 
 
 class Build(Base):
@@ -253,7 +414,7 @@ class ContractDiff(Base):
         self.assertIn(("assumption_added", "BLOCK"), self.codes())
         appr = self.tmp / "approvals.jsonl"
         appr.write_text(json.dumps({"code": "assumption_added", "target": "M-CONFIG:Окружение задаёт корректные числа",
-                                    "by": "аналитик", "reason": "проверяется деплой-скриптом"}, ensure_ascii=False) + "\n", encoding="utf-8")
+                                    "by": "human:analyst", "reason": "проверяется деплой-скриптом"}, ensure_ascii=False) + "\n", encoding="utf-8")
         self.assertIn(("assumption_added", "WARN"), self.codes(appr))
 
     def test_approval_without_reason_does_not_count(self):
