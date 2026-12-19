@@ -15,6 +15,12 @@
 этого, пока не запущен чекер. Отсюда профиль `--profile strict` (шапка обязана
 совпадать с кодом) и команда `trace` (требование → модуль → доказательство в логе).
 
+Уроки Rattle (Anthropic, декабрь 2026): генератору доверия нет, доверие — проверяющему.
+Отсюда `<assumes>` в шапке и раздел допущений в `trace` (аналог аксиом в вердикте Rattle),
+`--build` против устаревших доказательств, `contract-diff` против ослабления контракта
+ради зелёного, `sabotage` против слишком слабых доказательств и `isolation`: чекеры
+не импортируют проверяемый код.
+
 Зависимостей нет: только stdlib, Python 3.10+.
 
 Коды выхода: 0 чисто (предупреждения допустимы), 1 блокирующие находки,
@@ -26,7 +32,11 @@ import argparse
 import json
 import os
 import re
+import shlex
+import shutil
+import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -61,6 +71,7 @@ class Module:
     exports: list[str] = field(default_factory=list)
     req: list[str] = field(default_factory=list)
     log_codes: list[str] = field(default_factory=list)
+    assumes: list[str] = field(default_factory=list)
     body: str = field(default="", repr=False)  # код после шапки; в JSON не выводится
 
 
@@ -125,6 +136,7 @@ def parse_module(rel: str, text: str) -> tuple[Module | None, list[Finding]]:
         exports=[(e.text or "").strip() for e in root.findall("export") if (e.text or "").strip()],
         req=_split(" ".join(e.text or "" for e in root.findall("req"))),
         log_codes=_split(root.findtext("log-codes")),
+        assumes=[(e.text or "").strip() for e in root.findall("assumes") if (e.text or "").strip()],
         body=_after_header(text),
     )
     f: list[Finding] = []
@@ -279,6 +291,8 @@ def render_block(folder: str, modules: list[Module], by_id: dict[str, Module]) -
             out.append("- Требования: " + ", ".join(m.req))
         if m.log_codes:
             out.append("- Коды событий в логе: " + ", ".join(f"`{c}`" for c in m.log_codes))
+        for a in m.assumes:
+            out.append(f"- Допущение (не проверяется кодом модуля): {a}")
         out.append("")
     out.append("Источник истины — шапка `<module-contract>` в файле. Меняешь контракт — меняй шапку, этот блок пересоберётся.")
     out.append("")
@@ -365,6 +379,13 @@ def check_log(path: Path, by_id: dict[str, Module] | None) -> list[Finding]:
                 findings.append(Finding("BLOCK", "duplicate_seq", where, f"seq {rec['seq']} повторяется"))
             else:
                 seqs.add(rec["seq"])
+        if "build" in rec and (not isinstance(rec["build"], str) or not rec["build"].strip()):
+            findings.append(Finding("BLOCK", "bad_build", where, "build — непустая строка (коммит или хэш исходников)"))
+        if "proof" in rec:
+            pr = rec["proof"]
+            if not (isinstance(pr, dict) and isinstance(pr.get("tool"), str) and isinstance(pr.get("verdict_sha256"), str)
+                    and isinstance(pr.get("axioms", []), list)):
+                findings.append(Finding("BLOCK", "bad_proof", where, "proof — объект {tool, verdict_sha256, axioms: []}"))
         if rec.get("evidence") is True:
             if not isinstance(rec.get("human"), str) or not rec["human"].strip():
                 findings.append(Finding("BLOCK", "evidence_without_human", where,
@@ -404,7 +425,7 @@ def load_registry(path: Path) -> dict[str, dict]:
     return latest
 
 
-def trace(root: Path, registry: Path, logs: list[Path]) -> tuple[list[dict], list[Finding]]:
+def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None) -> tuple[list[dict], list[Finding]]:
     modules, findings, _ = scan(root)
     reqs = load_registry(registry)
     live = {rid: r for rid, r in reqs.items()
@@ -419,6 +440,7 @@ def trace(root: Path, registry: Path, logs: list[Path]) -> tuple[list[dict], lis
                 findings.append(Finding("BLOCK", "header_req_dead", m.path,
                                         f"{m.id}: {r} в статусе {reqs[r]['status']} — код держит отменённое требование"))
     evidence: dict[str, list[dict]] = {}
+    stale: dict[str, int] = {}
     seen_events: set[tuple[str, str]] = set()
     for lp in logs:
         for line in lp.read_text(encoding="utf-8").splitlines():
@@ -431,7 +453,13 @@ def trace(root: Path, registry: Path, logs: list[Path]) -> tuple[list[dict], lis
             seen_events.add((rec.get("module"), rec.get("event")))
             if rec.get("evidence") is True:
                 for r in rec.get("req") or []:
+                    if build is not None and rec.get("build") != build:
+                        stale[r] = stale.get(r, 0) + 1  # доказательство не этой сборки не засчитывается
+                        continue
                     evidence.setdefault(r, []).append(rec)
+                    if not rec.get("detail") and not rec.get("proof"):
+                        findings.append(Finding("WARN", "evidence_thin", r,
+                                                f"доказательство {rec.get('event')} без detail: проверить, что оно говорит не меньше, чем кажется"))
     rows = []
     for rid in sorted(live):
         r = live[rid]
@@ -443,6 +471,10 @@ def trace(root: Path, registry: Path, logs: list[Path]) -> tuple[list[dict], lis
             state = "нет модуля"
             findings.append(Finding("BLOCK", "req_no_module", rid,
                                     f"требование в силе, но ни одна шапка не ссылается на него: «{_short(r.get('raw_text', ''))}»"))
+        elif logs and not ev and stale.get(rid):
+            state = "доказательство устарело"
+            findings.append(Finding("BLOCK", "req_evidence_stale", rid,
+                                    f"доказательства есть ({stale[rid]}), но не из сборки {build}: прогони сценарий на текущем коде"))
         elif logs and not ev:
             state = "нет доказательства"
             findings.append(Finding("BLOCK", "req_no_evidence", rid,
@@ -456,11 +488,14 @@ def trace(root: Path, registry: Path, logs: list[Path]) -> tuple[list[dict], lis
                     if (m.id, c) not in seen_events:
                         findings.append(Finding("WARN", "event_never_seen", m.path,
                                                 f"{m.id}: событие {c} ни разу не встретилось в логе прогона"))
+        if state == "ok" and r.get("status") == "assumed":
+            state = "ok (допущено)"
         rows.append({"req": rid, "strength": r.get("strength", ""), "text": r.get("raw_text", ""),
-                     "modules": [m.id for m in mods], "evidence": len(ev),
+                     "status": r.get("status", ""), "modules": [m.id for m in mods], "evidence": len(ev),
+                     "kinds": sorted({"proof:" + x["proof"]["tool"] if isinstance(x.get("proof"), dict) else "log" for x in ev}),
                      "last_human": (last or {}).get("human", ""), "state": state})
     uniq, seen = [], set()
-    for x in findings:  # event_never_seen повторяется для каждого требования модуля
+    for x in findings:  # event_never_seen и evidence_thin повторяются
         key = (x.code, x.where, x.message)
         if key not in seen:
             seen.add(key)
@@ -468,22 +503,256 @@ def trace(root: Path, registry: Path, logs: list[Path]) -> tuple[list[dict], lis
     return rows, uniq
 
 
+def assumptions(root: Path, registry: Path, logs: list[Path]) -> list[dict]:
+    """Всё, что принято без проверки: аналог аксиом, которые Rattle печатает в вердикте.
+
+    Одно ложное допущение обнуляет доказательства, которые на него опираются, поэтому
+    список печатается целиком при каждом trace, а не прячется в шапках.
+    """
+    out = []
+    for rid, r in sorted(load_registry(registry).items()):
+        if r.get("status") == "assumed":
+            out.append({"kind": "требование-допущение", "where": rid, "text": r.get("raw_text", "")})
+    for m in scan(root)[0]:
+        for a in m.assumes:
+            out.append({"kind": "допущение модуля", "where": f"{m.id} ({m.path})", "text": a})
+    seen = set()
+    for lp in logs:
+        for line in lp.read_text(encoding="utf-8").splitlines():
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            pr = rec.get("proof") if isinstance(rec, dict) else None
+            if isinstance(pr, dict):
+                for ax in pr.get("axioms") or []:
+                    key = (pr.get("tool"), str(ax))
+                    if key not in seen:
+                        seen.add(key)
+                        out.append({"kind": f"аксиома доказательства ({pr.get('tool')})",
+                                    "where": ", ".join(rec.get("req") or []), "text": str(ax)})
+    return out
+
+
 def _short(s: str, n: int = 90) -> str:
     s = " ".join(s.split())
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
-def render_trace_md(rows: list[dict], logs: list[Path]) -> str:
-    ok = sum(r["state"] == "ok" for r in rows)
+def render_trace_md(rows: list[dict], logs: list[Path], assumed: list[dict] | None = None) -> str:
+    ok = sum(r["state"].startswith("ok") for r in rows)
     out = ["# Трассировка требований", "",
            f"Требований в силе: {len(rows)}; закрыто: {ok}; логи: {', '.join(p.name for p in logs) or 'не заданы'}.", "",
            "| Требование | Сила | Текст | Модули | Доказательств | Последнее (human) | Состояние |",
            "|---|---|---|---|---|---|---|"]
     for r in rows:
-        mark = "✓" if r["state"] == "ok" else "✗"
+        mark = "✓" if r["state"].startswith("ok") else "✗"
         out.append(f"| {r['req']} | {r['strength']} | {_short(r['text'], 70)} | {', '.join(r['modules']) or '—'} | "
-                   f"{r['evidence']} | {_short(r['last_human'], 60) or '—'} | {mark} {r['state']} |")
+                   f"{r['evidence']} ({', '.join(r['kinds']) or '—'}) | {_short(r['last_human'], 60) or '—'} | {mark} {r['state']} |")
+    out += ["", "## Допущения", "",
+            "Принято без проверки. Одно ложное допущение обнуляет доказательства, которые на него опираются: прочитай каждое.", ""]
+    if assumed:
+        out += [f"- **{a['kind']}**, {a['where']}: {a['text']}" for a in assumed]
+    else:
+        out.append("Нет.")
     return "\n".join(out) + "\n"
+
+
+# ---------------------------------------------------------------- contract-diff
+
+STRENGTH_ORDER = {"must": 3, "should": 2, "may": 1}
+
+
+def load_approvals(path: Path | None) -> dict[tuple[str, str], dict]:
+    """Одобрения человека: docs/approvals.jsonl, {code, target, by, reason}."""
+    if not path or not path.is_file():
+        return {}
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        a = json.loads(line)
+        if str(a.get("by", "")).strip() and len(str(a.get("reason", "")).strip()) >= 10:
+            out[(a.get("code"), a.get("target"))] = a
+    return out
+
+
+def contract_diff(base: Path, root: Path, registry_rel: str, approvals: Path | None) -> list[Finding]:
+    """Ослабление контракта относительно базы. Правило из навыка Rattle: не получать «зелёное»
+    ослаблением контракта; если обязательство не выполнить, назови его и причину."""
+    raw: list[tuple[str, str, str, str]] = []  # (severity, code, target, message)
+    old = {m.id: m for m in scan(base)[0]}
+    new = {m.id: m for m in scan(root)[0]}
+    for mid, o in sorted(old.items()):
+        n = new.get(mid)
+        if n is None:
+            raw.append(("BLOCK", "module_removed", mid, f"модуль {mid} ({o.path}) исчез"))
+            continue
+        for r in sorted(set(o.req) - set(n.req)):
+            raw.append(("BLOCK", "req_removed_from_header", f"{mid}:{r}", f"{mid} больше не ссылается на {r}"))
+        for c in sorted(set(o.log_codes) - set(n.log_codes)):
+            raw.append(("BLOCK", "log_code_removed", f"{mid}:{c}", f"{mid}: код события {c} убран из <log-codes>"))
+        names = lambda m: {(EXPORT_NAME_RE.match(e) or [None, e])[1] for e in m.exports}
+        for e in sorted(names(o) - names(n)):
+            raw.append(("BLOCK", "export_removed", f"{mid}:{e}", f"{mid}: экспорт {e} убран"))
+        for a in sorted(set(n.assumes) - set(o.assumes)):
+            raw.append(("BLOCK", "assumption_added", f"{mid}:{a}", f"{mid}: новое допущение — обязательство снято с кода: «{_short(a)}»"))
+        if o.purpose != n.purpose:
+            raw.append(("WARN", "purpose_changed", mid, f"{mid}: назначение изменено — проверь, не стало ли оно уже"))
+    oreg, nreg = base / registry_rel, root / registry_rel
+    if oreg.is_file():
+        o_reqs = load_registry(oreg)
+        n_reqs = load_registry(nreg) if nreg.is_file() else {}
+        for rid, o in sorted(o_reqs.items()):
+            n = n_reqs.get(rid)
+            if n is None:
+                raw.append(("BLOCK", "req_deleted", rid, f"{rid} исчез из реестра — реестр только дописывается"))
+                continue
+            if o.get("status") in LIVE_STATUSES and n.get("status") not in LIVE_STATUSES:
+                raw.append(("BLOCK", "req_status_weakened", rid, f"{rid}: {o.get('status')} → {n.get('status')}"))
+            if STRENGTH_ORDER.get(n.get("strength"), 0) < STRENGTH_ORDER.get(o.get("strength"), 0):
+                raw.append(("BLOCK", "req_strength_weakened", rid, f"{rid}: {o.get('strength')} → {n.get('strength')}"))
+            if o.get("status") != "assumed" and n.get("status") == "assumed":
+                raw.append(("BLOCK", "req_made_assumption", rid, f"{rid}: требование стало допущением — больше не проверяется"))
+            if o.get("raw_text") != n.get("raw_text"):
+                raw.append(("WARN", "req_revised", rid, f"{rid}: текст изменён (ревизия {o.get('rev')} → {n.get('rev')})"))
+    appr = load_approvals(approvals)
+    out = []
+    for sev, code, target, msg in raw:
+        a = appr.get((code, target))
+        if a and sev == "BLOCK":
+            out.append(Finding("WARN", code, target, f"{msg} — одобрено: {a['by']}, «{_short(a['reason'], 70)}»"))
+        else:
+            out.append(Finding(sev, code, target, msg))
+    return out
+
+
+def materialize_ref(root: Path, ref: str, dest: Path) -> Path:
+    top = Path(subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+                              capture_output=True, text=True, check=True).stdout.strip())
+    rel = root.resolve().relative_to(top.resolve())
+    arch = subprocess.run(["git", "-C", str(top), "archive", "--format=tar", ref, "--", str(rel) if str(rel) != "." else "."],
+                          capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", str(dest)], input=arch, check=True)
+    return dest / rel
+
+
+# ---------------------------------------------------------------- sabotage
+
+MARKER_RE = re.compile(r"\bREQ-\d+\b")
+COMMENT_TAIL_RE = re.compile(r"(?:#|//|--)([^\"'\n]*)$")
+
+
+def comment_markers(line: str) -> list[str]:
+    """REQ-NNNN только из комментария в конце строки, а не из строковых литералов вроде req=["REQ-0001"]."""
+    m = COMMENT_TAIL_RE.search(line)
+    return MARKER_RE.findall(m.group(1)) if m else []
+
+
+def sabotage(root: Path, registry_rel: str, log_rel: str, scenario: str, timeout: int) -> tuple[list[dict], list[Finding]]:
+    """Сломать код нарочно и убедиться, что трассировка краснеет (совет из навыка Rattle:
+    «контракт может быть слишком слабым и всё равно доказываться»).
+
+    Для каждой строки модуля с маркером REQ-NNNN живого требования: копия проекта без этой
+    строки → сценарий → trace. Если требование осталось закрытым, доказательство не привязано
+    к коду, который его выполняет."""
+    modules, _, _ = scan(root)
+    live = {rid for rid, r in load_registry(root / registry_rel).items()
+            if r.get("kind", "requirement") in OBLIGATION_KINDS and r.get("status") in LIVE_STATUSES}
+    targets = []
+    for m in modules:
+        lines = (root / m.path).read_text(encoding="utf-8").splitlines(keepends=True)
+        start = len(lines) - m.body.count("\n") - (0 if m.body.endswith("\n") or not m.body else 1)
+        for i in range(max(start, 0), len(lines)):
+            for rid in comment_markers(lines[i]):
+                if rid in live:
+                    targets.append((m.path, i, rid, lines[i].strip()))
+
+    def run(copy: Path) -> tuple[str, dict[str, str]]:
+        log = copy / log_rel
+        if log.exists():
+            log.unlink()  # старое доказательство не должно пережить саботаж
+        cmd = [x.replace("{root}", str(copy)) for x in shlex.split(scenario)]
+        try:
+            pr = subprocess.run(cmd, cwd=copy, capture_output=True, text=True, timeout=timeout,
+                                env={**os.environ, "GRACE_ROOT": str(copy)})
+        except subprocess.TimeoutExpired:
+            return "timeout", {}
+        if pr.returncode != 0 or not log.is_file():
+            return "crash", {}
+        rows, _ = trace(copy, copy / registry_rel, [log])
+        return "ran", {r["req"]: r["state"] for r in rows}
+
+    findings: list[Finding] = []
+    results = []
+    with tempfile.TemporaryDirectory() as td:
+        base = Path(td) / "base"
+        shutil.copytree(root, base, ignore=shutil.ignore_patterns("__pycache__"))
+        status, states = run(base)
+        if status != "ran" or any(not s.startswith("ok") for s in states.values()):
+            findings.append(Finding("BLOCK", "baseline_red", str(root),
+                                    f"без саботажа сценарий не зелёный ({status}, {states}): сначала закрой trace"))
+            return results, findings
+        for n, (rel, idx, rid, text) in enumerate(targets):
+            copy = Path(td) / f"m{n}"
+            shutil.copytree(root, copy, ignore=shutil.ignore_patterns("__pycache__"))
+            f = copy / rel
+            lines = f.read_text(encoding="utf-8").splitlines(keepends=True)
+            del lines[idx]
+            f.write_text("".join(lines), encoding="utf-8")
+            status, states = run(copy)
+            if status != "ran":
+                verdict = f"убит ({status})"
+            elif states.get(rid, "").startswith("ok"):
+                verdict = "выжил"
+                findings.append(Finding("BLOCK", "sabotage_survived", f"{rel}:{idx + 1}",
+                                        f"{rid}: строка «{_short(text, 60)}» удалена, а trace по-прежнему зелёный — "
+                                        "доказательство не зависит от кода, который выполняет требование"))
+            else:
+                verdict = "убит (trace)"
+            if status == "crash":
+                findings.append(Finding("WARN", "sabotage_crash", f"{rel}:{idx + 1}",
+                                        f"{rid}: без строки сценарий падает — сигнал слабый, поставь маркер на строку, удаление которой не ломает синтаксис"))
+            results.append({"req": rid, "where": f"{rel}:{idx + 1}", "line": text, "verdict": verdict})
+    if not targets:
+        findings.append(Finding("WARN", "no_markers", str(root), "нет маркеров REQ-NNNN в коде модулей — саботировать нечего"))
+    return results, findings
+
+
+# ---------------------------------------------------------------- isolation
+
+IMPORT_RE = re.compile(r"^\s*(?:from\s+([A-Za-z_][\w.]*)\s+import|import\s+([A-Za-z_][\w.]*(?:\s*,\s*[A-Za-z_][\w.]*)*))", re.M)
+
+
+def isolation(root: Path, checkers_rel: str, src_rel: str) -> list[Finding]:
+    """Чекеры не импортируют проверяемый код (Rattle: спецификации не зависят от proofs/).
+
+    Читать исходник как данные можно; импортировать — нет: тогда проверяющий исполняет
+    то, что проверяет, и разделяет его ошибки."""
+    src, chk = root / src_rel, root / checkers_rel
+    names = {src.name}
+    if src.is_dir():
+        for x in src.iterdir():
+            if x.is_dir() and any(x.rglob("*.py")):
+                names.add(x.name)
+            elif x.suffix == ".py":
+                names.add(x.stem)
+    out = []
+    if not chk.is_dir():
+        return [Finding("WARN", "no_checkers", checkers_rel, "каталога чекеров нет")]
+    for f in sorted(chk.rglob("*.py")):
+        text = f.read_text(encoding="utf-8")
+        for mm in IMPORT_RE.finditer(text):
+            mods = [mm.group(1)] if mm.group(1) else [s.strip() for s in mm.group(2).split(",")]
+            for mod in mods:
+                if mod.split(".")[0] in names:
+                    line = text[: mm.start()].count("\n") + 1
+                    out.append(Finding("BLOCK", "checker_imports_impl", f"{f.relative_to(root).as_posix()}:{line}",
+                                       f"чекер импортирует проверяемый код ({mod}); читай исходник или лог как данные"))
+        if re.search(r"sys\.path\.(insert|append)\([^)]*" + re.escape(src_rel), text):
+            out.append(Finding("WARN", "checker_path_hack", f.relative_to(root).as_posix(),
+                               f"чекер добавляет {src_rel} в sys.path — вероятно, ради импорта реализации"))
+    return out
 
 
 # ---------------------------------------------------------------- CLI
@@ -524,6 +793,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--registry", default="docs/requirements-registry.jsonl", help="реестр требований (относительно --root)")
     p.add_argument("--log", action="append", default=[], help="JSONL-лог прогона; можно несколько")
     p.add_argument("--md", help="записать матрицу трассировки в Markdown")
+    p.add_argument("--build", help="засчитывать только доказательства этой сборки (поле build в логе)")
+    p = sub.add_parser("contract-diff", help="ослабление контракта относительно базы")
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--base-ref", help="git-ревизия базы, например origin/main")
+    g.add_argument("--base-dir", help="каталог с базовой версией проекта")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
+    p.add_argument("--approvals", default="docs/approvals.jsonl", help="одобрения человека (относительно --root)")
+    p = sub.add_parser("sabotage", help="удалить строки с маркерами REQ и проверить, что trace краснеет")
+    p.add_argument("--scenario", required=True, help="команда прогона; {root} — путь к копии проекта")
+    p.add_argument("--log", default="logs/run.jsonl", help="куда сценарий пишет лог (относительно корня)")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
+    p.add_argument("--timeout", type=int, default=120)
+    p = sub.add_parser("isolation", help="чекеры не импортируют проверяемый код")
+    p.add_argument("--checkers", default="checkers")
+    p.add_argument("--src", default="src")
     p = sub.add_parser("log-check", help="проверить JSONL-конверт лога")
     p.add_argument("log")
     p.add_argument("--no-headers", action="store_true", help="не сверять module/event со шапками")
@@ -549,10 +833,38 @@ def main(argv: list[str] | None = None) -> int:
         if missing:
             print("нет файла: " + ", ".join(missing), file=sys.stderr)
             return EXIT_BAD_INPUT
-        rows, findings = trace(root, reg, logs)
+        rows, findings = trace(root, reg, logs, a.build)
+        assumed = assumptions(root, reg, logs)
         if a.md:
-            Path(a.md).write_text(render_trace_md(rows, logs), encoding="utf-8")
-        return report(findings, a.json, {"requirements": len(rows), "closed": sum(r["state"] == "ok" for r in rows)})
+            Path(a.md).write_text(render_trace_md(rows, logs, assumed), encoding="utf-8")
+        return report(findings, a.json, {"requirements": len(rows), "closed": sum(r["state"].startswith("ok") for r in rows),
+                                         "assumptions": len(assumed)})
+    if a.cmd == "contract-diff":
+        appr = root / a.approvals
+        if a.base_dir:
+            base = Path(a.base_dir)
+            if not base.is_dir():
+                print(f"нет каталога {base}", file=sys.stderr)
+                return EXIT_BAD_INPUT
+            return report(contract_diff(base, root, a.registry, appr), a.json)
+        with tempfile.TemporaryDirectory() as td:
+            try:
+                base = materialize_ref(root, a.base_ref, Path(td))
+            except (subprocess.CalledProcessError, ValueError) as e:
+                print(f"не удалось достать {a.base_ref}: {e}", file=sys.stderr)
+                return EXIT_BAD_INPUT
+            return report(contract_diff(base, root, a.registry, appr), a.json)
+    if a.cmd == "sabotage":
+        if not (root / a.registry).is_file():
+            print(f"нет реестра {root / a.registry}", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        results, findings = sabotage(root, a.registry, a.log, a.scenario, a.timeout)
+        if not a.json:
+            for r in results:
+                print(f"{r['verdict']:14} {r['req']:9} {r['where']}: {_short(r['line'], 70)}")
+        return report(findings, a.json, {"mutants": len(results), "results": results} if a.json else None)
+    if a.cmd == "isolation":
+        return report(isolation(root, a.checkers, a.src), a.json)
     if a.cmd == "log-check":
         log = Path(a.log)
         if not log.is_file():

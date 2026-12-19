@@ -76,6 +76,16 @@ python3 tools/grace7/grace7.py --root . trace --log <run.jsonl of this step's ve
 
 A step is not done while either is red. The executor does not keep track of small obligations on its own and does not see a half-done detail until a checker shows it; DeepSeek in particular tends to lose small requirements (author's observation, December 2026 — see [chinese-models-and-small-requirements.md](../../../references/chinese-models-and-small-requirements.md)). Report the trace matrix, not the executor's own account of what it did. For DeepSeek, GLM and Qwen the strict profile is mandatory; for other models it is recommended.
 
+**Working the open obligations (from the Rattle agent skill).** Treat the output of `trace` and `lint` as a list of open goals:
+
+- close them one at a time and re-run after each edit — expect many runs, that is normal;
+- copy requirement ids, module ids and event codes from the output, never guess them;
+- **never get a pass by weakening the contract**: do not remove a `<req>`, an event code or an export from a header, do not mark a requirement `rejected`/`superseded`/`assumed`, do not add an `<assumes>` to make a check green. `contract-diff --base-ref origin/main` blocks all of these without a human approval in `docs/approvals.jsonl`;
+- if an obligation cannot be closed, say which one is open and why — that is a valid result, a weakened contract is not;
+- write evidence as a fact checked after the action (the file is gone, the sum matches), not as a record that the action was called; `sabotage` will show evidence that does not depend on the code.
+
+See [rattle-formal-verification.md](../../../references/rattle-formal-verification.md) and [grace-threat-model.md](../../../references/grace-threat-model.md).
+
 #### 2a. Implement the Module from the Step Packet
 Follow this protocol for the assigned module:
 - use the step packet as the primary source of truth

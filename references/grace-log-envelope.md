@@ -29,6 +29,8 @@
 | `detail` | нет | объект | вложенная структура: здесь агент пишет так, как ему удобно |
 | `evidence` | нет | `true` | запись служит доказательством выполнения требования |
 | `human` | при `evidence: true` | строка | одна-две фразы для человека и независимого ревьюера |
+| `build` | нет | строка | коммит или хэш исходников, на которых шёл прогон; `trace --build` засчитывает только доказательства текущей сборки |
+| `proof` | нет | `{tool, verdict_sha256, axioms[]}` | запись-доказательство — вердикт формального верификатора (Rattle, Dafny, Verus, Lean); аксиомы вердикта `trace` печатает в разделе допущений ([rattle-formal-verification.md](rattle-formal-verification.md)) |
 
 ```json
 {"ts":"2026-12-12T19:30:05.031Z","level":"WARN","module":"M-UPLOAD","event":"UPL.RETRY","cid":"c-7f3a","seq":3,"req":["REQ-0001"],"detail":{"attempt":2,"max":3,"cause":{"kind":"timeout","after_s":5.0}}}

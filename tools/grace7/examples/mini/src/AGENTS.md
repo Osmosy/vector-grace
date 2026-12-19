@@ -14,7 +14,7 @@
 ## M-LOG — `log.py`
 
 - Назначение: Пишет записи JSON-конверта в поток, по строке на запись
-- Охват: обязательные поля конверта, сквозной seq, без буферизации
+- Охват: обязательные поля конверта, сквозной seq, сборка из GRACE_BUILD, без буферизации
 - Экспорт: `emit(module, event, cid, level="INFO", **fields) -> dict`
 - Используется в: M-STORAGE (`src/upload/storage.py`), M-UPLOAD (`src/upload/upload.py`)
 

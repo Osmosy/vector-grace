@@ -14,6 +14,10 @@
 | `... trace --log <run.jsonl> [--md trace.md]` | Сквозная трассировка: требование в силе из `docs/requirements-registry.jsonl` → модуль, чья шапка на него ссылается → запись `evidence: true` в логе прогона. Блокируют: требование без модуля (`req_no_module`), без доказательства (`req_no_evidence`), последнее доказательство уровня ERROR (`req_evidence_error`), шапка ссылается на неизвестное или отменённое требование. Предупреждение `event_never_seen` — объявленная ветка ни разу не прошла в прогоне. `--md` пишет матрицу для аналитика. |
 | `... agents-md` | Собирает в каждой папке с модулями `AGENTS.md`: назначение, экспорт, исходящие и входящие связи, требования, коды событий. Рукописный текст вне блока `grace7:begin … grace7:end` не трогается. |
 | `... agents-md --check` | Ничего не пишет; код `1`, если хоть одна проекция устарела. Для CI и pre-commit. |
+| `... trace --build <commit>` | Засчитывает только доказательства этой сборки (поле `build` в записи); остальные — `req_evidence_stale`. Против доказательства из прогона старого кода. |
+| `... contract-diff --base-ref origin/main` | Ослабление контракта относительно базы (`--base-dir` — каталог вместо ревизии). Блокируют: модуль исчез, `<req>`/код события/экспорт убран из шапки, новое `<assumes>`, требование удалено из реестра, переведено из `elicited`/`assumed` в `rejected`/`superseded`/`open`, ослаблено по силе (`must` → `should`), стало допущением. Одобрение человека в `docs/approvals.jsonl` (`code`, `target`, `by`, `reason` не короче 10 символов) превращает блок в предупреждение. |
+| `... sabotage --scenario "<команда> {root}"` | Для каждой строки модуля с комментарием-маркером `# REQ-NNNN` живого требования: копия проекта без этой строки → сценарий → `trace`. Требование осталось закрытым — `sabotage_survived`: доказательство не зависит от кода, который выполняет требование. Сценарий упал — `sabotage_crash` (слабый сигнал: маркер стоит на строке, без которой ломается синтаксис). |
+| `... isolation [--checkers checkers --src src]` | Чекеры не импортируют проверяемый код: читать исходник или лог как данные можно, `import` реализации — `checker_imports_impl`. |
 | `... log-check <файл.jsonl>` | Проверяет конверт лога и сверяет `module` и `event` со шапками. `--no-headers` — без сверки. |
 | `... headers` | Все шапки в JSON (вход для своих скриптов). |
 
@@ -34,6 +38,8 @@
 # </module-contract>
 ```
 
+Необязательный повторяемый `<assumes>` — допущение, которое код модуля не проверяет (контракт внешней системы, свойство окружения). `trace` печатает все допущения отдельным разделом, как Rattle печатает аксиомы в вердикте: одно ложное допущение обнуляет доказательства, которые на него опираются.
+
 Обязательны `id` вида `M-XXX` и непустой `<purpose>`. Пустые файлы (`__init__.py`) шапки не требуют. `<req>` ссылается на реестр требований (`registry/`), `<log-codes>` объявляет классификатор событий модуля: `log-check` не пропустит событие, которого нет в списке.
 
 Разметки функций и блоков (`START_BLOCK`/`END_BLOCK`) здесь нет намеренно: см. legacy-профиль в обосновании.
@@ -48,12 +54,20 @@
 
 Пример `examples/mini` — рабочий код: `python3 examples/run_mini.py` прогоняет загрузку с одним сбоем и пишет `mini/logs/run.jsonl`; `docs/trace.md` — матрица трассировки этого прогона. Первая версия примера была заглушкой: шапки заявляли экспорт и коды событий, которых в коде не было, и `--profile strict` поймал это сразу. Реестр в примере упрощён (без `source` и `req_hash`) — `registry/` его не примет, `trace` читает только `req_id`, `rev`, `kind`, `status`, `strength`, `raw_text`.
 
+## Уроки Rattle
+
+Rattle (Anthropic, декабрь 2026) не доверяет генератору доказательств, только проверяющему, а человеку оставляет чтение контрактов и спецификаций. Отсюда `<assumes>` и раздел допущений, `--build`, `contract-diff`, `sabotage` и `isolation`; запись-доказательство может нести `proof` — вердикт формального верификатора. Разбор — [references/rattle-formal-verification.md](../../references/rattle-formal-verification.md), модель угроз GRACE — [references/grace-threat-model.md](../../references/grace-threat-model.md).
+
+`sabotage` первым же запуском нашёл слабое место в этом примере: запись-доказательство для REQ-0002 («удалить временный файл») писалась без проверки, и требование оставалось закрытым, когда строку `os.remove` удаляли. Теперь доказательство — факт после действия (`exists_after`), а сценарий `run_mini.py` задаёт `UPLOAD_RETRIES=1`, чтобы защита REQ-0001 (не меньше трёх попыток) действительно работала в прогоне.
+
 ## Проверка
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 32 теста
+python3 -m unittest discover -s tests -t .     # 52 теста
 python3 grace7.py --root examples/mini lint --profile strict
 python3 grace7.py --root examples/mini trace --log examples/mini/logs/run.jsonl
+python3 grace7.py --root examples/mini sabotage --scenario "python3 $PWD/examples/run_mini.py {root}"
+python3 grace7.py --root ../../registry/examples/mini isolation
 python3 grace7.py --root examples/mini agents-md --check
 python3 grace7.py --root examples/mini log-check examples/mini/logs/run.jsonl
 ```

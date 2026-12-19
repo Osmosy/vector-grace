@@ -20,9 +20,12 @@
 | `references/analytics-process-prototypes.md` | Аналитика с ИИ через прототипы: пять шагов, раунд возражений агента, «не читать, а смотреть», почему вернулся Agile |
 | `references/brainstorm-and-rubrics.md` | Мозговой штурм и рубрики: что сказал автор (пост 2026, статьи июля и сентября 2025), вопросы для обсуждения, RaR-категории, приёмы против шума и смещения, закон Гудхарта, вопросы к автору |
 | `tools/rubric/` | Рубрика для штурма: заморозка до вариантов, задания судье в разном порядке, подсчёт кодом, калибровочный вариант, коллапс человеком, библиотека битых идей (`python3 tools/rubric/rubric.py lint\|freeze\|plan\|score\|collapse`), 23 теста |
+| `references/rattle-formal-verification.md` | Rattle (Anthropic) и формальная верификация: эссе автора, сверенное с репозиторием Rattle; как Rattle и GRACE делят работу; что взято в GRACE |
+| `references/grace-threat-model.md` | Модель угроз GRACE 7: что доверенное, что нет, что гарантирует зелёный набор проверок, известные дыры |
+| `skills/grace/grace-red-team/` | Аудитор после сборки: ищет, где шапка, доказательство или отчёт обещают больше, чем делает код; пишет `docs/known-issues.md` |
 | `references/chinese-models-and-small-requirements.md` | Дополнение автора: китайские модели сбиваются с правил разметки и логов, DeepSeek теряет мелкие требования; профиль для DeepSeek/GLM/Qwen, трассировка требование → модуль → доказательство |
 | `experiments/markup-stability/` | Протокол и измеритель стабильности разметки и логов по прогонам моделей (среднее и минимум); замеров моделей пока нет |
-| `tools/grace7/` | Шапка модуля `<module-contract>`, линтер ссылок и строгий профиль (шапка = код), сборка `AGENTS.md` по папкам, проверка конверта логов, трассировка требований (`python3 tools/grace7/grace7.py --root <проект> lint [--profile strict]\|agents-md\|log-check\|trace`), 32 теста |
+| `tools/grace7/` | Шапка модуля `<module-contract>`, линтер ссылок и строгий профиль (шапка = код), сборка `AGENTS.md` по папкам, проверка конверта логов, трассировка требований, гейт ослабления контракта, саботаж, изоляция чекеров (`python3 tools/grace7/grace7.py --root <проект> lint [--profile strict]\|agents-md\|log-check\|trace\|contract-diff\|sabotage\|isolation`), 52 теста |
 | `references/grace-methodology-guide.md` | Полное руководство (~24K); разделы о блочной разметке, графе и логах — legacy |
 | `references/agent-project-viability.md` | Pre-check: когда GRACE применим |
 | `references/ax-tree-rules.md` | Семантический AX Tree для UI |

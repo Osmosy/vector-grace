@@ -151,6 +151,161 @@ class Trace(Base):
         self.assertIn("REQ-0002", out.read_text(encoding="utf-8"))
 
 
+class Assumptions(Base):
+    def test_assumptions_are_listed_like_axioms(self):
+        reg = self.root / "docs/requirements-registry.jsonl"
+        a = grace7.assumptions(self.root, reg, [self.root / "logs/run.jsonl"])
+        self.assertEqual([x["kind"] for x in a], ["допущение модуля"])
+
+    def test_assumed_requirement_is_listed(self):
+        reg = self.root / "docs/requirements-registry.jsonl"
+        with open(reg, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"req_id": "REQ-0002", "rev": 2, "kind": "requirement", "strength": "must",
+                                "status": "assumed", "raw_text": "После успешной загрузки временный файл удаляется."},
+                               ensure_ascii=False) + "\n")
+        kinds = [x["kind"] for x in grace7.assumptions(self.root, reg, [])]
+        self.assertIn("требование-допущение", kinds)
+
+    def test_proof_axioms_are_listed_and_proof_counts_as_evidence(self):
+        log = self.root / "logs/run.jsonl"
+        lines = [l for l in log.read_text(encoding="utf-8").splitlines() if "UPL.TMP_CLEANED" not in l]
+        lines.append(json.dumps({"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.TMP_CLEANED",
+                                 "cid": "proof", "req": ["REQ-0002"], "evidence": True, "human": "доказано формально",
+                                 "proof": {"tool": "rattle", "verdict_sha256": "ab" * 32, "axioms": ["unlink(2) удаляет файл"]}}))
+        log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        rows, f = grace7.trace(self.root, self.root / "docs/requirements-registry.jsonl", [log])
+        row = {r["req"]: r for r in rows}["REQ-0002"]
+        self.assertEqual(row["state"], "ok")
+        self.assertEqual(row["kinds"], ["proof:rattle"])
+        a = grace7.assumptions(self.root, self.root / "docs/requirements-registry.jsonl", [log])
+        self.assertIn("аксиома доказательства (rattle)", [x["kind"] for x in a])
+        self.assertEqual(self.run_cli("log-check", str(log)), 0)
+
+    def test_bad_proof_object_blocks(self):
+        log = self.root / "logs/run.jsonl"
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.DONE",
+                                "cid": "x", "seq": 999, "proof": "доверься мне"}) + "\n")
+        self.assertIn("bad_proof", {x.code for x in grace7.check_log(log, None)})
+
+
+class Build(Base):
+    def stamp(self, build):
+        log = self.root / "logs/run.jsonl"
+        recs = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines() if l.strip()]
+        for r in recs:
+            r["build"] = build
+        log.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs), encoding="utf-8")
+        return log
+
+    def test_evidence_from_current_build_counts(self):
+        log = self.stamp("abc123")
+        _, f = grace7.trace(self.root, self.root / "docs/requirements-registry.jsonl", [log], "abc123")
+        self.assertFalse([x for x in f if x.severity == "BLOCK"])
+
+    def test_evidence_from_old_build_is_stale(self):
+        log = self.stamp("old999")
+        rows, f = grace7.trace(self.root, self.root / "docs/requirements-registry.jsonl", [log], "abc123")
+        self.assertIn("req_evidence_stale", {x.code for x in f})
+        self.assertEqual({r["state"] for r in rows}, {"доказательство устарело"})
+
+
+class ContractDiff(Base):
+    def setUp(self):
+        super().setUp()
+        self.base = self.tmp / "base"
+        shutil.copytree(self.root, self.base)
+
+    def codes(self, approvals=None):
+        return {(x.code, x.severity) for x in grace7.contract_diff(self.base, self.root, "docs/requirements-registry.jsonl", approvals)}
+
+    def test_no_change_is_clean(self):
+        self.assertEqual(self.codes(), set())
+
+    def test_dropping_req_from_header_blocks(self):
+        self.edit("src/upload/upload.py", "<req>REQ-0001 REQ-0002</req>", "<req>REQ-0001</req>")
+        self.assertIn(("req_removed_from_header", "BLOCK"), self.codes())
+
+    def test_dropping_log_code_and_export_blocks(self):
+        self.edit("src/upload/upload.py", " UPL.TMP_CLEANED</log-codes>", "</log-codes>")
+        self.edit("src/upload/storage.py", "<export>put(key, data, cid) -> str</export>", "")
+        c = self.codes()
+        self.assertIn(("log_code_removed", "BLOCK"), c)
+        self.assertIn(("export_removed", "BLOCK"), c)
+
+    def test_rejecting_or_softening_requirement_blocks(self):
+        reg = self.root / "docs/requirements-registry.jsonl"
+        with open(reg, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"req_id": "REQ-0002", "rev": 2, "kind": "requirement", "strength": "may",
+                                "status": "rejected", "raw_text": "После успешной загрузки временный файл удаляется."},
+                               ensure_ascii=False) + "\n")
+        c = self.codes()
+        self.assertIn(("req_status_weakened", "BLOCK"), c)
+        self.assertIn(("req_strength_weakened", "BLOCK"), c)
+
+    def test_deleting_requirement_blocks(self):
+        reg = self.root / "docs/requirements-registry.jsonl"
+        reg.write_text("".join(l + "\n" for l in reg.read_text(encoding="utf-8").splitlines() if "REQ-0002" not in l), encoding="utf-8")
+        self.assertIn(("req_deleted", "BLOCK"), self.codes())
+
+    def test_new_assumption_blocks_unless_approved(self):
+        self.edit("src/config.py", "#   <log-codes>", "#   <assumes>Окружение задаёт корректные числа</assumes>\n#   <log-codes>")
+        self.assertIn(("assumption_added", "BLOCK"), self.codes())
+        appr = self.tmp / "approvals.jsonl"
+        appr.write_text(json.dumps({"code": "assumption_added", "target": "M-CONFIG:Окружение задаёт корректные числа",
+                                    "by": "аналитик", "reason": "проверяется деплой-скриптом"}, ensure_ascii=False) + "\n", encoding="utf-8")
+        self.assertIn(("assumption_added", "WARN"), self.codes(appr))
+
+    def test_approval_without_reason_does_not_count(self):
+        self.edit("src/upload/upload.py", "<req>REQ-0001 REQ-0002</req>", "<req>REQ-0001</req>")
+        appr = self.tmp / "approvals.jsonl"
+        appr.write_text(json.dumps({"code": "req_removed_from_header", "target": "M-UPLOAD:REQ-0002", "by": "агент", "reason": "ок"}) + "\n",
+                        encoding="utf-8")
+        self.assertIn(("req_removed_from_header", "BLOCK"), self.codes(appr))
+
+    def test_cli_base_dir(self):
+        self.edit("src/upload/upload.py", "<req>REQ-0001 REQ-0002</req>", "<req>REQ-0001</req>")
+        self.assertEqual(self.run_cli("contract-diff", "--base-dir", str(self.base)), 1)
+        self.assertEqual(self.run_cli("contract-diff", "--base-dir", str(self.tmp / "nope")), 2)
+
+
+class Sabotage(Base):
+    SCEN = f"{sys.executable} {HERE / 'examples' / 'run_mini.py'} {{root}}"
+
+    def test_example_kills_every_mutant(self):
+        res, f = grace7.sabotage(self.root, "docs/requirements-registry.jsonl", "logs/run.jsonl", self.SCEN, 60)
+        self.assertEqual({r["req"]: r["verdict"] for r in res}, {"REQ-0001": "убит (trace)", "REQ-0002": "убит (trace)"})
+        self.assertFalse([x for x in f if x.severity == "BLOCK"])
+
+    def test_unconditional_evidence_survives(self):
+        # слабое доказательство: запись пишется, даже если файл не удалён
+        self.edit("src/upload/upload.py", 'level="INFO" if gone else "ERROR"', 'level="INFO"')
+        _, f = grace7.sabotage(self.root, "docs/requirements-registry.jsonl", "logs/run.jsonl", self.SCEN, 60)
+        self.assertIn("sabotage_survived", {x.code for x in f})
+
+    def test_markers_come_only_from_comments(self):
+        self.assertEqual(grace7.comment_markers('emit("X", req=["REQ-0001"])'), [])
+        self.assertEqual(grace7.comment_markers("os.remove(p)  # REQ-0002"), ["REQ-0002"])
+
+    def test_red_baseline_stops(self):
+        _, f = grace7.sabotage(self.root, "docs/requirements-registry.jsonl", "logs/run.jsonl", f"{sys.executable} -c 'pass'", 30)
+        self.assertIn("baseline_red", {x.code for x in f})
+
+
+class Isolation(Base):
+    def test_checker_reading_source_as_data_is_fine(self):
+        (self.root / "checkers").mkdir()
+        (self.root / "checkers" / "c.py").write_text("from pathlib import Path\nsrc = Path('src/upload/upload.py').read_text()\n", encoding="utf-8")
+        self.assertEqual(grace7.isolation(self.root, "checkers", "src"), [])
+
+    def test_checker_importing_implementation_blocks(self):
+        (self.root / "checkers").mkdir()
+        (self.root / "checkers" / "c.py").write_text("import json\nfrom src.upload.upload import upload_file\n", encoding="utf-8")
+        f = grace7.isolation(self.root, "checkers", "src")
+        self.assertEqual([x.code for x in f], ["checker_imports_impl"])
+        self.assertEqual(self.run_cli("isolation"), 1)
+
+
 class AgentsMd(Base):
     def test_committed_projection_is_current(self):
         self.assertEqual(self.run_cli("agents-md", "--check"), 0)
