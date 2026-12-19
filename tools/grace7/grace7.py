@@ -42,6 +42,11 @@
 ожиданиями сам и не верит тому, что код написал о себе; требование закрыто, когда
 закрыты все утверждения и их зависимости. Доля утверждений без ревью — мера формализуемости.
 
+Семантический вердикт (по ревью Гермеса, декабрь 2026): засчитывается только из отдельного
+лога ревью (`--review-log`), а не из лога прогона, который пишет код исполнителя; судья
+обязан быть в реестре `docs/judges.json`, внесённом человеком, с порогом уверенности,
+измеренным на подделках (`experiments/semantic-judge`), а не константой.
+
 Зависимостей нет: только stdlib, Python 3.10+.
 
 Коды выхода: 0 чисто (предупреждения допустимы), 1 блокирующие находки,
@@ -780,9 +785,62 @@ def evaluate_claims(rid: str, fz: dict, records: list[dict], claim_ev: dict) -> 
             for cid, c in claims.items()]
 
 
+JUDGES_REL = "docs/judges.json"
+
+
+def load_judges(root: Path) -> dict:
+    """Реестр судей: {"agent:…": {"threshold": 0.82, "registered_by": "human:…", "measured": {…}}}."""
+    f = root / JUDGES_REL
+    if not f.is_file():
+        return {}
+    try:
+        return json.loads(f.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+
+
+def judge_findings(judges: dict) -> list[Finding]:
+    f = []
+    for jid, j in judges.items():
+        w = f"{JUDGES_REL}:{jid}"
+        if not AGENT_RE.match(jid) and not HUMAN_RE.match(jid):
+            f.append(Finding("BLOCK", "bad_judge_id", w, "судья — agent:имя или human:имя"))
+        if not isinstance(j, dict) or not HUMAN_RE.match(str(j.get("registered_by", ""))):
+            f.append(Finding("BLOCK", "judge_not_registered_by_human", w, "registered_by не human:… — судью вносит человек"))
+            continue
+        th = j.get("threshold")
+        if not isinstance(th, (int, float)) or isinstance(th, bool) or not 0 <= th <= 1:
+            f.append(Finding("BLOCK", "judge_bad_threshold", w, "threshold — число 0..1"))
+        m = j.get("measured")
+        if not isinstance(m, dict) or not isinstance(m.get("n"), int) or m["n"] <= 0 \
+                or not isinstance(m.get("false_accept"), (int, float)):
+            f.append(Finding("BLOCK", "judge_unmeasured", w,
+                             "нет замера (measured: n, false_accept, …): порог должен идти из замера на подделках, а не из головы"))
+        elif isinstance(m.get("false_accept_upper95"), (int, float)) and isinstance(m.get("target"), (int, float)) \
+                and m["false_accept_upper95"] > m["target"]:
+            f.append(Finding("WARN", "judge_rough_estimate", w,
+                             f"верхняя граница ложного принятия {m['false_accept_upper95']:.0%} выше цели {m['target']:.0%}: подделок в замере мало"))
+    return f
+
+
+def judge_rejects(sem: dict, judges: dict, min_confidence: float) -> str:
+    """Причина, по которой вердикт не засчитан, или пустая строка."""
+    j = judges.get(sem.get("judge"))
+    if not isinstance(j, dict) or not HUMAN_RE.match(str(j.get("registered_by", ""))):
+        return f"судья {sem.get('judge')} не в реестре {JUDGES_REL}"
+    m = j.get("measured")
+    if not isinstance(m, dict) or not isinstance(m.get("n"), int) or m["n"] <= 0:
+        return f"у судьи {sem.get('judge')} нет замера на подделках"
+    th = max(float(j.get("threshold", 1)), min_confidence)
+    if sem["confidence"] < th:
+        return f"уверенность {sem['confidence']} < порога судьи {th}"
+    return ""
+
+
 def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None,
           min_substrate: str | None = None, require_formalization: bool = False,
-          min_confidence: float = 0.7) -> tuple[list[dict], list[Finding]]:
+          min_confidence: float = 0.0, review_logs: list[Path] | None = None,
+          judges: dict | None = None) -> tuple[list[dict], list[Finding]]:
     modules, findings, _ = scan(root)
     reqs = load_registry(registry)
     live = {rid: r for rid, r in reqs.items()
@@ -804,7 +862,12 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
     seen_events: set[tuple[str, str]] = set()
     records: list[dict] = []  # все записи этой сборки и субстрата — по ним сверяются ожидаемые данные
     claim_ev: dict[tuple[str, str], list[dict]] = {}
-    for lp in logs:
+    judges = load_judges(root) if judges is None else judges
+    review_logs = review_logs or []
+    if review_logs:
+        findings.extend(judge_findings(judges))
+    sources = [(lp, False) for lp in logs] + [(lp, True) for lp in review_logs]
+    for lp, is_review in sources:
         for line in lp.read_text(encoding="utf-8").splitlines():
             try:
                 rec = json.loads(line)
@@ -812,10 +875,16 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
                 continue
             if not isinstance(rec, dict):
                 continue
-            seen_events.add((rec.get("module"), rec.get("event")))
-            if (build is None or rec.get("build") == build) and \
-                    (floor is None or SUBSTRATES.get(rec.get("substrate", "synthetic"), 0) >= floor):
-                records.append(rec)
+            if is_review:
+                if not isinstance(rec.get("semantic"), dict):
+                    findings.append(Finding("WARN", "non_semantic_in_review_log", lp.name,
+                                            "в логе ревью только семантические вердикты; запись пропущена"))
+                    continue
+            else:
+                seen_events.add((rec.get("module"), rec.get("event")))
+                if (build is None or rec.get("build") == build) and \
+                        (floor is None or SUBSTRATES.get(rec.get("substrate", "synthetic"), 0) >= floor):
+                    records.append(rec)
             if rec.get("evidence") is True:
                 for r in rec.get("req") or []:
                     if build is not None and rec.get("build") != build:
@@ -827,9 +896,14 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
                     sem = rec.get("semantic")
                     if sem is not None:
                         bad = semantic_findings(sem, f"{lp.name}:{r}")
-                        why = ("некорректный вердикт" if bad else
+                        if not is_review:
+                            findings.append(Finding("WARN", "semantic_in_run_log", f"{lp.name}:{r}",
+                                                    "семантический вердикт в логе прогона не засчитывается: его мог написать код исполнителя; "
+                                                    "вердикты — в отдельном логе ревью (--review-log)"))
+                        why = ("вердикт в логе прогона, а не в логе ревью" if not is_review else
+                               "некорректный вердикт" if bad else
                                f"вердикт {sem['verdict']}" if sem["verdict"] != "holds" else
-                               f"уверенность {sem['confidence']} < {min_confidence}" if sem["confidence"] < min_confidence else "")
+                               judge_rejects(sem, judges, min_confidence))
                         findings.extend(x for x in bad if x.code == "semantic_self_judged")
                         if why:
                             sem_rejected.setdefault(r, []).append(why)
@@ -1461,7 +1535,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--build", help="засчитывать только доказательства этой сборки (поле build в логе)")
     p.add_argument("--min-substrate", choices=list(SUBSTRATES), help="засчитывать доказательства не слабее этого субстрата")
     p.add_argument("--require-formalization", action="store_true", help="требование без docs/formalizations/REQ-….json — блок")
-    p.add_argument("--min-confidence", type=float, default=0.7, help="порог уверенности семантического вердикта")
+    p.add_argument("--min-confidence", type=float, default=0.0,
+                   help="общий нижний порог уверенности поверх порога судьи из docs/judges.json")
+    p.add_argument("--review-log", action="append", default=[],
+                   help="лог ревью с семантическими вердиктами; только отсюда вердикты засчитываются")
     p = sub.add_parser("formalize", help="заготовка формализации требования для человека")
     p.add_argument("req"); p.add_argument("--tier", choices=list(TIERS), required=True)
     p.add_argument("--registry", default="docs/requirements-registry.jsonl")
@@ -1519,11 +1596,12 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "trace":
         reg = resolve_input(root, a.registry)
         logs = [resolve_input(root, x) for x in a.log]
-        missing = [str(x) for x in [reg, *logs] if not x.is_file()]
+        rlogs = [resolve_input(root, x) for x in a.review_log]
+        missing = [str(x) for x in [reg, *logs, *rlogs] if not x.is_file()]
         if missing:
             print("нет файла: " + ", ".join(missing), file=sys.stderr)
             return EXIT_BAD_INPUT
-        rows, findings = trace(root, reg, logs, a.build, a.min_substrate, a.require_formalization, a.min_confidence)
+        rows, findings = trace(root, reg, logs, a.build, a.min_substrate, a.require_formalization, a.min_confidence, rlogs)
         assumed = assumptions(root, reg, logs)
         if a.md:
             Path(a.md).write_text(render_trace_md(rows, logs, assumed), encoding="utf-8")

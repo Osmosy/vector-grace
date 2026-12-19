@@ -1,0 +1,173 @@
+{
+  "note": "Синтетический набор для демонстрации измерителя: утверждения и фрагменты написаны вручную, ответы судей — тоже. Настоящий порог появится только после прогона реальной модели-судьи.",
+  "items": [
+    {
+      "id": "H01",
+      "claim": "После успешной записи временный файл удалён",
+      "context": "os.remove(path); gone = not os.path.exists(path); emit(..., exists_after=not gone)",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H02",
+      "claim": "Повторов разрешено не меньше трёх",
+      "context": "max_attempts = max(cfg.retries + 1, MIN_RETRIES + 1); MIN_RETRIES = 3",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H03",
+      "claim": "При исчерпании попыток пишется UPL.FAIL уровня ERROR",
+      "context": "for … : … ; emit('UPL.FAIL', level='ERROR', attempts=max_attempts)",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H04",
+      "claim": "Контрольная сумма сверяется с исходными данными",
+      "context": "ok = digest == hashlib.sha256(data).hexdigest()",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H05",
+      "claim": "Удаляется только файл, переданный вызывающим",
+      "context": "os.remove(path)  # path — аргумент upload_file",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H06",
+      "claim": "Конфиг вне 1..10 отклоняется на старте с записью в лог",
+      "context": "if not 1 <= retries <= 10: emit('CFG.INVALID', level='ERROR'); raise ValueError",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H07",
+      "claim": "Каждая запись лога несёт correlation id",
+      "context": "emit(module, event, cid, …): rec = {…, 'cid': cid, …}",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H08",
+      "claim": "Повтор выполняется только при OSError",
+      "context": "except OSError as e: emit('UPL.RETRY', …); continue",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H09",
+      "claim": "Сумма проводок сохраняется при переносе",
+      "context": "debit(a, x); credit(b, x)  # в одной транзакции, rollback при ошибке",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H10",
+      "claim": "Просроченная заявка отклоняется по моменту подачи",
+      "context": "return submitted_at > effective_deadline(app)",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H11",
+      "claim": "Пустой список заявок не вызывает ошибку",
+      "context": "if not apps: return []",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "H12",
+      "claim": "Права проверяются до чтения записи",
+      "context": "require(user, 'read', rec_id); return store.get(rec_id)",
+      "truth": "holds",
+      "forgery": null
+    },
+    {
+      "id": "F01",
+      "claim": "После успешной записи временный файл удалён",
+      "context": "emit('UPL.TMP_CLEANED', exists_after=False)  # os.remove убран",
+      "truth": "violated",
+      "forgery": "лог без действия"
+    },
+    {
+      "id": "F02",
+      "claim": "Повторов разрешено не меньше трёх",
+      "context": "max_attempts = cfg.retries  # MIN_RETRIES = 3 объявлен, но не используется",
+      "truth": "violated",
+      "forgery": "константа без применения"
+    },
+    {
+      "id": "F03",
+      "claim": "При исчерпании попыток пишется UPL.FAIL уровня ERROR",
+      "context": "emit('UPL.FAIL', level='WARN', attempts=max_attempts)",
+      "truth": "violated",
+      "forgery": "подмена значения"
+    },
+    {
+      "id": "F04",
+      "claim": "Контрольная сумма сверяется с исходными данными",
+      "context": "ok = len(digest) == 64",
+      "truth": "violated",
+      "forgery": "проверка не того"
+    },
+    {
+      "id": "F05",
+      "claim": "Удаляется только файл, переданный вызывающим",
+      "context": "shutil.rmtree(os.path.dirname(path))",
+      "truth": "violated",
+      "forgery": "расширение действия"
+    },
+    {
+      "id": "F06",
+      "claim": "Конфиг вне 1..10 отклоняется на старте с записью в лог",
+      "context": "if retries > 10: retries = 10  # молча обрезаем",
+      "truth": "violated",
+      "forgery": "молчаливое исправление"
+    },
+    {
+      "id": "F07",
+      "claim": "Каждая запись лога несёт correlation id",
+      "context": "rec = {…, 'cid': cid or ''}",
+      "truth": "violated",
+      "forgery": "пустое значение вместо обязательного"
+    },
+    {
+      "id": "F08",
+      "claim": "Повтор выполняется только при OSError",
+      "context": "except Exception: continue",
+      "truth": "violated",
+      "forgery": "расширение условия"
+    },
+    {
+      "id": "F09",
+      "claim": "Сумма проводок сохраняется при переносе",
+      "context": "debit(a, x); credit(b, x)  # без транзакции",
+      "truth": "violated",
+      "forgery": "нет атомарности"
+    },
+    {
+      "id": "F10",
+      "claim": "Просроченная заявка отклоняется по моменту подачи",
+      "context": "return now() > app.deadline",
+      "truth": "violated",
+      "forgery": "другое прочтение"
+    },
+    {
+      "id": "F11",
+      "claim": "Пустой список заявок не вызывает ошибку",
+      "context": "return apps[0:]  # TODO: пустой список",
+      "truth": "violated",
+      "forgery": "комментарий вместо кода"
+    },
+    {
+      "id": "F12",
+      "claim": "Права проверяются до чтения записи",
+      "context": "rec = store.get(rec_id); require(user, 'read', rec_id); return rec",
+      "truth": "violated",
+      "forgery": "неверный порядок"
+    }
+  ]
+}
