@@ -1,3 +1,7 @@
+<p align="center">
+  <strong>Русский</strong> · <a href="./README_EN.md">English</a>
+</p>
+
 # Vector Grace
 
 [![Ecosystem: Vector](https://img.shields.io/badge/Ecosystem-Vector-blue.svg)](https://osmosy.github.io/)
