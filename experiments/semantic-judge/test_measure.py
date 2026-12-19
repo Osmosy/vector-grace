@@ -1,5 +1,8 @@
 """Самопроверка измерителя порога судьи на синтетическом наборе."""
+import hashlib
 import json
+import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -50,6 +53,28 @@ class Judge(unittest.TestCase):
         entry = json.loads((d / "j.json").read_text(encoding="utf-8"))["agent:judge-a"]
         self.assertEqual(entry["registered_by"], "")
         self.assertEqual(entry["threshold"], 0.79)
+
+    def test_emitted_judge_is_bound_to_files_and_passes_grace7(self):
+        d = Path(tempfile.mkdtemp())
+        (d / "verdicts").mkdir()
+        (d / "docs").mkdir()
+        shutil.copy(DS, d / "dataset.json")
+        shutil.copy(HERE / "verdicts" / "judge-a.jsonl", d / "verdicts" / "judge-a.jsonl")
+        cwd = os.getcwd()
+        try:
+            os.chdir(d)
+            self.assertEqual(measure.main(["verdicts/judge-a.jsonl", "--emit-judge", "docs/judges.json"]), 0)
+        finally:
+            os.chdir(cwd)
+        entry = json.loads((d / "docs/judges.json").read_text(encoding="utf-8"))
+        m = entry["agent:judge-a"]["measured"]
+        self.assertEqual(m["dataset_sha256"], hashlib.sha256((d / "dataset.json").read_bytes()).hexdigest())
+        self.assertEqual(m["verdicts_sha256"], hashlib.sha256((d / "verdicts" / "judge-a.jsonl").read_bytes()).hexdigest())
+        entry["agent:judge-a"]["registered_by"] = "human:analyst"
+        sys.path.insert(0, str(HERE.parent.parent / "tools" / "grace7"))
+        import grace7
+        blocks = [f.code for f in grace7.judge_findings(d, entry) if f.severity == "BLOCK"]
+        self.assertEqual(blocks, [], "замер из measure.py обязан проходить пересчёт grace7 без замечаний")
 
 
 if __name__ == "__main__":

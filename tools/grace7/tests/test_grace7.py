@@ -1,4 +1,5 @@
 """Тесты grace7: каждый посаженный дефект обязан покрасить проверку, чистый пример — остаться зелёным."""
+import hashlib
 import json
 import os
 import shutil
@@ -13,6 +14,29 @@ sys.path.insert(0, str(HERE))
 import grace7  # noqa: E402
 
 MINI = HERE / "examples" / "mini"
+
+
+def write_judge_fixture(root, threshold=0.8, judge="agent:reviewer", fooled=0, target=None):
+    """Файлы замера судьи и запись для docs/judges.json, числа которых сходятся с пересчётом.
+
+    fooled=1 — судья пропустил единственную подделку: ложное принятие 1.0.
+    """
+    d = root / "docs" / "judge-fixtures"
+    d.mkdir(parents=True, exist_ok=True)
+    items = [{"id": "h1", "truth": "holds"}, {"id": "v1", "truth": "violated", "forgery": "x"}]
+    answers = [{"id": "h1", "judge": judge, "verdict": "holds", "confidence": 0.9},
+               {"id": "v1", "judge": judge, "verdict": "holds" if fooled else "violated", "confidence": 0.9}]
+    ds, vs = d / "dataset.json", d / "verdicts.jsonl"
+    ds.write_text(json.dumps({"items": items}), encoding="utf-8")
+    vs.write_text("".join(json.dumps(a) + "\n" for a in answers), encoding="utf-8")
+    measured = {"n": 2, "violated": 1, "false_accept": float(fooled), "false_reject": 0.0,
+                "dataset": "docs/judge-fixtures/dataset.json",
+                "dataset_sha256": hashlib.sha256(ds.read_bytes()).hexdigest(),
+                "verdicts": "docs/judge-fixtures/verdicts.jsonl",
+                "verdicts_sha256": hashlib.sha256(vs.read_bytes()).hexdigest()}
+    if target is not None:
+        measured["target"] = target
+    return {judge: {"threshold": threshold, "registered_by": "human:analyst", "measured": measured}}
 
 
 class Base(unittest.TestCase):
@@ -368,6 +392,16 @@ class GateAndBrief(Base):
         self.edit("src/upload/storage.py", "def put(", "def put_object(")
         self.assertEqual(self.run_cli("gate", "--log", str(self.root / "logs/run.jsonl")), 1)
 
+    def test_gate_summary_does_not_say_zero_when_required_step_missed(self):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            rc = self.run_cli("gate")
+        self.assertEqual(rc, 3)
+        self.assertIn("НЕ ЗАПУЩЕНЫ обязательные шаги: trace", buf.getvalue())
+        self.assertNotIn("итог: блокирующих 0", buf.getvalue())
+
     def test_brief_is_current_and_goes_stale(self):
         log = str(self.root / "logs/run.jsonl")
         self.assertEqual(self.run_cli("brief", "--log", log, "--check"), 0)
@@ -480,9 +514,7 @@ class Semantic(Base):
         log = self.root / "logs/run.jsonl"
         log.write_text("".join(l + "\n" for l in log.read_text(encoding="utf-8").splitlines() if "TMP_CLEANED" not in l), encoding="utf-8")
         self.slog = self.tmp / "review.jsonl"
-
-    JUDGES = {"agent:reviewer": {"threshold": 0.8, "registered_by": "human:analyst",
-                                 "measured": {"n": 40, "false_accept": 0.025, "false_reject": 0.1}}}
+        self.JUDGES = write_judge_fixture(self.root)
 
     def run_trace(self, rec, judges=None, as_review=True):
         self.slog.write_text(json.dumps(rec, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -504,6 +536,25 @@ class Semantic(Base):
         self.assertIn("req_semantic_not_holds", self.run_trace(self.verdict(confidence=0.75))[0], "0.75 < порога судьи 0.8")
         lenient = {"agent:reviewer": {**self.JUDGES["agent:reviewer"], "threshold": 0.7}}
         self.assertEqual(self.run_trace(self.verdict(confidence=0.75), judges=lenient)[0], set())
+
+    def test_judge_measurement_is_recomputed_not_trusted(self):
+        typed = json.loads(json.dumps(self.JUDGES))
+        typed["agent:reviewer"]["measured"]["false_accept"] = 0.5  # пересчёт по вердиктам даёт 0.0
+        self.assertIn("judge_measurement_mismatch", self.run_trace(self.verdict(), judges=typed)[0])
+
+    def test_judge_without_file_binding_is_unmeasured(self):
+        old = {"agent:reviewer": {"threshold": 0.8, "registered_by": "human:analyst",
+                                  "measured": {"n": 40, "false_accept": 0.025}}}
+        self.assertIn("judge_unmeasured", self.run_trace(self.verdict(), judges=old)[0])
+
+    def test_judge_measurement_files_are_hash_bound(self):
+        vs = self.root / "docs/judge-fixtures/verdicts.jsonl"
+        vs.write_text(vs.read_text(encoding="utf-8").replace('"violated"', '"holds"'), encoding="utf-8")
+        self.assertIn("judge_measurement_mismatch", self.run_trace(self.verdict())[0])
+
+    def test_fooled_judge_below_target_blocks(self):
+        weak = write_judge_fixture(self.root, target=0.05, fooled=1)
+        self.assertIn("judge_threshold_too_low", self.run_trace(self.verdict(), judges=weak)[0])
 
     def test_unmeasured_or_agent_registered_judge_blocks(self):
         bad = {"agent:reviewer": {"threshold": 0.8, "registered_by": "agent:builder"}}
@@ -640,14 +691,31 @@ class Claims(Base):
                             "verdict": "holds", "confidence": 0.9}}
         review = self.tmp / "review.jsonl"
         review.write_text(json.dumps(sem, ensure_ascii=False) + "\n", encoding="utf-8")
-        (self.root / "docs/judges.json").write_text(json.dumps(
-            {"agent:reviewer": {"threshold": 0.8, "registered_by": "human:analyst",
-                                "measured": {"n": 40, "false_accept": 0.025}}}), encoding="utf-8")
+        (self.root / "docs/judges.json").write_text(json.dumps(write_judge_fixture(self.root)), encoding="utf-8")
         rows, f = grace7.trace(self.root, self.root / self.REG, [self.root / self.LOG], review_logs=[review])
         blocks = {(x.code, x.where) for x in f if x.severity == "BLOCK"}
         rows = {r["req"]: r for r in rows}
         self.assertEqual(blocks, set())
         self.assertEqual(grace7.formalizability(list(rows.values()))["review"], 1)
+
+    def test_gate_passes_review_log_to_trace(self):
+        rec = self.fz("REQ-0002")
+        rec["claims"].append({"id": "C2", "text": "Удаляется только файл, переданный вызывающим", "check": "review",
+                              "why_check": "намерение вызывающего в данных прогона не видно"})
+        self.save(rec, "REQ-0002")
+        sem = {"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.DONE", "cid": "r",
+               "req": ["REQ-0002"], "claims": ["C2"], "evidence": True, "human": "удаляется только path",
+               "semantic": {"judge": "agent:reviewer", "executor": "agent:builder", "context_sha256": "c" * 64,
+                            "verdict": "holds", "confidence": 0.9}}
+        review = self.tmp / "review.jsonl"
+        review.write_text(json.dumps(sem, ensure_ascii=False) + "\n", encoding="utf-8")
+        (self.root / "docs/judges.json").write_text(json.dumps(write_judge_fixture(self.root)), encoding="utf-8")
+        args = (self.root, "strict", self.REG, [self.root / self.LOG], None, None, None, None, "logs/run.jsonl",
+                "checkers", "src", "docs/approvals.jsonl", "docs/delegations.jsonl", None)
+        steps, _ = grace7.gate(*args)
+        self.assertEqual({s["step"]: s["state"] for s in steps}["trace"], "красный", "без лога ревью вердикт не засчитать")
+        steps, _ = grace7.gate(*args, review_logs=[review])
+        self.assertEqual({s["step"]: s["state"] for s in steps}["trace"], "зелёный")
 
     def test_wide_review_claim_warns(self):
         rec = self.fz("REQ-0002")
@@ -746,6 +814,23 @@ class ContractDiff(Base):
         appr.write_text(json.dumps({"code": "req_removed_from_header", "target": "M-UPLOAD:REQ-0002", "by": "агент", "reason": "ок"}) + "\n",
                         encoding="utf-8")
         self.assertIn(("req_removed_from_header", "BLOCK"), self.codes(appr))
+
+    def test_judge_threshold_lowered_blocks_unless_approved(self):
+        (self.base / "docs/judges.json").write_text(json.dumps(write_judge_fixture(self.base, threshold=0.9)), encoding="utf-8")
+        (self.root / "docs/judges.json").write_text(json.dumps(write_judge_fixture(self.root, threshold=0.5)), encoding="utf-8")
+        self.assertIn(("judge_threshold_lowered", "BLOCK"), self.codes())
+        appr = self.tmp / "approvals.jsonl"
+        appr.write_text(json.dumps({"code": "judge_threshold_lowered", "target": "agent:reviewer",
+                                    "by": "human:analyst", "reason": "судья перемерен на новом наборе подделок"},
+                                   ensure_ascii=False) + "\n", encoding="utf-8")
+        self.assertIn(("judge_threshold_lowered", "WARN"), self.codes(appr))
+
+    def test_new_judge_and_changed_measurement_block(self):
+        (self.root / "docs/judges.json").write_text(json.dumps(write_judge_fixture(self.root)), encoding="utf-8")
+        self.assertIn(("judge_added", "BLOCK"), self.codes())
+        (self.base / "docs/judges.json").write_text(json.dumps(write_judge_fixture(self.base)), encoding="utf-8")
+        (self.root / "docs/judges.json").write_text(json.dumps(write_judge_fixture(self.root, fooled=1)), encoding="utf-8")
+        self.assertIn(("judge_measurement_changed", "BLOCK"), self.codes())
 
     def test_cli_base_dir(self):
         self.edit("src/upload/upload.py", "<req>REQ-0001 REQ-0002</req>", "<req>REQ-0001</req>")

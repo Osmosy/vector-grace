@@ -13,6 +13,7 @@ python3 measure.py verdicts/agent-judge-a.jsonl [--dataset dataset.json] [--targ
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -21,6 +22,18 @@ from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+
+def _rel(p: Path) -> str:
+    """Путь замера относительно текущего каталога (корня проекта), если файл внутри него."""
+    try:
+        return p.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return str(p.resolve())
+
+
+def _sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
 def load(dataset: Path, verdicts: Path):
@@ -121,7 +134,11 @@ def main(argv=None) -> int:
                                              "false_accept": res["chosen"]["false_accept"],
                                              "false_accept_upper95": res["chosen"]["false_accept_upper95"],
                                              "false_reject": res["chosen"]["false_reject"],
-                                             "target": a.target, "dataset": Path(a.dataset).name,
+                                             "target": a.target,
+                                             "dataset": _rel(Path(a.dataset)),
+                                             "dataset_sha256": _sha(Path(a.dataset)),
+                                             "verdicts": _rel(Path(a.verdicts)),
+                                             "verdicts_sha256": _sha(Path(a.verdicts)),
                                              "at": date.today().isoformat()}}}
         Path(a.emit_judge).write_text(json.dumps(entry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(res, ensure_ascii=False, indent=2) if a.json else render_md(res))
