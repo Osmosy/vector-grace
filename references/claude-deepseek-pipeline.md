@@ -1,5 +1,7 @@
 # Claude → DeepSeek: Teacher-Student Pipeline
 
+> **Примечание (19.12.2026).** Навыки `$grace-init`, `$grace-fix`, `$grace-refresh`, `$grace-ask`, `$grace-ask-human` и другие из раннего набора, производного от osovv/grace-marketplace, удалены. Цикл теперь: `$grace-execute` → `$grace-verification` → исправление снова в `$grace-execute` по открытым обязательствам `trace`. Упоминания ниже — исторические.
+
 Практический паттерн от автора GRACE (Владимир Иванов, май 2026).
 
 ## Проблема

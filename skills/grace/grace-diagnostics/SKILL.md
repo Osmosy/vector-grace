@@ -19,9 +19,9 @@ Reliability for an agent is raised by **context that carries the criteria of rel
 - an agent is asked to fix something and has no idea *why* it broke;
 - before adding tests: check whether the journal even carries the criteria.
 
-Pair with `$grace-verification` (how the module is verified) and `$grace-fix` (locate → prove → fix → guard). This skill defines what the run must *leave behind* so that proving and fixing are possible.
+Pair with `$grace-verification` (how the module is verified) and `$grace-execute` (fixing open obligations: locate → prove → fix → guard). This skill defines what the run must *leave behind* so that proving and fixing are possible.
 
-Nothing here waives the Prove-It rule of `$grace-fix`: a bug fix still needs a failing test first. The difference is *what the failing test can tell you*. Red without a criteria-carrying journal says "something broke"; red plus staged reconciliation, offenders and evidence says **why** — which is the part an agent actually needs to make a one-shot fix.
+Nothing here waives the Prove-It rule of fixing in `$grace-execute`: a bug fix still needs a failing test first. The difference is *what the failing test can tell you*. Red without a criteria-carrying journal says "something broke"; red plus staged reconciliation, offenders and evidence says **why** — which is the part an agent actually needs to make a one-shot fix.
 
 ## Prerequisites
 

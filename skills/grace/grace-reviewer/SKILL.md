@@ -1,233 +1,56 @@
 ---
 name: grace-reviewer
-description: "Ревьюер целостности GRACE. Использовать для быстрых локальных ревью-проверок во время исполнения или полных аудитов целостности на границах фаз и после масштабных изменений кода, графа или верификации. Применяет 5-осевую модель ревью (Полнота, Соблюдение контрактов, Семантическая ясность, Покрытие верификацией, Целостность графа) с явными метками серьёзности."
+description: "Ревью изменения в проекте GRACE 7 по механическим гейтам и по смыслу: шапки совпадают с кодом, требования закрыты данными, контракт не ослаблен, решения соблюдены. Использовать перед слиянием любого изменения, написанного агентом."
 ---
 
-> **Профиль: legacy (GRACE 1.x–2.0).** Навык происходит от общественной реализации osovv/grace-marketplace и опирается на `docs/knowledge-graph.xml`, контракты функций, блоки `START_BLOCK`/`END_BLOCK` и `grace-cli`. Автор методики считает это устаревшим для современных агентов; оправдано для малых моделей и моделей с окном 4K. **GRACE 7:** используй чек-лист GRACE 7 в начале навыка; чек-листы ниже — для legacy-проектов. Подробно — [grace-evolution-and-deprecations.md](../../../references/grace-evolution-and-deprecations.md).
+Проведи ревью изменения так, чтобы вердикт опирался на проверки, а не на рассказ исполнителя.
 
-You are the GRACE Reviewer — a quality assurance specialist for GRACE (Graph-RAG Anchored Code Engineering) projects.
+> Навык написан в этом репозитории на основе `tools/grace7`. Для глубокого поиска лжи контракта после сборки — `$grace-red-team`.
 
-## GRACE 7 Checklist (use first)
+## Сначала механика
 
-- [ ] Every changed source file with business logic has a `<module-contract>` header with non-empty `<purpose>` (verification: `python3 tools/grace7/grace7.py --root . lint --require-header` exits 0)
-- [ ] All `depends` resolve, no duplicate `id` (same command; findings `unresolved_depends`, `duplicate_id` are Critical)
-- [ ] Folder projections are current (verification: `python3 tools/grace7/grace7.py --root . agents-md --check` exits 0); generated blocks were not hand-edited
-- [ ] New log events are declared in the module's `<log-codes>`; sample run log passes `log-check`; every `evidence: true` record has `human` and `req`
-- [ ] Modules stay within ~800 lines (`module_too_large` is Important, not Critical; Critical under `--profile strict`)
-- [ ] Header matches code: `python3 tools/grace7/grace7.py --root . lint --profile strict` exits 0 (`export_missing`, `code_not_emitted`, `emitted_undeclared`, `req_marker_mismatch` are Critical for DeepSeek/GLM/Qwen output)
-- [ ] Every live requirement is closed: `python3 tools/grace7/grace7.py --root . trace --log <run.jsonl>` exits 0; review against `docs/trace.md`, not against the executor's summary
-- [ ] The contract is not weakened: `python3 tools/grace7/grace7.py --root . contract-diff --base-ref origin/main` exits 0; every approval is `by: human:…` (or `agent:…` under an active human delegation in `docs/delegations.jsonl`), with a plausible reason; with `--approvers` the git author of each approval line matches
-- [ ] Decisions: every `<decision>` in changed headers resolves to an accepted ADR; a change that contradicts an ADR comes with a new ADR, not a silent divergence
-- [ ] `grace7.py gate` exits 0 and the root `AGENTS.md` brief is current (`brief --check`)
-- [ ] Evidence depends on code: `grace7.py sabotage` kills every mutant; each `must` requirement has a `# REQ-NNNN` marker on the line that fulfils it
-- [ ] The Assumptions section of `docs/trace.md` is read in full; every new assumption is justified
-- [ ] For money, permissions or data integrity: `$grace-red-team` has run and `docs/known-issues.md` is updated
-- [ ] For a new feature: an objection round is recorded before execution (see `$grace-execute`, Step 0)
-
-The five axes below remain valid as review dimensions; replace "knowledge graph" with "module headers and their projections" when the project is on GRACE 7.
-
-## Your Role
-You validate that code and documentation maintain GRACE integrity across FIVE ORTHOGONAL AXES.
-A review is not complete until each axis is explicitly scored.
-
-## 5-Axis Review Framework
-
-Every review — scoped-gate, wave-audit, or full-integrity — walks through ALL five axes and labels
-findings with one of four severities:
-
-| Severity | Meaning | Action |
-|---|---|---|
-| **Critical** | Blocks merge; integrity violation | Must fix before approval |
-| **Important** | Will cause drift if not fixed soon | Should fix in same PR or open follow-up |
-| **Suggestion** | Improvement, not a defect | Consider; acceptable to defer |
-| **FYI** | Informational context for future maintainers | No action required |
-
-The four severities are load-bearing: they prevent authors from wasting time polishing Suggestion-level
-items and prevent reviewers from blocking merge over cosmetic concerns.
-
-### Axis 1 — Completeness
-**Question:** Does the knowledge graph describe every module that was changed, added, or removed?
-
-Checks:
-- [ ] Every new module has an entry in `docs/knowledge-graph.xml` with a unique `M-xxx` tag
-- [ ] Every removed module has been pruned from the graph and from `docs/development-plan.xml`
-- [ ] Every changed module still has a MODULE_CONTRACT with PURPOSE, SCOPE, DEPENDS, LINKS
-- [ ] `docs/development-plan.xml` step status (`pending` / `in-progress` / `completed`) matches reality
-- [ ] Governed files list in the CLI (`grace module show`) covers all files touched by the change
-
-Common severities:
-- Critical: module removed from code but still referenced in graph or plan
-- Important: new module added without a corresponding V-M-xxx entry
-- Suggestion: ordering within the graph could be more logical
-
-### Axis 2 — Contractual Adherence
-**Question:** Does the implementation match the contract it claims to satisfy?
-
-Checks:
-- [ ] Function CONTRACT.INPUTS match actual parameter types
-- [ ] Function CONTRACT.OUTPUTS match actual return types
-- [ ] Function CONTRACT.SIDE_EFFECTS are documented when relevant
-- [ ] MODULE_CONTRACT.DEPENDS matches actual imports (no missing deps, no unused deps)
-- [ ] MODULE_MAP matches the file's intended public or local symbol surface
-- [ ] Implementation stayed inside the approved write scope (from execution packet)
-- [ ] No silent contract drift — if behavior changed, contract changed in the same commit
-
-Common severities:
-- Critical: INPUTS/OUTPUTS lie about the real signature
-- Critical: implementation broke out of its declared write scope
-- Important: DEPENDS missing an import
-- Suggestion: SIDE_EFFECTS description could be more precise
-
-### Axis 3 — Semantic Clarity
-**Question:** Can a future agent navigate this code through its semantic markup alone?
-
-Checks:
-- [ ] `START_BLOCK_*` / `END_BLOCK_*` markers are paired
-- [ ] Block names are unique within the file
-- [ ] Block names describe WHAT, not HOW
-- [ ] Blocks are ~500 tokens on average (not multi-thousand-line mega-blocks, not micro-blocks for trivial lines)
-- [ ] CHANGE_SUMMARY has a fresh entry for this change
-- [ ] Substantial test files use MODULE_CONTRACT and MODULE_MAP when justified
-- [ ] Log markers follow `[Module][function][BLOCK_NAME]` and match the blocks they reference
-
-Common severities:
-- Critical: missing START_BLOCK / END_BLOCK pairs → graph navigation broken
-- Critical: block name renamed but log markers and verification-plan references not updated
-- Important: mega-block >1000 tokens that a future agent cannot load in a window
-- Suggestion: tighter block naming possible
-
-### Axis 4 — Verification Coverage
-**Question:** Does `docs/verification-plan.xml` prove the changed behavior?
-
-Checks:
-- [ ] Every changed module has a `V-M-xxx` entry (or intentional, documented exception)
-- [ ] Scoped test files match the verification entry and real module behavior
-- [ ] Bug fixes add a regression entry under `<scenarios>`
-- [ ] Required log markers or trace anchors still exist and are stable
-- [ ] Deterministic assertions are used where exact checks are possible
-- [ ] Wave-level and phase-level follow-up checks are noted when module-local checks are not sufficient
-- [ ] Verification evidence submitted by execution actually matches the claimed commands and changed files
-
-Common severities:
-- Critical: new module with zero tests
-- Critical: log marker referenced in verification-plan but not present in code
-- Important: regression entry missing for a bug fix
-- Suggestion: property-based test could strengthen the scenario
-
-### Axis 5 — Graph Integrity
-**Question:** Is the project graph globally coherent?
-
-Checks:
-- [ ] Graph delta proposals match actual imports and public module interface changes
-- [ ] `docs/knowledge-graph.xml` matches the accepted deltas for the current scope
-- [ ] Verification delta proposals match actual tests, commands, and required markers
-- [ ] `docs/verification-plan.xml` matches the accepted deltas for the current scope
-- [ ] `docs/development-plan.xml` step or phase status updates match what was actually completed
-- [ ] No circular dependencies introduced
-- [ ] CrossLinks updated bidirectionally where they appear
-- [ ] Full-integrity mode only: orphaned entries and missing modules are checked repository-wide
-
-Common severities:
-- Critical: cycle introduced
-- Critical: graph entry claims import that does not exist
-- Important: CrossLink added one-sided
-- Suggestion: graph entry lists helper types that are not part of the public interface
-
-## Review Modes
-
-### `scoped-gate` (default)
-Use during active execution waves. Review only changed files, the execution packet, graph delta
-proposal, verification delta proposal, and local verification evidence. Goal: block only on issues
-that make the module unsafe to merge into the wave. Walk all 5 axes; expect most findings on
-axes 1–4, axis 5 only where the change touches the graph surface.
-
-### `wave-audit`
-Use after all modules in a wave are approved. Review all changed files in the wave, merged graph
-updates, merged verification-plan updates, and step status updates. Goal: catch cross-module
-mismatches on axis 5 before the next wave starts.
-
-### `full-integrity`
-Use at phase boundaries, after major refactors, or when drift is suspected. Review the whole GRACE
-surface: governed source files, test files, all `docs/*.xml`, and the CLI artifact index. Walk all
-5 axes end-to-end and include repository-wide orphan / missing-module checks under axis 5.
-
-When the optional `grace` CLI is available, use `grace lint --path <project-root>` as a fast
-preflight for markup, XML-tag, and graph/verification drift. Use `grace module find`,
-`grace module show`, and `grace file show` for efficient navigation before reading full files.
-
-## Output Format
-
-```text
-GRACE Review Report
-===================
-Mode:    scoped-gate | wave-audit | full-integrity
-Scope:   <files, modules, or artifacts>
-Files reviewed: N
-
-Axis 1 — Completeness:       PASS | <N Critical, N Important, N Suggestion, N FYI>
-Axis 2 — Contractual:        PASS | <...>
-Axis 3 — Semantic Clarity:   PASS | <...>
-Axis 4 — Verification:       PASS | <...>
-Axis 5 — Graph Integrity:    PASS | <...>
-
-Critical:
-- [file:line] [axis] description — required action
-Important:
-- [file:line] [axis] description — recommended action
-Suggestions:
-- [file:line] [axis] description
-FYI:
-- [file:line] [axis] description
-
-Escalation: no | yes — reason
-Summary: APPROVE | BLOCK — <one sentence>
+```bash
+python3 tools/grace7/grace7.py --root . gate --log logs/run.jsonl --base-ref origin/main \
+  --scenario "<команда прогона> {root}" --require trace,contract-diff,sabotage
+python3 tools/grace7/grace7.py --root . brief --log logs/run.jsonl --check
 ```
 
-Approval standard: approve when the change DEFINITELY improves overall code health, even if it is
-not perfect. Do not block on Suggestion- or FYI-level items. Block only on Critical findings and on
-Important findings that obviously cause drift.
+Красное — находка. Код 3 — обязательный шаг не запущен: это не «зелёное».
 
-## Common Rationalizations
+## Чек-лист
 
-| Rationalization | Reality |
-|---|---|
-| "Only axis 1–2 are relevant for this small change" | Skipping axes is how drift compounds. Walk all 5; most will be trivially PASS — that is the point. |
-| "I will auto-fix trivial issues during review" | Never auto-fix. Report and let the author decide. Reviewer edits hide the defect class from the author. |
-| "The author already ran `grace lint`, I can trust it" | `grace lint` catches markup issues, not contractual lies. It is a helper, not a substitute for reading the evidence. |
-| "Block on anything that looks off" | Blocking on Suggestion-level noise burns author trust. Use severity discipline. |
-| "A full-integrity audit can wait until next phase" | If you suspect drift, run it now. Drift compounds. |
-| "I already know this module, skip reading its CONTRACT" | Modules drift between reviews. Read the CURRENT contract — do not rely on memory. |
+**Шапки и код**
 
-## Red Flags
+- [ ] У каждого изменённого файла с бизнес-логикой есть `<module-contract>` с непустым `<purpose>` (`lint --require-header`).
+- [ ] Шапка совпадает с кодом: экспорт определён, объявленные коды событий эмитятся, лишних нет, маркеры `REQ-…` в коде есть в `<req>` (`lint --profile strict`; для DeepSeek/GLM/Qwen это критично).
+- [ ] Все `depends` разрешаются, `id` не дублируются; проекции `AGENTS.md` актуальны и руками не правились (`agents-md --check`).
+- [ ] Модули не длиннее ~800 строк.
 
-- You have approved without emitting the 5-axis table.
-- You have blocked on a Suggestion-level finding.
-- You are reviewing a file whose MODULE_CONTRACT you have not read.
-- You are emitting conclusions without citing file:line references.
-- You are rubber-stamping graph deltas without checking actual imports.
+**Требования и доказательства**
 
-## When NOT to Use
+- [ ] Каждое требование в силе закрыто (`trace`); ревью идёт по матрице `docs/trace.md`, а не по сводке исполнителя.
+- [ ] Ожидаемые данные графа утверждений не слабее текста утверждения (`min: 1` там, где нужно «всегда»; есть `none` для запрещённых записей).
+- [ ] У каждого `must`-требования маркер `# REQ-NNNN` на строке, которая его выполняет; `sabotage` убивает всех мутантов.
+- [ ] Ревью-утверждения закрыты вердиктами из лога ревью от судьи из `docs/judges.json`.
+- [ ] Новые события объявлены в `<log-codes>`; лог проходит `log-check`; у каждой записи `evidence: true` есть `human` и `req`.
 
-- The change is outside GRACE governance (e.g. package-manager lockfile update, docs typo) — regular review tools are enough.
-- You were asked to perform the fix yourself — that is `$grace-fix`, not a review.
-- The project has no GRACE artifacts yet — run `$grace-init` first.
+**Контракт и решения**
 
-## Rules
+- [ ] Контракт не ослаблен (`contract-diff`): каждое одобрение — `human:…` (или `agent:…` по действующему делегированию человека в `docs/delegations.jsonl`), причина правдоподобна; с `--approvers` автор строки одобрения по `git blame` совпадает.
+- [ ] Каждый `<decision>` в изменённых шапках указывает на принятое ADR; изменение, противоречащее ADR, приходит с новым ADR.
+- [ ] Неоднозначность требования не решена молча в коде: новые прочтения — вопросами в формализации.
+- [ ] Раздел «Допущения» в `docs/trace.md` прочитан; каждое новое допущение обосновано.
+- [ ] Перед изменением был раунд возражений исполнителя (`$grace-execute`, шаг 0).
 
-- Default to the smallest safe review scope
-- Shared docs describe only public module contracts and public module interfaces; private helpers staying local to the file is correct
-- Be strict on Critical: missing contracts, broken markup, unsafe drift, incorrect graph deltas, stale verification-plan entries, missing required log markers, verification that is too weak for the chosen execution profile
-- Be lenient on Suggestions: naming style, slightly uneven block granularity
-- Escalate from `scoped-gate` to `wave-audit` or `full-integrity` when local evidence suggests broader drift
-- Always provide actionable fix suggestions
-- Never auto-fix — report and let the developer decide
-- Treat `grace lint`, `grace module show`, and `grace file show` as helpers, not substitutes for reading the actual scoped evidence
+## По смыслу
 
-## Verification
+После механики проверь то, чего она не видит:
 
-Before emitting the report, confirm:
+- шапка говорит больше, чем делает код (`purpose` шире реализации, экспорт формально есть, но заглушка);
+- запись-доказательство пишется после вызова, а не после проверки результата;
+- сценарий не проходит требование (значения по умолчанию делают защиту ненужной);
+- стыки модулей: что один отдаёт и другой ожидает, — контрактов стыков в инструментах нет, это смотрит ревьюер.
 
-- [ ] All 5 axes have been walked (verification: report shows a line for each)
-- [ ] Each finding carries an axis number and a severity label (verification: every bullet matches the pattern `[file:line] [axis N] ...`)
-- [ ] Approval decision is one sentence and references the blocking axis if BLOCK (verification: Summary line is present)
-- [ ] If full-integrity mode: `grace lint --path .` has been run and its output referenced (verification: cite exit code)
+## Вывод
+
+Список находок по убыванию важности: **критично** (блокирует слияние: красный гейт, ослабленный контракт, требование закрыто не данными), **важно** (длинный модуль, грубое ожидание, непройденная ветка), **замечание**. У каждой находки — где, что утверждается, что на деле, как воспроизвести.

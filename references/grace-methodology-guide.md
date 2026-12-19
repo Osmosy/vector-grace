@@ -88,7 +88,7 @@ Operational Packets (docs/operational-packets.xml)
 | Shared XML | Публичные контракты модулей, публичные интерфейсы, зависимости, верификация |
 | File-local markup | MODULE_CONTRACT, MODULE_MAP, CHANGE_SUMMARY, function contracts, semantic blocks |
 
-Правило: `grace module show` = публичная истина, `grace file show` = файл-локальная истина.
+Правило (устаревший CLI сторонней реализации, в этом репозитории не используется): `grace module show` = публичная истина, `grace file show` = файл-локальная истина.
 
 ---
 
@@ -415,7 +415,9 @@ GRACE предполагает, что агенты работают лучше,
 
 ---
 
-## Типичный Workflow
+## Типичный Workflow (устарел)
+
+> Ниже — набор команд раннего набора навыков, производного от osovv/grace-marketplace; 19.12.2026 он удалён. Действующий порядок: `$grace-hypothesis-scan` → прототипы → `$grace-plan` → `$grace-execute` → `$grace-verification` → `$grace-reviewer` / `$grace-red-team` ([SKILL.md](../SKILL.md)).
 
 1. `$grace-init` — создать docs/ структуру и AGENTS.md
 2. Заполнить `requirements.xml` и `technology.xml` вместе с агентом

@@ -6,33 +6,9 @@ GRACE (Graph-RAG Anchored Code Engineering) — методика Владими�
 
 ## Навыки `skills/grace/*`
 
-Навыки происходят от общественной реализации **osovv/grace-marketplace** (<https://github.com/osovv/grace-marketplace>, лицензия MIT, автор osovv) и рассчитаны на её CLI `@osovv/grace-cli` (`grace lint`, `grace module find`, `grace file show`). В этом репозитории они переработаны и дополнены.
+Все навыки в `skills/grace/` написаны в этом репозитории: `grace-plan`, `grace-execute`, `grace-verification`, `grace-reviewer` (переписаны с нуля 19.12.2026 на основе `tools/grace7`), `grace-red-team`, `grace-hypothesis-scan`, `grace-diagnostics`, `grace-ai-frontend`, `gotcha-md-vs-inline`.
 
-Лицензия MIT требует сохранять уведомление об авторских правах и текст лицензии во всех копиях или существенных частях кода. Ниже — дословный текст `LICENSE` из osovv/grace-marketplace (коммит `70f5ec4`, 2026-09-24); тот же текст лежит отдельным файлом [licenses/grace-marketplace-LICENSE](licenses/grace-marketplace-LICENSE). Правообладатель в нём указан как «GRACE Framework Contributors».
-
-```text
-MIT License
-
-Copyright (c) 2026 GRACE Framework Contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+**История.** До 19.12.2026 в репозитории лежал набор навыков, производный от общественной реализации osovv/grace-marketplace (MIT, правообладатель в её лицензии — «GRACE Framework Contributors») и рассчитанный на её CLI. Автор методики к этой реализации отношения не имеет, разрешения на имя не давал и считает её устаревшей и вводящей в заблуждение: она построена на разметке GRACE 1.x, срисованной со скриншотов, и на новых моделях даёт перерасход токенов без эффекта. Набор удалён; в текущем дереве кода и текстов этой реализации нет. Текст её лицензии MIT сохраняется в истории git вместе с коммитами, где этот код был.
 
 ## Код этого репозитория
 
