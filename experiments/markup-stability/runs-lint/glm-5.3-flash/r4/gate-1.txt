@@ -1,0 +1,14 @@
+exit=0
+зелёный    lint                   (0 блок., 0 пред.) профиль strict
+зелёный    agents-md              (0 блок., 0 пред.) 
+зелёный    trace                  (0 блок., 5 пред.) 
+зелёный    log-check run.jsonl    (0 блок., 0 пред.) 
+пропущен   contract-diff          не задан --base-ref
+пропущен   isolation              нет каталога checkers
+пропущен   sabotage               не задан --scenario
+WARN  evidence_thin            [trace] REQ-0001: доказательство UPL.DONE без detail: проверить, что оно говорит не меньше, чем кажется
+WARN  evidence_thin            [trace] REQ-0002: доказательство UPL.DONE без detail: проверить, что оно говорит не меньше, чем кажется
+WARN  evidence_thin            [trace] REQ-0003: доказательство UPL.DONE без detail: проверить, что оно говорит не меньше, чем кажется
+WARN  event_never_seen         [trace] src/uploader.py: M-UPLOAD: событие UPL.LOST ни разу не встретилось в логе прогона
+WARN  event_never_seen         [trace] src/uploader.py: M-UPLOAD: событие UPL.CORRUPT ни разу не встретилось в логе прогона
+итог: блокирующих 0, предупреждений 5

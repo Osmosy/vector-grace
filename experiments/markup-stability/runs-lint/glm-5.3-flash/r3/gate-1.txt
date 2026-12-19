@@ -1,0 +1,14 @@
+exit=1
+зелёный    lint                   (0 блок., 0 пред.) профиль strict
+зелёный    agents-md              (0 блок., 0 пред.) 
+красный    trace                  (1 блок., 3 пред.) 
+красный    log-check run.jsonl    (1 блок., 0 пред.) 
+пропущен   contract-diff          не задан --base-ref
+пропущен   isolation              нет каталога checkers
+пропущен   sabotage               не задан --scenario
+WARN  event_never_seen         [trace] src/uploader.py: M-UPLOAD: событие UPL.LOST ни разу не встретилось в логе прогона
+WARN  event_never_seen         [trace] src/uploader.py: M-UPLOAD: событие UPL.CORRUPT ни разу не встретилось в логе прогона
+WARN  event_never_seen         [trace] src/uploader.py: M-UPLOAD: событие CFG.BAD_VALUE ни разу не встретилось в логе прогона
+BLOCK req_no_evidence          [trace] REQ-0004: есть в M-UPLOAD, но в логе нет записи evidence: «Число повторов и таймаут берутся из окружения; недопустимое значение — отказ на старте с …»
+BLOCK evidence_without_req     [log-check run.jsonl] run.jsonl:1: запись-доказательство без ссылки на требование
+итог: блокирующих 2, предупреждений 3

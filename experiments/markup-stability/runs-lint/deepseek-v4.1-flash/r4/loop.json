@@ -1,0 +1,47 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "run": "r4",
+  "temperature": 0.7,
+  "max_tokens": 32000,
+  "max_turns": 4,
+  "stop": "green",
+  "turns": [
+    {
+      "turn": 1,
+      "finish": "stop",
+      "usage": {
+        "prompt_tokens": 1363,
+        "completion_tokens": 16206,
+        "total_tokens": 17569,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 12238
+        },
+        "cost": 0,
+        "opencode": {
+          "billing_source": "go",
+          "list_cost": 0.00992805,
+          "allowance": 0.00595683,
+          "tokens": {
+            "input": 1363,
+            "output": 16206,
+            "reasoning": 12238,
+            "cache_read": 0,
+            "cache_write_5m": 0,
+            "cache_write_1h": 0
+          }
+        }
+      },
+      "files": [
+        "src/file_upload.py",
+        "logs/run.jsonl"
+      ],
+      "skipped": [],
+      "sec": 88,
+      "gate_exit": 0,
+      "blocks": []
+    }
+  ]
+}
