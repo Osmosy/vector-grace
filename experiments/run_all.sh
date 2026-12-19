@@ -23,3 +23,6 @@ hr "markup-stability: самопроверка измерителя на син�
 
 hr "requirements-bridge: неоднозначность требования «отклонять просроченные заявки»"
 (cd requirements-bridge && python3 -m unittest -q test_measure)
+
+hr "semantic-judge: порог судьи из замера на подделках"
+(cd semantic-judge && python3 -m unittest -q test_measure)

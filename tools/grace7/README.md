@@ -21,6 +21,7 @@
 | `... gate --log <run.jsonl> [--base-ref origin/main] [--scenario "…{root}"] [--require trace,contract-diff,sabotage]` | Все гейты одной командой: `lint` (по умолчанию strict), `agents-md --check`, `trace`, `log-check`, `contract-diff`, `isolation`, `sabotage`. Шаг без входа помечается «пропущен». **Обязательные шаги** (`--require`, по умолчанию `trace`): если такой шаг пропущен — «НЕ ЗАПУЩЕН» и код выхода 3, а не зелёный 0: тишина не равна разрешению. `--require ''` снимает требование осознанно. «Готово» — это когда прошли гейты, а не когда агент так сказал. |
 | `... brief --log <run.jsonl> [--check]` | Бриф проекта первым блоком корневого `AGENTS.md`: модули, требования в силе и сколько закрыто, открытые обязательства, действующие и заменённые решения, открытые известные проблемы, как принять изменение. Рукописный текст после блока сохраняется. |
 | `... trace --require-formalization [--min-confidence 0.7]` | Требование без `docs/formalizations/REQ-NNNN.json` — блок. Формализация проверяется всегда, если файл есть: привязана к хэшу текста требования (`formalization_stale`), одобрена человеком (`formalization_unapproved`), у каждой неоднозначности есть ответ человека (`choice_unresolved`), неоднозначности и непокрытое записаны (`no_choices`, `not_covered_undeclared`). Доказательство ниже уровня формализации не засчитывается (`req_evidence_tier`). |
+| `... trace --review-log review.jsonl` | Семантические вердикты засчитываются **только** из лога ревью: вердикт в логе прогона мог написать код исполнителя (`semantic_in_run_log`, не засчитан). Судья обязан быть в `docs/judges.json` (`{"agent:…": {"threshold", "registered_by": "human:…", "measured": {n, false_accept, false_accept_upper95, target, …}}}`), внесён человеком и иметь замер; порог — его собственный, из замера на подделках (`experiments/semantic-judge`). `--min-confidence` — только общий нижний порог поверх. |
 | `... formalize REQ-NNNN --tier algorithmic [--choices-from choices.json]` | Заготовка формализации: текст и его хэш, вопросы (например, из `experiments/requirements-bridge --emit-choices`), пустые ответы. Пока человек не заполнит `chosen`, `by`, `statement`, `not_covered`, `approved_by`, `trace` её не примет. Существующий файл не перезаписывает. |
 | `... isolation [--checkers checkers --src src]` | Чекеры не импортируют проверяемый код: читать исходник или лог как данные можно, `import` реализации — `checker_imports_impl`. |
 | `... log-check <файл.jsonl>` | Проверяет конверт лога и сверяет `module` и `event` со шапками. `--no-headers` — без сверки. |
@@ -109,7 +110,7 @@ Rattle (Anthropic, декабрь 2026) не доверяет генератор
 ## Проверка
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 102 теста
+python3 -m unittest discover -s tests -t .     # 106 тестов
 python3 grace7.py --root examples/mini lint --profile strict
 python3 grace7.py --root examples/mini trace --log examples/mini/logs/run.jsonl
 python3 grace7.py --root examples/mini sabotage --scenario "python3 $PWD/examples/run_mini.py {root}"

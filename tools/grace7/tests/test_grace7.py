@@ -481,10 +481,37 @@ class Semantic(Base):
         log.write_text("".join(l + "\n" for l in log.read_text(encoding="utf-8").splitlines() if "TMP_CLEANED" not in l), encoding="utf-8")
         self.slog = self.tmp / "review.jsonl"
 
-    def run_trace(self, rec):
+    JUDGES = {"agent:reviewer": {"threshold": 0.8, "registered_by": "human:analyst",
+                                 "measured": {"n": 40, "false_accept": 0.025, "false_reject": 0.1}}}
+
+    def run_trace(self, rec, judges=None, as_review=True):
         self.slog.write_text(json.dumps(rec, ensure_ascii=False) + "\n", encoding="utf-8")
-        rows, f = grace7.trace(self.root, self.root / self.REG, [self.root / "logs/run.jsonl", self.slog])
+        logs = [self.root / "logs/run.jsonl"] + ([] if as_review else [self.slog])
+        rows, f = grace7.trace(self.root, self.root / self.REG, logs, review_logs=[self.slog] if as_review else [],
+                               judges=self.JUDGES if judges is None else judges)
+        self.last_findings = f
         return {x.code for x in f if x.severity == "BLOCK"}, {r["req"]: r for r in rows}
+
+    def test_verdict_in_run_log_is_not_counted(self):
+        c, rows = self.run_trace(self.verdict(), as_review=False)
+        self.assertIn("req_semantic_not_holds", c)
+        self.assertIn("semantic_in_run_log", {x.code for x in self.last_findings})
+
+    def test_unregistered_judge_is_not_counted(self):
+        self.assertIn("req_semantic_not_holds", self.run_trace(self.verdict(judge="agent:stranger"))[0])
+
+    def test_judge_threshold_comes_from_registry(self):
+        self.assertIn("req_semantic_not_holds", self.run_trace(self.verdict(confidence=0.75))[0], "0.75 < порога судьи 0.8")
+        lenient = {"agent:reviewer": {**self.JUDGES["agent:reviewer"], "threshold": 0.7}}
+        self.assertEqual(self.run_trace(self.verdict(confidence=0.75), judges=lenient)[0], set())
+
+    def test_unmeasured_or_agent_registered_judge_blocks(self):
+        bad = {"agent:reviewer": {"threshold": 0.8, "registered_by": "agent:builder"}}
+        c, _ = self.run_trace(self.verdict(), judges=bad)
+        self.assertTrue({"judge_not_registered_by_human", "req_semantic_not_holds"} <= c)
+        unmeasured = {"agent:reviewer": {"threshold": 0.8, "registered_by": "human:analyst"}}
+        c, _ = self.run_trace(self.verdict(), judges=unmeasured)
+        self.assertTrue({"judge_unmeasured", "req_semantic_not_holds"} <= c)
 
     def test_semantic_verdict_closes_semantic_tier(self):
         c, rows = self.run_trace(self.verdict())
@@ -611,9 +638,14 @@ class Claims(Base):
                "req": ["REQ-0002"], "claims": ["C2"], "evidence": True, "human": "удаляется только path",
                "semantic": {"judge": "agent:reviewer", "executor": "agent:builder", "context_sha256": "c" * 64,
                             "verdict": "holds", "confidence": 0.9}}
-        with open(self.root / self.LOG, "a", encoding="utf-8") as f:
-            f.write(json.dumps(sem, ensure_ascii=False) + "\n")
-        rows, blocks, _ = self.run_trace()
+        review = self.tmp / "review.jsonl"
+        review.write_text(json.dumps(sem, ensure_ascii=False) + "\n", encoding="utf-8")
+        (self.root / "docs/judges.json").write_text(json.dumps(
+            {"agent:reviewer": {"threshold": 0.8, "registered_by": "human:analyst",
+                                "measured": {"n": 40, "false_accept": 0.025}}}), encoding="utf-8")
+        rows, f = grace7.trace(self.root, self.root / self.REG, [self.root / self.LOG], review_logs=[review])
+        blocks = {(x.code, x.where) for x in f if x.severity == "BLOCK"}
+        rows = {r["req"]: r for r in rows}
         self.assertEqual(blocks, set())
         self.assertEqual(grace7.formalizability(list(rows.values()))["review"], 1)
 
