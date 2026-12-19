@@ -20,6 +20,8 @@
 | `... trace --min-substrate staging` | Засчитывает только доказательства с субстрата не слабее заданного (`synthetic` < `test` < `staging` < `prod`; без поля — `synthetic`); остальные — `req_evidence_substrate`. Отделяет «зелёное в тестах» от «работает на реальных данных». |
 | `... gate --log <run.jsonl> [--base-ref origin/main] [--scenario "…{root}"]` | Все гейты одной командой: `lint` (по умолчанию strict), `agents-md --check`, `trace`, `log-check`, `contract-diff`, `isolation`, `sabotage`. Шаг без входа помечается «пропущен». Один код выхода для CI и проверки перед слиянием: «готово» — это когда прошли гейты, а не когда агент так сказал. |
 | `... brief --log <run.jsonl> [--check]` | Бриф проекта первым блоком корневого `AGENTS.md`: модули, требования в силе и сколько закрыто, открытые обязательства, действующие и заменённые решения, открытые известные проблемы, как принять изменение. Рукописный текст после блока сохраняется. |
+| `... trace --require-formalization [--min-confidence 0.7]` | Требование без `docs/formalizations/REQ-NNNN.json` — блок. Формализация проверяется всегда, если файл есть: привязана к хэшу текста требования (`formalization_stale`), одобрена человеком (`formalization_unapproved`), у каждой неоднозначности есть ответ человека (`choice_unresolved`), неоднозначности и непокрытое записаны (`no_choices`, `not_covered_undeclared`). Доказательство ниже уровня формализации не засчитывается (`req_evidence_tier`). |
+| `... formalize REQ-NNNN --tier algorithmic [--choices-from choices.json]` | Заготовка формализации: текст и его хэш, вопросы (например, из `experiments/requirements-bridge --emit-choices`), пустые ответы. Пока человек не заполнит `chosen`, `by`, `statement`, `not_covered`, `approved_by`, `trace` её не примет. Существующий файл не перезаписывает. |
 | `... isolation [--checkers checkers --src src]` | Чекеры не импортируют проверяемый код: читать исходник или лог как данные можно, `import` реализации — `checker_imports_impl`. |
 | `... log-check <файл.jsonl>` | Проверяет конверт лога и сверяет `module` и `event` со шапками. `--no-headers` — без сверки. |
 | `... headers` | Все шапки в JSON (вход для своих скриптов). |
@@ -69,10 +71,28 @@ Rattle (Anthropic, декабрь 2026) не доверяет генератор
 
 Из обсуждения эссе о Rattle: Forge (github.com/syrokomskyi/forge) держит память проекта в репозитории (RFC, ADR, `AGENTS.md`), пускает в main только через детерминированные гейты и не принимает формальную спецификацию без объявленных допущений, доверенной базы и непокрытых границ. Отсюда `<decision>`, `human:`/`agent:` в одобрениях с делегированием, обязательные `assumptions`/`trusted_base`/`not_covered`/`spec_sha256` в поле `proof`, `substrate`, `gate` и `brief`. Разбор — [references/forge-governance-layer.md](../../references/forge-governance-layer.md).
 
+## Формализации и уровни проверки
+
+Эссе автора GRACE (декабрь 2026): формализация бизнес-требования — абдукция и выбор модели, а не перевод; Rattle и code-proof у Meta доказывают код ⇔ спецификация и оставляют спецификация ⇔ требование человеку. Поэтому выбор прочтения записывается:
+
+```json
+{"req": "REQ-0001", "req_text": "…", "req_text_sha256": "…", "tier": "algorithmic",
+ "statement": "проверяемая формулировка",
+ "choices": [{"question": "«Повтор» — любая попытка или после первой?", "options": ["…", "…"],
+              "chosen": "повтор после первой: всего ≥ 4", "by": "human:analyst"}],
+ "not_covered": ["что формализация не покрывает"], "approved_by": "human:analyst"}
+```
+
+Уровни: `semantic` (вердикт ИИ в глобальном контексте) < `algorithmic` (лог, предикат, граф) < `formal` (доказательство). Вид доказательства определяется записью: `proof` — formal, `semantic` — semantic, остальное — algorithmic. Семантический вердикт: `semantic: {judge, executor, context_sha256, verdict: holds|violated|unclear, confidence}`; судья не может быть исполнителем, `unclear`, `violated` и уверенность ниже порога не засчитываются.
+
+Матрица `trace --md` показывает у каждого требования уровень и что не покрыто: ✓ значит «закрыто в пределах формализации», а не «проверено вообще» — как правило Meta не писать «verified» без оговорок.
+
+В примере `mini` запись формализации нашла молчаливый выбор в нашем же коде: «не менее 3 повторов» было реализовано как 3 попытки всего (2 повтора). Исправлено, а `sabotage` после этого показал, что доказательство проверяло факт загрузки, а не число повторов, — тоже исправлено. Разбор — [references/requirements-to-invariants-gap.md](../../references/requirements-to-invariants-gap.md).
+
 ## Проверка
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 74 теста
+python3 -m unittest discover -s tests -t .     # 87 тестов
 python3 grace7.py --root examples/mini lint --profile strict
 python3 grace7.py --root examples/mini trace --log examples/mini/logs/run.jsonl
 python3 grace7.py --root examples/mini sabotage --scenario "python3 $PWD/examples/run_mini.py {root}"

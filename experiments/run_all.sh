@@ -20,3 +20,6 @@ python3 model-probe/analyze_probe.py
 
 hr "markup-stability: самопроверка измерителя на синтетических прогонах"
 (cd markup-stability && python3 -m unittest -q test_measure)
+
+hr "requirements-bridge: неоднозначность требования «отклонять просроченные заявки»"
+(cd requirements-bridge && python3 -m unittest -q test_measure)

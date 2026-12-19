@@ -20,6 +20,17 @@ If any box is open, route to prototyping first: [analytics-process-prototypes.md
 
 Module sizing: one contract per module in the `<module-contract>` header, modules up to ~800 lines (pre-training window ~32K). Function- and block-level contracts belong to the legacy profile.
 
+## Formalization Gate (GRACE 7)
+
+Before a requirement gets a module and a test plan, its reading is chosen and written down. Formalizing a business requirement is abduction — choosing a model of the world — not translation (author's essay, December 2026). For every `must` requirement:
+
+1. find the ambiguities: run several independent formalizations over a shared scenario table (`experiments/requirements-bridge/measure.py --emit-choices`), or ask an auditor model for boundary cases (moment of evaluation, time zones, races, missing fields, changes over time);
+2. `python3 tools/grace7/grace7.py --root . formalize REQ-NNNN --tier <semantic|algorithmic|formal> --choices-from choices.json`;
+3. the human answers every question (`chosen`, `by: human:…`), writes `statement` and `not_covered`, and sets `approved_by`;
+4. every divergent scenario becomes a verification scenario.
+
+Choose the tier per requirement: `formal` where a proof tool exists for the language and the property is crisp, `algorithmic` for log/predicate evidence, `semantic` where only an AI judgment in the global context is possible — and say so. A reading chosen silently is the most expensive defect: in the example project "not fewer than 3 retries" was implemented as 3 attempts in total, and every other check stayed green. See [requirements-to-invariants-gap.md](../../../references/requirements-to-invariants-gap.md).
+
 ## Prerequisites
 - `docs/requirements.xml` must exist and have at least one UseCase
 - `docs/technology.xml` must exist with stack decisions

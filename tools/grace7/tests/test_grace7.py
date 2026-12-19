@@ -350,6 +350,127 @@ class GateAndBrief(Base):
         self.assertIn("Правила команды", text)
 
 
+class Formalization(Base):
+    REG = "docs/requirements-registry.jsonl"
+    LOG = "logs/run.jsonl"
+
+    def fpath(self, rid="REQ-0001"):
+        return self.root / "docs/formalizations" / f"{rid}.json"
+
+    def load(self, rid="REQ-0001"):
+        return json.loads(self.fpath(rid).read_text(encoding="utf-8"))
+
+    def save(self, rec, rid="REQ-0001"):
+        self.fpath(rid).write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+
+    def codes(self, **kw):
+        rows, f = grace7.trace(self.root, self.root / self.REG, [self.root / self.LOG], **kw)
+        return {x.code for x in f if x.severity == "BLOCK"}, rows
+
+    def test_example_formalizations_are_clean(self):
+        c, rows = self.codes(require_formalization=True)
+        self.assertEqual(c, set())
+        self.assertEqual({r["tier"] for r in rows}, {"algorithmic"})
+        self.assertTrue(all(r["not_covered"] for r in rows))
+
+    def test_revised_requirement_makes_formalization_stale(self):
+        with open(self.root / self.REG, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"req_id": "REQ-0001", "rev": 2, "kind": "requirement", "strength": "must", "status": "elicited",
+                                "raw_text": "Не менее 5 повторов при сбое выгрузки."}, ensure_ascii=False) + "\n")
+        self.assertIn("formalization_stale", self.codes()[0])
+
+    def test_unapproved_or_agent_choice_blocks(self):
+        rec = self.load()
+        rec["approved_by"] = "agent:deepseek"
+        rec["choices"][0]["by"] = "agent:deepseek"
+        self.save(rec)
+        c = self.codes()[0]
+        self.assertIn("formalization_unapproved", c)
+        self.assertIn("choice_unresolved", c)
+
+    def test_no_choices_and_no_not_covered_block(self):
+        rec = self.load()
+        rec["choices"], rec["not_covered"] = [], []
+        self.save(rec)
+        c = self.codes()[0]
+        self.assertTrue({"no_choices", "not_covered_undeclared"} <= c)
+
+    def test_missing_formalization_blocks_only_when_required(self):
+        self.fpath("REQ-0002").unlink()
+        self.assertNotIn("formalization_missing", self.codes()[0])
+        self.assertIn("formalization_missing", self.codes(require_formalization=True)[0])
+
+    def test_formal_tier_rejects_log_evidence(self):
+        rec = self.load()
+        rec["tier"] = "formal"
+        self.save(rec)
+        c, rows = self.codes()
+        self.assertIn("req_evidence_tier", c)
+        self.assertEqual({r["req"]: r["state"] for r in rows}["REQ-0001"], "доказательство ниже уровня formal")
+
+    def test_formalize_skeleton_is_refused_until_filled(self):
+        self.fpath("REQ-0002").unlink()
+        self.assertEqual(self.run_cli("formalize", "REQ-0002", "--tier", "semantic"), 0)
+        self.assertIn("formalization_unapproved", self.codes()[0])
+        self.assertEqual(self.run_cli("formalize", "REQ-0002", "--tier", "semantic"), 2, "не перезаписывать")
+
+    def test_lowering_tier_is_caught_by_contract_diff(self):
+        base = self.tmp / "base"
+        shutil.copytree(self.root, base)
+        rec = self.load()
+        rec["tier"] = "semantic"
+        self.save(rec)
+        f = grace7.contract_diff(base, self.root, self.REG, None)
+        self.assertIn(("formalization_tier_lowered", "BLOCK"), {(x.code, x.severity) for x in f})
+
+
+class Semantic(Base):
+    REG = "docs/requirements-registry.jsonl"
+
+    def verdict(self, **sem):
+        base = {"judge": "agent:reviewer", "executor": "agent:builder", "context_sha256": "c" * 64,
+                "verdict": "holds", "confidence": 0.9}
+        return {"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.DONE", "cid": "s",
+                "req": ["REQ-0002"], "evidence": True, "human": "по коду и логу файл удаляется после загрузки",
+                "semantic": {**base, **sem}}
+
+    def setUp(self):
+        super().setUp()
+        rec = json.loads((self.root / "docs/formalizations/REQ-0002.json").read_text(encoding="utf-8"))
+        rec["tier"] = "semantic"
+        (self.root / "docs/formalizations/REQ-0002.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+        log = self.root / "logs/run.jsonl"
+        log.write_text("".join(l + "\n" for l in log.read_text(encoding="utf-8").splitlines() if "TMP_CLEANED" not in l), encoding="utf-8")
+        self.slog = self.tmp / "review.jsonl"
+
+    def run_trace(self, rec):
+        self.slog.write_text(json.dumps(rec, ensure_ascii=False) + "\n", encoding="utf-8")
+        rows, f = grace7.trace(self.root, self.root / self.REG, [self.root / "logs/run.jsonl", self.slog])
+        return {x.code for x in f if x.severity == "BLOCK"}, {r["req"]: r for r in rows}
+
+    def test_semantic_verdict_closes_semantic_tier(self):
+        c, rows = self.run_trace(self.verdict())
+        self.assertEqual(c, set())
+        self.assertEqual(rows["REQ-0002"]["kinds"], ["semantic:agent:reviewer"])
+
+    def test_low_confidence_or_unclear_is_not_counted(self):
+        self.assertIn("req_semantic_not_holds", self.run_trace(self.verdict(confidence=0.4))[0])
+        self.assertIn("req_semantic_not_holds", self.run_trace(self.verdict(verdict="unclear"))[0])
+
+    def test_self_judged_verdict_blocks(self):
+        self.assertIn("semantic_self_judged", self.run_trace(self.verdict(judge="agent:builder"))[0])
+
+    def test_semantic_does_not_satisfy_algorithmic_tier(self):
+        rec = json.loads((self.root / "docs/formalizations/REQ-0002.json").read_text(encoding="utf-8"))
+        rec["tier"] = "algorithmic"
+        (self.root / "docs/formalizations/REQ-0002.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+        self.assertIn("req_evidence_tier", self.run_trace(self.verdict())[0])
+
+    def test_log_check_validates_semantic(self):
+        self.slog.write_text(json.dumps(self.verdict(confidence=2), ensure_ascii=False) + "\n", encoding="utf-8")
+        self.assertIn("bad_semantic", {x.code for x in grace7.check_log(self.slog, None)})
+
+
 class Build(Base):
     def stamp(self, build):
         log = self.root / "logs/run.jsonl"
