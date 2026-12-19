@@ -1,4 +1,5 @@
-"""Прогон примера mini: одна неудачная попытка записи, затем успех. Пишет mini/logs/run.jsonl.
+"""Прогон примера mini: (1) одна неудачная попытка записи, затем успех; (2) хранилище недоступно —
+попытки исчерпываются. Пишет mini/logs/run.jsonl.
 
 python3 tools/grace7/examples/run_mini.py [КОРЕНЬ_ПРОЕКТА]
 
@@ -16,6 +17,13 @@ sys.path.insert(0, str(MINI))
 import src.log as L  # noqa: E402
 import src.upload.storage as S  # noqa: E402
 from src.upload.upload import upload_file  # noqa: E402
+
+
+class Down(dict):
+    """Хранилище, которое недоступно всегда: так в логе есть исчерпание попыток."""
+
+    def __setitem__(self, k, v):
+        raise OSError("storage unavailable")
 
 
 class Flaky(dict):
@@ -40,6 +48,14 @@ def main() -> None:
     path = os.path.join(tempfile.mkdtemp(), "a.bin")
     Path(path).write_bytes(b"x" * 1024)
     print(upload_file(path, "c-7f3a"))
+    if "down" not in os.environ.get("RUN_MINI_SCENARIOS", "flaky,down"):
+        (MINI / "logs" / "run.jsonl").write_text(buf.getvalue(), encoding="utf-8")
+        return
+    # второй сценарий: хранилище недоступно — попытки исчерпываются, пакет считается потерянным
+    S.backend = Down()
+    path2 = os.path.join(tempfile.mkdtemp(), "b.bin")
+    Path(path2).write_bytes(b"y" * 512)
+    print(upload_file(path2, "c-9b1e"))
     (MINI / "logs" / "run.jsonl").write_text(buf.getvalue(), encoding="utf-8")
 
 

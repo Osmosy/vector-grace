@@ -35,6 +35,13 @@
 устаревшую относительно текста требования; семантический вердикт ИИ — отдельный вид
 доказательства со своим судьёй и пакетом контекста.
 
+Граф утверждений (эссе автора GRACE, декабрь 2026): требование расщепляется на
+связанные утверждения (`claims`), у каждого свой способ проверки — тест, проверка в
+коде, точечное ревью или доказательство — и, для тестов и проверок в коде, ожидаемые
+данные (`expect`): декларативное условие над логом прогона. `trace` сверяет лог с
+ожиданиями сам и не верит тому, что код написал о себе; требование закрыто, когда
+закрыты все утверждения и их зависимости. Доля утверждений без ревью — мера формализуемости.
+
 Зависимостей нет: только stdlib, Python 3.10+.
 
 Коды выхода: 0 чисто (предупреждения допустимы), 1 блокирующие находки,
@@ -600,6 +607,167 @@ def formalization_findings(fz: dict, req: dict | None) -> list[Finding]:
     return f
 
 
+CLAIM_RE = re.compile(r"^C\d+$")
+CHECKS = ("test", "inline", "review", "proof")
+EXPECT_OPS = ("eq", "ne", "gt", "gte", "lt", "lte", "in", "exists")
+
+
+def _get(rec: dict, path: str):
+    cur = rec
+    for part in path.split("."):
+        if not isinstance(cur, dict) or part not in cur:
+            return _MISSING
+        cur = cur[part]
+    return cur
+
+
+_MISSING = object()
+
+
+def _cond(val, spec) -> bool:
+    if not isinstance(spec, dict) or not spec or not set(spec) <= set(EXPECT_OPS):
+        return val is not _MISSING and val == spec
+    for op, want in spec.items():
+        if op == "exists":
+            if (val is not _MISSING) != bool(want):
+                return False
+            continue
+        if val is _MISSING:
+            return False
+        cmp = {"eq": lambda: val == want, "ne": lambda: val != want, "in": lambda: val in want,
+               "gt": lambda: val > want, "gte": lambda: val >= want, "lt": lambda: val < want, "lte": lambda: val <= want}
+        try:
+            ok = cmp[op]()  # лениво: иначе `in` над числом падает раньше, чем дойдёт до нужной операции
+        except TypeError:
+            return False
+        if not ok:
+            return False
+    return True
+
+
+def match_record(rec: dict, spec: dict) -> bool:
+    """Условие над записью: ключ — поле или путь через точку (detail.retries_allowed), значение —
+    скаляр (равенство) или {eq, ne, gt, gte, lt, lte, in, exists}."""
+    return all(_cond(_get(rec, k), v) for k, v in spec.items())
+
+
+def expect_findings(expect, where: str) -> list[Finding]:
+    items = expect if isinstance(expect, list) else [expect]
+    f = []
+    if not items or expect is None:
+        return [Finding("BLOCK", "claim_no_expect", where, "у test/inline-утверждения нет expect — ожидаемых данных")]
+    for e in items:
+        if not isinstance(e, dict) or len({"match", "none"} & set(e)) != 1 or not isinstance(e.get("match", e.get("none")), dict):
+            f.append(Finding("BLOCK", "bad_expect", where, "expect — {match: {...}, min: N} или {none: {...}}, или список таких"))
+            continue
+        spec = e.get("match", e.get("none"))
+        for k, v in spec.items():
+            if isinstance(v, dict) and v and not set(v) <= set(EXPECT_OPS):
+                f.append(Finding("BLOCK", "bad_expect", where, f"{k}: операции вне {EXPECT_OPS}"))
+    return f
+
+
+def expect_holds(expect, records: list[dict]) -> tuple[bool, str]:
+    for e in (expect if isinstance(expect, list) else [expect]):
+        if "match" in e:
+            n = sum(1 for r in records if match_record(r, e["match"]))
+            need = int(e.get("min", 1))
+            if n < need:
+                return False, f"ожидалось ≥{need} записей {json.dumps(e['match'], ensure_ascii=False)}, найдено {n}"
+        else:
+            bad = [r for r in records if match_record(r, e["none"])]
+            if bad:
+                return False, f"найдено {len(bad)} записей, которых быть не должно: {json.dumps(e['none'], ensure_ascii=False)}"
+    return True, ""
+
+
+def claim_findings(fz: dict) -> list[Finding]:
+    where = fz.get("_path", fz.get("req", "?"))
+    claims = fz.get("claims")
+    if claims is None:
+        return []
+    if not isinstance(claims, list) or not claims:
+        return [Finding("BLOCK", "bad_claims", where, "claims — непустой список утверждений")]
+    f = []
+    ids = [c.get("id") for c in claims]
+    for c in claims:
+        cid = c.get("id", "?")
+        w = f"{where}#{cid}"
+        if not CLAIM_RE.match(str(cid)):
+            f.append(Finding("BLOCK", "bad_claim_id", w, "id утверждения вида C1, C2…"))
+        if ids.count(cid) > 1:
+            f.append(Finding("BLOCK", "duplicate_claim", w, "id повторяется"))
+        if not str(c.get("text", "")).strip():
+            f.append(Finding("BLOCK", "claim_no_text", w, "нет текста утверждения"))
+        if c.get("check") not in CHECKS:
+            f.append(Finding("BLOCK", "bad_check", w, f"check вне {CHECKS}"))
+        if not str(c.get("why_check", "")).strip():
+            f.append(Finding("WARN", "check_unjustified", w, "не сказано, почему выбран этот способ проверки"))
+        for d in c.get("depends_on") or []:
+            if d not in ids:
+                f.append(Finding("BLOCK", "claim_dep_unknown", w, f"зависимость {d} не объявлена"))
+        if c.get("check") in ("test", "inline"):
+            f += expect_findings(c.get("expect"), w)
+        if c.get("check") == "review":
+            if c.get("depends_on") or len(str(c.get("text", ""))) > 160:
+                f.append(Finding("WARN", "review_claim_wide", w,
+                                 "ревью-утверждение с зависимостями или длинное: ревью должно быть точечным, а не «семантическим казино»"))
+    deps = {c.get("id"): list(c.get("depends_on") or []) for c in claims}
+    color: dict = {}
+
+    def visit(n, stack):
+        color[n] = 1
+        for d in deps.get(n, []):
+            if color.get(d) == 1:
+                f.append(Finding("BLOCK", "claim_cycle", where, " → ".join(stack + [n, d])))
+            elif d in deps and color.get(d) is None:
+                visit(d, stack + [n])
+        color[n] = 2
+    for n in deps:
+        if color.get(n) is None:
+            visit(n, [])
+    return f
+
+
+def evaluate_claims(rid: str, fz: dict, records: list[dict], claim_ev: dict) -> list[dict]:
+    """Состояние каждого утверждения: собственная проверка и зависимости."""
+    claims = {c["id"]: c for c in fz["claims"] if isinstance(c, dict) and c.get("id")}
+    own: dict[str, tuple[bool, str]] = {}
+    for cid, c in claims.items():
+        chk = c.get("check")
+        if chk in ("test", "inline"):
+            try:
+                own[cid] = expect_holds(c.get("expect"), records)
+            except (KeyError, TypeError, ValueError, AttributeError):
+                own[cid] = (False, "expect не разбирается")
+        elif chk == "review":
+            got = [x for x in claim_ev.get((rid, cid), []) if isinstance(x.get("semantic"), dict)]
+            own[cid] = (bool(got), "" if got else "нет засчитанного семантического вердикта по этому утверждению")
+        elif chk == "proof":
+            got = [x for x in claim_ev.get((rid, cid), []) if isinstance(x.get("proof"), dict)]
+            own[cid] = (bool(got), "" if got else "нет вердикта доказательства по этому утверждению")
+        else:
+            own[cid] = (False, "неизвестный способ проверки")
+    memo: dict[str, tuple[bool, str]] = {}
+
+    def state(cid, seen=()):
+        if cid in memo:
+            return memo[cid]
+        ok, why = own.get(cid, (False, "нет такого утверждения"))
+        if ok:
+            for d in claims.get(cid, {}).get("depends_on") or []:
+                if d in seen:
+                    continue
+                dok, _ = state(d, seen + (cid,))
+                if not dok:
+                    ok, why = False, f"зависимость {d} не выполнена"
+                    break
+        memo[cid] = (ok, why)
+        return memo[cid]
+    return [{"id": cid, "check": c.get("check"), "text": c.get("text", ""), "ok": state(cid)[0], "why": state(cid)[1]}
+            for cid, c in claims.items()]
+
+
 def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None,
           min_substrate: str | None = None, require_formalization: bool = False,
           min_confidence: float = 0.7) -> tuple[list[dict], list[Finding]]:
@@ -622,6 +790,8 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
     weak: dict[str, int] = {}
     floor = SUBSTRATES.get(min_substrate, 0) if min_substrate else None
     seen_events: set[tuple[str, str]] = set()
+    records: list[dict] = []  # все записи этой сборки и субстрата — по ним сверяются ожидаемые данные
+    claim_ev: dict[tuple[str, str], list[dict]] = {}
     for lp in logs:
         for line in lp.read_text(encoding="utf-8").splitlines():
             try:
@@ -631,6 +801,9 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
             if not isinstance(rec, dict):
                 continue
             seen_events.add((rec.get("module"), rec.get("event")))
+            if (build is None or rec.get("build") == build) and \
+                    (floor is None or SUBSTRATES.get(rec.get("substrate", "synthetic"), 0) >= floor):
+                records.append(rec)
             if rec.get("evidence") is True:
                 for r in rec.get("req") or []:
                     if build is not None and rec.get("build") != build:
@@ -650,12 +823,15 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
                             sem_rejected.setdefault(r, []).append(why)
                             continue
                     evidence.setdefault(r, []).append(rec)
+                    for c in rec.get("claims") or []:
+                        claim_ev.setdefault((r, c), []).append(rec)
                     if not rec.get("detail") and not rec.get("proof") and sem is None:
                         findings.append(Finding("WARN", "evidence_thin", r,
                                                 f"доказательство {rec.get('event')} без detail: проверить, что оно говорит не меньше, чем кажется"))
     forms = load_formalizations(root)
     for rid, fz in forms.items():
         findings.extend(formalization_findings(fz, live.get(rid)))
+        findings.extend(claim_findings(fz))
     rows = []
     for rid in sorted(live):
         r = live[rid]
@@ -670,12 +846,25 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
         elif require_formalization:
             findings.append(Finding("BLOCK", "formalization_missing", rid,
                                     f"нет {FORMALIZATIONS_REL}/{rid}.json: прочтение требования не записано и не одобрено"))
-        last = max(ev, key=lambda x: x.get("ts", "")) if ev else None
+        # порядок — по времени, при равенстве по seq: иначе «последняя» запись выбирается случаем
+        last = max(ev, key=lambda x: (x.get("ts", ""), x.get("seq", 0) if isinstance(x.get("seq"), int) else 0)) if ev else None
         state = "ok"
+        claim_rows = []
+        has_claims = bool(fz and isinstance(fz.get("claims"), list) and fz["claims"]
+                          and not any(x.severity == "BLOCK" for x in claim_findings(fz)))
+        if has_claims and logs:
+            claim_rows = evaluate_claims(rid, fz, records, claim_ev)
         if not mods:
             state = "нет модуля"
             findings.append(Finding("BLOCK", "req_no_module", rid,
                                     f"требование в силе, но ни одна шапка не ссылается на него: «{_short(r.get('raw_text', ''))}»"))
+        elif has_claims and logs:
+            open_ = [c for c in claim_rows if not c["ok"]]
+            if open_:
+                state = "утверждения не закрыты: " + ", ".join(c["id"] for c in open_)
+                for c in open_:
+                    findings.append(Finding("BLOCK", "claim_open", f"{rid}#{c['id']}",
+                                            f"[{c['check']}] {_short(c['text'], 70)} — {c['why']}"))
         elif logs and not ev and low_tier:
             state = f"доказательство ниже уровня {tier}"
             findings.append(Finding("BLOCK", "req_evidence_tier", rid,
@@ -714,7 +903,9 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
                                       else "log" for x in ev}),
                      "substrates": sorted({x.get("substrate", "synthetic") for x in ev}),
                      "tier": tier or "—", "not_covered": (fz or {}).get("not_covered") or [],
-                     "formalization": (fz or {}).get("_path", ""),
+                     "formalization": (fz or {}).get("_path", ""), "claims": claim_rows,
+                     "claims_declared": [{"id": c.get("id"), "check": c.get("check")} for c in (fz or {}).get("claims") or []
+                                         if isinstance(c, dict)],
                      "last_human": (last or {}).get("human", ""), "state": state})
     uniq, seen = [], set()
     for x in findings:  # event_never_seen и evidence_thin повторяются
@@ -763,6 +954,13 @@ def _short(s: str, n: int = 90) -> str:
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
+def formalizability(rows: list[dict]) -> dict:
+    decl = [c for r in rows for c in r.get("claims_declared") or []]
+    mech = sum(1 for c in decl if c.get("check") in ("test", "inline", "proof"))
+    return {"claims": len(decl), "mechanical": mech, "review": len(decl) - mech,
+            "share": mech / len(decl) if decl else 0.0}
+
+
 def render_trace_md(rows: list[dict], logs: list[Path], assumed: list[dict] | None = None) -> str:
     ok = sum(r["state"].startswith("ok") for r in rows)
     out = ["# Трассировка требований", "",
@@ -776,6 +974,16 @@ def render_trace_md(rows: list[dict], logs: list[Path], assumed: list[dict] | No
         nc = "; ".join(r["not_covered"]) if r["not_covered"] else ("формализации нет" if r["tier"] == "—" else "—")
         out.append(f"| {r['req']} | {r['strength']} | {_short(r['text'], 70)} | {r['tier']} | {', '.join(r['modules']) or '—'} | "
                    f"{r['evidence']} ({', '.join(r['kinds']) or '—'}) | {_short(r['last_human'], 60) or '—'} | {mark} {r['state']} | {_short(nc, 80)} |")
+    fm = formalizability(rows)
+    if fm["claims"]:
+        out += ["", "## Утверждения", "",
+                f"Утверждений: {fm['claims']}; проверяются тестом, в коде или доказательством: {fm['mechanical']} "
+                f"({fm['share']:.0%}), точечным ревью: {fm['review']}. Это мера формализуемости требований проекта.", "",
+                "| Утверждение | Проверка | Текст | Состояние |", "|---|---|---|---|"]
+        for r in rows:
+            for c in r["claims"]:
+                out.append(f"| {r['req']}#{c['id']} | {c['check']} | {_short(c['text'], 80)} | "
+                           f"{'✓' if c['ok'] else '✗ ' + _short(c['why'], 90)} |")
     out += ["", "## Допущения", "",
             "Принято без проверки. Одно ложное допущение обнуляет доказательства, которые на него опираются: прочитай каждое.", ""]
     if assumed:
@@ -1155,6 +1363,10 @@ def render_brief(root: Path, registry_rel: str, logs: list[Path]) -> str:
             rows, f = trace(root, reg, logs)
             closed = sum(r["state"].startswith("ok") for r in rows)
             out.append(f"- Закрыто доказательствами по логу {', '.join(l.name for l in logs)}: {closed} из {len(rows)}.")
+            fm = formalizability(rows)
+            if fm["claims"]:
+                out.append(f"- Утверждений в графах требований: {fm['claims']}; механически проверяемых: {fm['share']:.0%}, "
+                           f"точечного ревью: {fm['review']}.")
             opened = [x for x in f if x.severity == "BLOCK"]
             if opened:
                 out += ["", "## Открытые обязательства", ""] + [f"- {x.code} {x.where}: {x.message}" for x in opened]

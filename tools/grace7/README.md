@@ -89,10 +89,25 @@ Rattle (Anthropic, декабрь 2026) не доверяет генератор
 
 В примере `mini` запись формализации нашла молчаливый выбор в нашем же коде: «не менее 3 повторов» было реализовано как 3 попытки всего (2 повтора). Исправлено, а `sabotage` после этого показал, что доказательство проверяло факт загрузки, а не число повторов, — тоже исправлено. Разбор — [references/requirements-to-invariants-gap.md](../../references/requirements-to-invariants-gap.md).
 
+## Граф утверждений и ожидаемые данные
+
+Эссе автора GRACE (декабрь 2026): требование расщепляется на граф связанных утверждений; для каждого ИИ формулирует, какие данные должны наблюдаться, если оно выполнено, и выбирает, проверять тестом или ревью. Поле `claims` в формализации:
+
+```json
+{"id": "C2", "text": "Повторов разрешено не меньше трёх при любом UPLOAD_RETRIES", "check": "test",
+ "why_check": "проверяется данными прогона с конфигом ниже порога", "depends_on": [],
+ "expect": [{"match": {"event": "UPL.DONE", "detail.configured": {"lt": 3}, "detail.retries_allowed": {"gte": 3}}},
+            {"none": {"event": {"in": ["UPL.DONE", "UPL.FAIL"]}, "detail.retries_allowed": {"lt": 3}}}]}
+```
+
+`check`: `test`, `inline` (закрываются ожидаемыми данными `expect`, которые `trace` сверяет с логом сам), `review` (точечный семантический вердикт с `claims: ["Cn"]`), `proof` (вердикт доказательства с `claims`). Требование закрыто, когда закрыты все утверждения; невыполненная зависимость открывает зависящее. Если граф есть, `trace` не верит уровню записи и полю `evidence`, которые код ставит сам себе: проверяются данные. `trace --md` и `brief` печатают меру формализуемости — долю утверждений без ревью. Находки: `claim_open`, `claim_no_expect`, `bad_expect`, `claim_dep_unknown`, `claim_cycle`, `review_claim_wide`, `check_unjustified`. Разбор — [references/requirements-claim-graph.md](../../references/requirements-claim-graph.md).
+
+Сценарий `run_mini.py` теперь гоняет два случая: сбой с успешным повтором и недоступное хранилище с исчерпанием попыток, — так закрыта известная проблема KI-0002 (ветка `UPL.FAIL` не проходилась).
+
 ## Проверка
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 87 тестов
+python3 -m unittest discover -s tests -t .     # 100 тестов
 python3 grace7.py --root examples/mini lint --profile strict
 python3 grace7.py --root examples/mini trace --log examples/mini/logs/run.jsonl
 python3 grace7.py --root examples/mini sabotage --scenario "python3 $PWD/examples/run_mini.py {root}"
