@@ -1114,11 +1114,31 @@ def _short(s: str, n: int = 90) -> str:
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
+MECHANICAL_CHECKS = ("test", "inline", "proof")
+STRENGTHS = ("must", "should", "may")
+
+
 def formalizability(rows: list[dict]) -> dict:
+    """Доля утверждений, проверяемых механически, — всего и по силе требования.
+
+    Важно, какая половина формализуется: простые утверждения (файл удалён, повторов ≥ 3)
+    формализуются легче, чем смысл бизнес-правила. Поэтому доля считается и отдельно
+    для must-требований: «механически 50% всего» при 20% в must — другая картина."""
+    def count(claims):
+        mech = sum(1 for c in claims if c.get("check") in MECHANICAL_CHECKS)
+        return {"claims": len(claims), "mechanical": mech, "review": len(claims) - mech,
+                "share": mech / len(claims) if claims else 0.0}
     decl = [c for r in rows for c in r.get("claims_declared") or []]
-    mech = sum(1 for c in decl if c.get("check") in ("test", "inline", "proof"))
-    return {"claims": len(decl), "mechanical": mech, "review": len(decl) - mech,
-            "share": mech / len(decl) if decl else 0.0}
+    out = count(decl)
+    out["by_strength"] = {s: count([c for r in rows if r.get("strength") == s for c in r.get("claims_declared") or []])
+                          for s in STRENGTHS}
+    out["by_strength"] = {s: v for s, v in out["by_strength"].items() if v["claims"]}
+    return out
+
+
+def formalizability_line(fm: dict) -> str:
+    parts = [f"{s}: {v['share']:.0%} из {v['claims']}" for s, v in fm["by_strength"].items()]
+    return ("по силе требования — " + "; ".join(parts)) if parts else ""
 
 
 def render_trace_md(rows: list[dict], logs: list[Path], assumed: list[dict] | None = None) -> str:
@@ -1138,7 +1158,9 @@ def render_trace_md(rows: list[dict], logs: list[Path], assumed: list[dict] | No
     if fm["claims"]:
         out += ["", "## Утверждения", "",
                 f"Утверждений: {fm['claims']}; проверяются тестом, в коде или доказательством: {fm['mechanical']} "
-                f"({fm['share']:.0%}), точечным ревью: {fm['review']}. Это мера формализуемости требований проекта.", "",
+                f"({fm['share']:.0%}), точечным ревью: {fm['review']}. Это мера формализуемости требований проекта"
+                + (f"; {formalizability_line(fm)}" if formalizability_line(fm) else "") + ". "
+                "Важно, какая доля формализована: в must-требованиях она говорит о риске больше, чем общая.", "",
                 "| Утверждение | Проверка | Текст | Состояние |", "|---|---|---|---|"]
         for r in rows:
             for c in r["claims"]:
@@ -1543,7 +1565,8 @@ def render_brief(root: Path, registry_rel: str, logs: list[Path]) -> str:
             fm = formalizability(rows)
             if fm["claims"]:
                 out.append(f"- Утверждений в графах требований: {fm['claims']}; механически проверяемых: {fm['share']:.0%}, "
-                           f"точечного ревью: {fm['review']}.")
+                           f"точечного ревью: {fm['review']}"
+                           + (f"; {formalizability_line(fm)}" if formalizability_line(fm) else "") + ".")
             opened = [x for x in f if x.severity == "BLOCK"]
             if opened:
                 out += ["", "## Открытые обязательства", ""] + [f"- {x.code} {x.where}: {x.message}" for x in opened]

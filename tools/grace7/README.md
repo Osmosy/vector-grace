@@ -103,14 +103,14 @@ Rattle (Anthropic, декабрь 2026) не доверяет генератор
             {"none": {"event": {"in": ["UPL.DONE", "UPL.FAIL"]}, "detail.retries_allowed": {"lt": 3}}}]}
 ```
 
-`check`: `test`, `inline` (закрываются ожидаемыми данными `expect`, которые `trace` сверяет с логом сам), `review` (точечный семантический вердикт с `claims: ["Cn"]`), `proof` (вердикт доказательства с `claims`). Требование закрыто, когда закрыты все утверждения; невыполненная зависимость открывает зависящее. Если граф есть, `trace` не верит уровню записи и полю `evidence`, которые код ставит сам себе: проверяются данные. `trace --md` и `brief` печатают меру формализуемости — долю утверждений без ревью. Находки: `claim_open`, `claim_no_expect`, `bad_expect`, `claim_dep_unknown`, `claim_cycle`, `review_claim_wide`, `check_unjustified`. Разбор — [references/requirements-claim-graph.md](../../references/requirements-claim-graph.md).
+`check`: `test`, `inline` (закрываются ожидаемыми данными `expect`, которые `trace` сверяет с логом сам), `review` (точечный семантический вердикт с `claims: ["Cn"]`), `proof` (вердикт доказательства с `claims`). Требование закрыто, когда закрыты все утверждения; невыполненная зависимость открывает зависящее. Если граф есть, `trace` не верит уровню записи и полю `evidence`, которые код ставит сам себе: проверяются данные. `trace --md` и `brief` печатают меру формализуемости — долю утверждений без ревью, всего и отдельно по силе требования (`must`, `should`, `may`): важно, какая доля формализована, а не только сколько. Находки: `claim_open`, `claim_no_expect`, `bad_expect`, `claim_dep_unknown`, `claim_cycle`, `review_claim_wide`, `check_unjustified`. Разбор — [references/requirements-claim-graph.md](../../references/requirements-claim-graph.md).
 
 Сценарий `run_mini.py` теперь гоняет два случая: сбой с успешным повтором и недоступное хранилище с исчерпанием попыток, — так закрыта известная проблема KI-0002 (ветка `UPL.FAIL` не проходилась).
 
 ## Проверка
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 114 тестов
+python3 -m unittest discover -s tests -t .     # 115 тестов
 python3 grace7.py --root examples/mini lint --profile strict
 python3 grace7.py --root examples/mini trace --log examples/mini/logs/run.jsonl
 python3 grace7.py --root examples/mini sabotage --scenario "python3 $PWD/examples/run_mini.py {root}"
