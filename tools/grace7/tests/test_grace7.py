@@ -723,11 +723,24 @@ class Claims(Base):
                               "why_check": "x"})
         self.assertIn("review_claim_wide", {x.code for x in grace7.claim_findings(rec)})
 
+    def test_formalizability_by_strength(self):
+        rows = [{"strength": "must", "claims_declared": [{"id": "C1", "check": "test"}, {"id": "C2", "check": "review"},
+                                                         {"id": "C3", "check": "review"}, {"id": "C4", "check": "review"}]},
+                {"strength": "should", "claims_declared": [{"id": "C1", "check": "inline"}, {"id": "C2", "check": "proof"},
+                                                           {"id": "C3", "check": "test"}, {"id": "C4", "check": "review"}]}]
+        fm = grace7.formalizability(rows)
+        self.assertEqual(fm["share"], 0.5, "общая доля — половина")
+        self.assertEqual(fm["by_strength"]["must"]["share"], 0.25, "но в must — четверть: половина не та")
+        self.assertEqual(fm["by_strength"]["should"]["share"], 0.75)
+        self.assertNotIn("may", fm["by_strength"])
+        self.assertEqual(grace7.formalizability_line(fm), "по силе требования — must: 25% из 4; should: 75% из 4")
+
     def test_formalizability_share(self):
         rows, _, _ = self.run_trace()
         fm = grace7.formalizability(list(rows.values()))
         self.assertEqual((fm["claims"], fm["mechanical"], fm["share"]), (4, 4, 1.0))
         self.assertIn("механически проверяемых: 100%", (self.root / "AGENTS.md").read_text(encoding="utf-8"))
+        self.assertEqual(fm["by_strength"]["must"]["share"], 1.0)
 
     def test_sabotage_kills_even_if_code_lies_about_level(self):
         self.edit("src/upload/upload.py", 'level="INFO" if floor_held else "ERROR"', 'level="INFO"')
