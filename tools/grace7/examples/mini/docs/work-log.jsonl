@@ -1,0 +1,4 @@
+{"session": "s-0001", "wp_id": "WP-001", "agent": "agent:coder", "model": "deepseek-v4.1-flash", "start": "2026-12-19T10:00:00Z", "end": "2026-12-19T11:10:00Z", "turns": 31, "tokens_in": 88000, "tokens_out": 14000, "outcome": "partial", "note": "реализовал «всего 3 попытки» — формализация поймала"}
+{"session": "s-0002", "wp_id": "WP-001", "agent": "agent:coder", "model": "deepseek-v4.1-flash", "start": "2026-12-19T13:00:00Z", "end": "2026-12-19T14:20:00Z", "turns": 22, "tokens_in": 61000, "tokens_out": 9000, "outcome": "done"}
+{"session": "s-0003", "wp_id": "WP-002", "agent": "agent:coder", "model": "glm-5.3-flash", "start": "2026-12-19T14:30:00Z", "end": "2026-12-19T15:15:00Z", "turns": 14, "tokens_in": 40000, "tokens_out": 6000, "outcome": "done"}
+{"session": "s-0004", "wp_id": "WP-003", "agent": "human:analyst", "start": "2026-12-19T16:00:00Z", "end": "2026-12-19T16:40:00Z", "human_minutes": 40, "outcome": "partial", "note": "ревью начато"}

@@ -57,6 +57,10 @@ description: "План работ GRACE 7: от утверждённых про�
 - каждый расходящийся сценарий из шага 2 — проверка в прогоне;
 - `substrate` записи: `test`, `staging` или `prod` — где получены данные.
 
+## 6. Пакеты работ
+
+Требования раскладываются по пакетам работ в `docs/work-packages.jsonl` ([tools/workplan](../../../tools/workplan/README.md)): у пакета требования, модули, предшественники, тип, приоритет 0…1000 и оценка часов. Агент пишет пакеты со статусом `proposed`; человек переводит в `approved` и ставит `approved_by`. Каждое живое требование — ровно в одном пакете. Каждая сессия агента над пакетом — строка в `docs/work-log.jsonl`: без факта следующая оценка будет такой же гаданием ([work-packages-and-schedule.md](../../../references/work-packages-and-schedule.md)).
+
 ## Выход
 
 - [ ] `docs/requirements-registry.jsonl` — требования дословно.
@@ -64,4 +68,5 @@ description: "План работ GRACE 7: от утверждённых про�
 - [ ] Шапки модулей; `python3 tools/grace7/grace7.py --root . lint --profile strict` проходит на заготовках.
 - [ ] `docs/adr/` — решения.
 - [ ] Сценарий прогона и команда для `gate`.
+- [ ] `docs/work-packages.jsonl`; `python3 tools/workplan/workplan.py --root . lint` проходит.
 - [ ] Ни одного требования без модуля и ни одного утверждения без способа проверки.
