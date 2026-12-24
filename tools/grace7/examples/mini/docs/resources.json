@@ -1,0 +1,12 @@
+{
+  "project": "mini: выгрузка пакетов",
+  "start": "2026-12-28T09:00:00+03:00",
+  "quantum_minutes": 15,
+  "tokens_per_day": 2000000,
+  "agents": [
+    {"id": "agent:coder", "model": "deepseek-v4.1-flash", "types": ["normal", "shared", "exclusive"]}
+  ],
+  "humans": [
+    {"id": "human:analyst", "window": "10:00-14:00", "weekdays": [1, 2, 3, 4, 5]}
+  ]
+}

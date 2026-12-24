@@ -9,11 +9,14 @@
 Файлы (относительно --root):
   docs/work-packages.jsonl  — реестр пакетов; агенты предлагают, утверждает человек
   docs/work-log.jsonl       — журнал факта: одна строка на сессию агента над пакетом
+  docs/resources.json       — агенты, люди с окнами, бюджет токенов (для schedule)
 
 Команды:
   lint      — реестр пакетов: каждое живое требование ровно в одном пакете, ссылки, циклы, утверждение
   progress  — % готовности пакета из trace (закрытые утверждения), а не из отчёта агента
   fact      — план против факта: часы, сессии, токены, исходы; по пакетам и по моделям
+  schedule  — сетевой график: критический путь, выравнивание по агентам и людям, выгрузки
+              в XML MSPDI, Markdown с Mermaid и CSV; MS Project для этого не нужен (schedule.py)
 
 Коды выхода как у grace7: 0 — чисто, 1 — блокирующие находки, 2 — плохой ввод, 3 — нельзя проверить.
 """
@@ -30,6 +33,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "grace7"))
 import grace7  # noqa: E402
 from grace7 import Finding, EXIT_OK, EXIT_BLOCK, EXIT_BAD_INPUT, EXIT_CANNOT_RUN  # noqa: E402
+sys.path.insert(0, str(HERE))
+import schedule  # noqa: E402
 
 WP_REL = "docs/work-packages.jsonl"
 LOG_REL = "docs/work-log.jsonl"
@@ -127,8 +132,9 @@ def lint(root: Path, wp_path: Path, registry: Path) -> list[Finding]:
         for m in w.get("modules") or []:
             if known_modules and m not in known_modules:
                 f.append(Finding("BLOCK", "wp_module_unknown", wid, f"модуля {m} нет ни в одной шапке"))
-        if w.get("modules") and not known_modules:
-            f.append(Finding("WARN", "wp_modules_unchecked", wid, "в --root нет шапок модулей: ссылки на модули не проверены"))
+    if not known_modules and any(w.get("modules") for w in ids.values()):
+        f.append(Finding("WARN", "wp_modules_unchecked", str(wp_path.name),
+                         "в --root нет шапок модулей: ссылки пакетов на модули не проверены"))
     # предшественники и циклы
     for wid, w in ids.items():
         for p in w.get("predecessors") or []:
@@ -354,6 +360,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--log", action="append", default=[], help="JSONL-лог прогона (как у grace7 trace); обязателен")
     p = sub.add_parser("fact", help="план против факта по журналу сессий")
     p.add_argument("--work-log", default=LOG_REL, help="журнал факта (относительно --root)")
+    schedule.register(sub)
     return ap
 
 
@@ -386,6 +393,8 @@ def main(argv: list[str] | None = None) -> int:
                     lines.append(f"{m['model']:22} {m['hours']:>6} {m['sessions']:>6} {m['failed']:>6}  "
                                  f"{m['median_ratio']!s:>8}  ({m['packages_measured']})")
             return _emit(f, a.json, res, lines)
+        if a.cmd == "schedule":
+            return schedule.run(a, root, wp_path, registry, sys.modules[__name__])
     except BadInput as e:
         print(f"плохой ввод: {e}", file=sys.stderr)
         return EXIT_BAD_INPUT

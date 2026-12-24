@@ -61,6 +61,8 @@ description: "План работ GRACE 7: от утверждённых про�
 
 Требования раскладываются по пакетам работ в `docs/work-packages.jsonl` ([tools/workplan](../../../tools/workplan/README.md)): у пакета требования, модули, предшественники, тип, приоритет 0…1000 и оценка часов. Агент пишет пакеты со статусом `proposed`; человек переводит в `approved` и ставит `approved_by`. Каждое живое требование — ровно в одном пакете. Каждая сессия агента над пакетом — строка в `docs/work-log.jsonl`: без факта следующая оценка будет такой же гаданием ([work-packages-and-schedule.md](../../../references/work-packages-and-schedule.md)).
 
+График: `python3 tools/workplan/workplan.py --root . schedule --log logs/run.jsonl --md docs/schedule.md` — критический путь и выравнивание по `docs/resources.json` (агенты, окно человека для ревью, бюджет токенов). Отдать в планировщик — `--mspdi plan.xml` (MS Project, ProjectLibre, GanttProject, P6) или `--csv`; MS Project не обязателен.
+
 ## Выход
 
 - [ ] `docs/requirements-registry.jsonl` — требования дословно.

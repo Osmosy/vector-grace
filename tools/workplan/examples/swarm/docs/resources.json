@@ -1,0 +1,46 @@
+{
+  "project": "Демо: приём счетов роем агентов",
+  "start": "2026-12-28T09:00:00+03:00",
+  "quantum_minutes": 15,
+  "tokens_per_day": 2000000,
+  "agents": [
+    {
+      "id": "agent:coder-1",
+      "model": "deepseek-v4.1-flash",
+      "types": [
+        "normal",
+        "shared",
+        "exclusive"
+      ]
+    },
+    {
+      "id": "agent:coder-2",
+      "model": "deepseek-v4.1-flash",
+      "types": [
+        "normal",
+        "shared"
+      ]
+    },
+    {
+      "id": "agent:coder-3",
+      "model": "glm-5.3-flash",
+      "types": [
+        "normal",
+        "shared"
+      ]
+    }
+  ],
+  "humans": [
+    {
+      "id": "human:analyst",
+      "window": "10:00-14:00",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  ]
+}

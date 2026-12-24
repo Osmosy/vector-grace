@@ -28,5 +28,8 @@ WP=(python3 tools/workplan/workplan.py --root tools/grace7/examples/mini)
 "${WP[@]}" lint | tail -1
 "${WP[@]}" progress --log logs/run.jsonl | tail -1
 "${WP[@]}" fact | tail -1
+"${WP[@]}" schedule --log logs/run.jsonl | tail -1
+hr "tools/workplan: график examples/swarm не устарел"
+python3 tools/workplan/workplan.py --root tools/workplan/examples/swarm schedule --md docs/schedule.md --check | tail -1
 find . -name __pycache__ -prune -exec rm -rf {} +
 hr "всё зелёное"
