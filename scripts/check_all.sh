@@ -10,6 +10,8 @@ hr "registry: unittest"
 (cd registry && python3 -m unittest discover -s tests -t . 2>&1 | tail -1)
 hr "tools/grace7: unittest"
 (cd tools/grace7 && python3 -m unittest discover -s tests -t . 2>&1 | tail -1)
+hr "tools/workplan: unittest"
+(cd tools/workplan && python3 -m unittest discover -s tests -t . 2>&1 | tail -1)
 hr "tools/rubric: unittest"
 (cd tools/rubric && python3 -m unittest discover -s tests -t . 2>&1 | tail -1)
 hr "experiments: run_all.sh"
@@ -21,5 +23,10 @@ G=(python3 tools/grace7/grace7.py --root tools/grace7/examples/mini)
 "${G[@]}" brief --log logs/run.jsonl --check > /dev/null
 "${G[@]}" gate --log logs/run.jsonl --require trace,sabotage \
   --scenario "python3 $ROOT/tools/grace7/examples/run_mini.py {root}" | tail -1
+hr "tools/workplan: пакеты работ на examples/mini"
+WP=(python3 tools/workplan/workplan.py --root tools/grace7/examples/mini)
+"${WP[@]}" lint | tail -1
+"${WP[@]}" progress --log logs/run.jsonl | tail -1
+"${WP[@]}" fact | tail -1
 find . -name __pycache__ -prune -exec rm -rf {} +
 hr "всё зелёное"

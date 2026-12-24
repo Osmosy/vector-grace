@@ -53,6 +53,7 @@ python3 tools/grace7/grace7.py --root . trace --log logs/run.jsonl --md docs/tra
 
 - Контроллер владеет реестром требований, генератором проекций (`agents-md`) и линтером; исполнитель — шапкой и кодом своего модуля. `AGENTS.md` пересобирается, а не правится руками.
 - После каждой волны контроллер запускает `lint --profile strict` и `trace`; красное блокирует следующую волну.
+- Волна — пакеты работ из `docs/work-packages.jsonl` со статусом `approved`. Каждая сессия исполнителя — строка в `docs/work-log.jsonl`: пакет, агент, модель, начало и конец, ходы, токены, исход. Пишет её контроллер по факту, а не исполнитель по памяти. Пакет `done` ставит человек после `python3 tools/workplan/workplan.py --root . progress --log logs/run.jsonl`: процент считается из trace ([tools/workplan](../../../tools/workplan/README.md)).
 
 ## Шаг 3. «Готово» — это gate, а не слово исполнителя
 
