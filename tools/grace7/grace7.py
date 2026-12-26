@@ -47,6 +47,11 @@
 обязан быть в реестре `docs/judges.json`, внесённом человеком, с порогом уверенности,
 измеренным на подделках (`experiments/semantic-judge`), а не константой.
 
+Лог как база (посты автора GRACE, декабрь 2026): лог, код и требования — одна связанная
+база. Отсюда ссылки лога на требования и утверждения сверяются с реестром, `seq` ведётся
+отдельно по каждому процессу (`proc`), потеря записей видна (`log_gap`, `run_end`), и на
+неполном логе утверждения `none` не закрываются. Команда `db` собирает всё это в SQLite.
+
 Зависимостей нет: только stdlib, Python 3.10+.
 
 Коды выхода: 0 чисто (предупреждения допустимы), 1 блокирующие находки,
@@ -460,9 +465,94 @@ def proof_findings(pr, where: str) -> list[Finding]:
     return f
 
 
-def check_log(path: Path, by_id: dict[str, Module] | None) -> list[Finding]:
+def read_log(path: Path) -> tuple[list[tuple[int, dict]], list[int]]:
+    """Записи лога с номерами строк и номера строк, которые не разбираются в объект."""
+    recs, broken = [], []
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            rec = None
+        if isinstance(rec, dict):
+            recs.append((n, rec))
+        else:
+            broken.append(n)
+    return recs, broken
+
+
+def _int(x) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def _proc(rec: dict) -> str:
+    return rec["proc"] if isinstance(rec.get("proc"), str) else ""
+
+
+def log_losses(logs: list[Path]) -> tuple[list[tuple[str, str, str]], bool]:
+    """Доказанные потери записей: (код, где, что) и признак «конец подтверждён у всех».
+
+    seq непрерывен с 1 внутри proc, поэтому пропуск — потерянная запись. Хвост так не
+    увидеть: его подтверждает последняя запись процесса с run_end. Если run_end есть хотя бы
+    у одного процесса из переданных логов, он обязан быть у каждого, кто ведёт seq: процесс
+    без него упал. Записи без seq (например, вердикт внешнего верификатора) учёта не ведут.
+    Процесс, который не успел записать ничего, по логу не виден.
+    """
+    losses: list[tuple[str, str, str]] = []
+    seqs: dict[tuple[str, str], set[int]] = {}
+    ends: dict[tuple[str, str], list[tuple[int, dict]]] = {}
+    names: dict[tuple[str, str], str] = {}
+    for lp in logs:
+        recs, broken = read_log(lp)
+        for n in broken:
+            losses.append(("log_broken_line", f"{lp.name}:{n}", "строка не разбирается: запись потеряна"))
+        for n, rec in recs:
+            key = (str(lp), _proc(rec))
+            names[key] = f"{lp.name}" + (f" [{key[1]}]" if key[1] else "")
+            seqs.setdefault(key, set())
+            if _int(rec.get("seq")):
+                seqs[key].add(rec["seq"])
+            if "run_end" in rec:
+                ends.setdefault(key, []).append((n, rec))
+    for key, got in seqs.items():
+        if got:
+            missing = max(got) - len([x for x in got if x >= 1])
+            if missing > 0:
+                have = sorted(got)
+                prev = next(a for a, b in zip([0] + have, have) if b != a + 1)
+                losses.append(("log_gap", names[key], f"потеряно записей: {missing}; первый пропуск — seq {prev + 1}"))
+        for n, rec in ends.get(key, []):
+            total = rec["run_end"].get("records") if isinstance(rec["run_end"], dict) else None
+            if not (_int(total) and rec.get("seq") == total == max(got, default=None)):
+                losses.append(("run_end_mismatch", names[key],
+                               f"строка {n}: run_end.records={total}, seq={rec.get('seq')}, последний seq процесса {max(got, default='нет')}"))
+        if ends and got and key not in ends:
+            losses.append(("run_end_missing", names[key], "другие процессы прогона завершены, у этого записи run_end нет: хвост потерян"))
+    return losses, bool(ends) and all(k in ends for k in seqs)
+
+
+def ref_findings(rec: dict, where: str, reqs: dict[str, dict], forms: dict[str, dict]) -> list[Finding]:
+    """Ссылки лога как внешние ключи: требование — в реестре, утверждение — в формализации."""
+    f = []
+    rids = [x for x in rec["req"] if isinstance(x, str)] if isinstance(rec.get("req"), list) else []
+    for rid in rids:
+        if rid not in reqs:
+            f.append(Finding("BLOCK", "log_req_unknown", where, f"{rid} нет в реестре требований"))
+        elif reqs[rid].get("status") in DEAD_STATUSES:
+            f.append(Finding("WARN", "log_req_dead", where, f"{rid} в статусе {reqs[rid]['status']}: код ещё пишет о снятом требовании"))
+    if isinstance(rec.get("claims"), list):
+        known = {c.get("id") for rid in rids for c in (forms.get(rid) or {}).get("claims") or [] if isinstance(c, dict)}
+        for c in rec["claims"]:
+            if c not in known:
+                f.append(Finding("BLOCK", "log_claim_unknown", where, f"утверждения {c} нет в формализациях {', '.join(rids) or '(нет req)'}"))
+    return f
+
+
+def check_log(path: Path, by_id: dict[str, Module] | None, reqs: dict[str, dict] | None = None,
+              forms: dict[str, dict] | None = None) -> list[Finding]:
     findings: list[Finding] = []
-    seqs: set[int] = set()
+    seqs: set[tuple[str, int]] = set()
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         where = f"{path.name}:{n}"
         if not line.strip():
@@ -496,10 +586,18 @@ def check_log(path: Path, by_id: dict[str, Module] | None) -> list[Finding]:
         if "seq" in rec:
             if not isinstance(rec["seq"], int) or isinstance(rec["seq"], bool):
                 findings.append(Finding("BLOCK", "bad_seq", where, "seq — целое"))
-            elif rec["seq"] in seqs:
-                findings.append(Finding("BLOCK", "duplicate_seq", where, f"seq {rec['seq']} повторяется"))
+            elif rec["seq"] < 1:
+                findings.append(Finding("BLOCK", "bad_seq", where, "seq начинается с 1"))
+            elif (_proc(rec), rec["seq"]) in seqs:
+                findings.append(Finding("BLOCK", "duplicate_seq", where, f"seq {rec['seq']} повторяется"
+                                        + (f" в proc {_proc(rec)}" if _proc(rec) else
+                                           ": если пишут несколько процессов, каждому нужен свой proc")))
             else:
-                seqs.add(rec["seq"])
+                seqs.add((_proc(rec), rec["seq"]))
+        if "proc" in rec and (not isinstance(rec["proc"], str) or not rec["proc"].strip()):
+            findings.append(Finding("BLOCK", "bad_proc", where, "proc — непустая строка, своя у каждого запуска процесса"))
+        if "run_end" in rec and not (isinstance(rec["run_end"], dict) and _int(rec["run_end"].get("records"))):
+            findings.append(Finding("BLOCK", "bad_run_end", where, "run_end — {\"records\": N}, N — число записей процесса вместе с этой"))
         if "build" in rec and (not isinstance(rec["build"], str) or not rec["build"].strip()):
             findings.append(Finding("BLOCK", "bad_build", where, "build — непустая строка (коммит или хэш исходников)"))
         if "proof" in rec:
@@ -521,6 +619,13 @@ def check_log(path: Path, by_id: dict[str, Module] | None) -> list[Finding]:
             elif m.log_codes and isinstance(ev, str) and ev not in m.log_codes:
                 findings.append(Finding("BLOCK", "undeclared_event", where,
                                         f"{ev} не объявлен в <log-codes> модуля {m.id}"))
+        if reqs is not None:
+            findings += ref_findings(rec, where, reqs, forms or {})
+    losses, confirmed = log_losses([path])
+    findings += [Finding("BLOCK", c, w, msg) for c, w, msg in losses if c != "log_broken_line"]  # это уже not_json
+    if not confirmed and not losses:
+        findings.append(Finding("WARN", "tail_unconfirmed", path.name,
+                                "нет записи run_end: если прогон упал, потеря последних записей не видна"))
     return findings
 
 
@@ -684,7 +789,7 @@ def expect_findings(expect, where: str) -> list[Finding]:
     return f
 
 
-def expect_holds(expect, records: list[dict]) -> tuple[bool, str]:
+def expect_holds(expect, records: list[dict], lost: str = "") -> tuple[bool, str]:
     for e in (expect if isinstance(expect, list) else [expect]):
         if "match" in e:
             n = sum(1 for r in records if match_record(r, e["match"]))
@@ -695,6 +800,8 @@ def expect_holds(expect, records: list[dict]) -> tuple[bool, str]:
             bad = [r for r in records if match_record(r, e["none"])]
             if bad:
                 return False, f"найдено {len(bad)} записей, которых быть не должно: {json.dumps(e['none'], ensure_ascii=False)}"
+            if lost:  # отсутствие на неполном логе — не факт, а незнание
+                return False, f"непроверяемо: лог неполон ({lost}), отсутствие записей ничего не доказывает"
     return True, ""
 
 
@@ -746,7 +853,7 @@ def claim_findings(fz: dict) -> list[Finding]:
     return f
 
 
-def evaluate_claims(rid: str, fz: dict, records: list[dict], claim_ev: dict) -> list[dict]:
+def evaluate_claims(rid: str, fz: dict, records: list[dict], claim_ev: dict, lost: str = "") -> list[dict]:
     """Состояние каждого утверждения: собственная проверка и зависимости."""
     claims = {c["id"]: c for c in fz["claims"] if isinstance(c, dict) and c.get("id")}
     own: dict[str, tuple[bool, str]] = {}
@@ -754,7 +861,7 @@ def evaluate_claims(rid: str, fz: dict, records: list[dict], claim_ev: dict) -> 
         chk = c.get("check")
         if chk in ("test", "inline"):
             try:
-                own[cid] = expect_holds(c.get("expect"), records)
+                own[cid] = expect_holds(c.get("expect"), records, lost)
             except (KeyError, TypeError, ValueError, AttributeError):
                 own[cid] = (False, "expect не разбирается")
         elif chk == "review":
@@ -988,7 +1095,14 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
                     if not rec.get("detail") and not rec.get("proof") and sem is None:
                         findings.append(Finding("WARN", "evidence_thin", r,
                                                 f"доказательство {rec.get('event')} без detail: проверить, что оно говорит не меньше, чем кажется"))
+    losses, _ = log_losses(logs)
+    lost = "; ".join(f"{w}: {msg}" for _, w, msg in losses[:3]) + (f" и ещё {len(losses) - 3}" if len(losses) > 3 else "")
+    for code, w, msg in losses:
+        findings.append(Finding("BLOCK", code, w, msg))
     forms = load_formalizations(root)
+    for lp in [*logs, *review_logs]:
+        for _, rec in read_log(lp)[0]:
+            findings.extend(ref_findings(rec, f"{lp.name}:{rec.get('event')}", reqs, forms))
     for rid, fz in forms.items():
         findings.extend(formalization_findings(fz, live.get(rid)))
         findings.extend(claim_findings(fz))
@@ -1013,7 +1127,7 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
         has_claims = bool(fz and isinstance(fz.get("claims"), list) and fz["claims"]
                           and not any(x.severity == "BLOCK" for x in claim_findings(fz)))
         if has_claims and logs:
-            claim_rows = evaluate_claims(rid, fz, records, claim_ev)
+            claim_rows = evaluate_claims(rid, fz, records, claim_ev, lost)
         if not mods:
             state = "нет модуля"
             findings.append(Finding("BLOCK", "req_no_module", rid,
@@ -1506,7 +1620,8 @@ def gate(root: Path, profile: str, registry_rel: str, logs: list[Path], build: s
     else:
         step("trace", None, "нет реестра или лога")
     for lp in logs:
-        step(f"log-check {lp.name}", check_log(lp, {m.id: m for m in scan(root)[0]}))
+        step(f"log-check {lp.name}", check_log(lp, {m.id: m for m in scan(root)[0]},
+                                               load_registry(reg) if reg.is_file() else None, load_formalizations(root)))
     if base_ref:
         with tempfile.TemporaryDirectory() as td:
             try:
@@ -1693,7 +1808,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--check", action="store_true")
     p = sub.add_parser("log-check", help="проверить JSONL-конверт лога")
     p.add_argument("log")
-    p.add_argument("--no-headers", action="store_true", help="не сверять module/event со шапками")
+    p.add_argument("--no-headers", action="store_true", help="только формат: не сверять module/event со шапками и req/claims с реестром")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl", help="реестр требований; нет файла — ссылки req не сверяются")
+    p = sub.add_parser("db", help="собрать лог, требования, утверждения и модули в одну базу SQLite")
+    p.add_argument("--log", action="append", default=[], help="JSONL-лог прогона; можно несколько")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
+    p.add_argument("--table", action="append", default=[], metavar="ИМЯ=ФАЙЛ",
+                   help="промежуточные данные прогона (JSONL с proc и cid) — таблица trace_ИМЯ")
+    p.add_argument("--out", help="файл базы; без него база живёт в памяти — только вместе с --query")
+    p.add_argument("--query", help="имя готового запроса из queries/ или путь к своему .sql")
     a = ap.parse_args(argv)
 
     root = Path(a.root)
@@ -1800,8 +1923,55 @@ def main(argv: list[str] | None = None) -> int:
         if not log.is_file():
             print(f"нет файла {log}", file=sys.stderr)
             return EXIT_BAD_INPUT
-        by_id = None if a.no_headers else {m.id: m for m in scan(root)[0]}
-        return report(check_log(log, by_id), a.json)
+        if a.no_headers:
+            return report(check_log(log, None), a.json)
+        reg = resolve_input(root, a.registry)
+        return report(check_log(log, {m.id: m for m in scan(root)[0]}, load_registry(reg) if reg.is_file() else None,
+                                load_formalizations(root)), a.json)
+    if a.cmd == "db":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import logdb
+        reg = resolve_input(root, a.registry)
+        logs = [resolve_input(root, x) for x in a.log]
+        if any("=" not in x for x in a.table):
+            print("db: --table в виде ИМЯ=ФАЙЛ", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        tables = [(x.split("=", 1)[0], resolve_input(root, x.split("=", 1)[1])) for x in a.table]
+        missing = [str(x) for x in [reg, *logs, *(t for _, t in tables)] if not x.is_file()]
+        if missing:
+            print("нет файла: " + ", ".join(missing), file=sys.stderr)
+            return EXIT_BAD_INPUT
+        if not a.out and not a.query:
+            print("db: нужен --out, --query или оба", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        read = [(lp.name, *read_log(lp)) for lp in logs]
+        try:
+            con = logdb.build(scan(root)[0], load_registry(reg), load_formalizations(root), read, LIVE_STATUSES)
+            for tname, tpath in tables:
+                trecs, tbroken = read_log(tpath)
+                logdb.add_table(con, tname, trecs)
+                if tbroken:
+                    print(f"db: {tpath.name}: не разобраны строки {tbroken[:5]} — в базу не попали", file=sys.stderr)
+            rows = logdb.query(con, a.query) if a.query else None
+            if a.out:
+                logdb.save(con, Path(a.out))
+        except logdb.DbError as e:
+            print(f"db: {e}", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        for name, _, broken in read:
+            if broken:
+                print(f"db: {name}: не разобраны строки {broken[:5]} — в базу не попали", file=sys.stderr)
+        if rows is not None:
+            cols, data = rows
+            if a.json:
+                print(json.dumps([dict(zip(cols, x)) for x in data], ensure_ascii=False, indent=2))
+            else:
+                print("\t".join(cols))
+                for x in data:
+                    print("\t".join("" if v is None else str(v) for v in x))
+        elif not a.json:
+            print(f"база: {a.out}; записей лога {sum(len(x[1]) for x in read)}")
+        return EXIT_OK
     return EXIT_BAD_INPUT
 
 
