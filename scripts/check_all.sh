@@ -17,6 +17,8 @@ hr "tools/rubric: unittest"
 hr "experiments: run_all.sh"
 bash experiments/run_all.sh > /tmp/vector-grace-run-all.log 2>&1 || { tail -20 /tmp/vector-grace-run-all.log; exit 1; }
 echo OK
+hr "tools/grace7: строгий линтер на собственном коде"
+python3 tools/grace7/grace7.py --root tools/grace7/grace7_lib lint --profile strict | tail -1
 hr "tools/grace7: gate на examples/mini (trace и sabotage обязательны)"
 G=(python3 tools/grace7/grace7.py --root tools/grace7/examples/mini)
 "${G[@]}" agents-md --check > /dev/null

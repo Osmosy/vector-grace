@@ -1,3 +1,10 @@
+# <module-contract id="M-G7-TREND" version="1.0.0" role="lib">
+#   <purpose>Считает ряд по снимкам состояния: порог, рост, тишина</purpose>
+#   <export>problems</export>
+#   <export>evaluate</export>
+#   <export>cells_of</export>
+#   <export>point</export>
+# </module-contract>
 """trend — метрики как расчёт по логу: ряд по снимкам состояния, порог, рост, тишина. Команда `grace7.py trend`.
 
 Обработчик может работать без единой ошибки и при этом перестать успевать: каждая запись
