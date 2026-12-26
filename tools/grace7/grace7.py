@@ -87,7 +87,8 @@ from grace7_lib.probes import comment_markers, formalize_skeleton, isolation, sa
 from grace7_lib.projections import BEGIN, agents_md  # noqa: E402
 from grace7_lib.registry import TIERS, load_formalizations, load_registry  # noqa: E402
 from grace7_lib.tracing import (  # noqa: E402
-    assumptions, check_trends, formalizability, formalizability_line, live_trends, render_trace_md, trace,
+    assumptions, check_trends, formalizability, formalizability_line, kpi_append, kpi_row, live_trends,
+    render_trace_md, trace,
 )
 
 
@@ -127,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--registry", default="docs/requirements-registry.jsonl", help="реестр требований (относительно --root)")
     p.add_argument("--log", action="append", default=[], help="JSONL-лог прогона; можно несколько")
     p.add_argument("--md", help="записать матрицу трассировки в Markdown")
+    p.add_argument("--kpi", help="дописать долю закрытых требований в историю JSONL (относительно --root)")
     p.add_argument("--build", help="засчитывать только доказательства этой сборки (поле build в логе)")
     p.add_argument("--min-substrate", choices=list(SUBSTRATES), help="засчитывать доказательства не слабее этого субстрата")
     p.add_argument("--require-formalization", action="store_true", help="требование без docs/formalizations/REQ-….json — блок")
@@ -221,8 +223,14 @@ def main(argv: list[str] | None = None) -> int:
         assumed = assumptions(root, reg, logs)
         if a.md:
             Path(a.md).write_text(render_trace_md(rows, logs, assumed), encoding="utf-8")
-        return report(findings, a.json, {"requirements": len(rows), "closed": sum(r["state"].startswith("ok") for r in rows),
-                                         "assumptions": len(assumed)})
+        extra = {"requirements": len(rows), "closed": sum(r["state"].startswith("ok") for r in rows), "assumptions": len(assumed)}
+        if a.kpi:
+            try:
+                extra["kpi"] = kpi_append(root / a.kpi, kpi_row(rows, findings, a.build, datetime.now(timezone.utc)))
+            except ValueError as e:
+                print(f"{a.kpi}: история не читается ({e}) — строка не дописана", file=sys.stderr)
+                return EXIT_BAD_INPUT
+        return report(findings, a.json, extra)
     if a.cmd == "formalize":
         try:
             out = formalize_skeleton(root, root / a.registry, a.req, a.tier, Path(a.choices_from) if a.choices_from else None)

@@ -45,6 +45,16 @@ rc=0; "${BL[@]}" trend --log "$TD/half-year.jsonl" > "$TD/out" || rc=$?
 "${BL[@]}" trend --archive "$TD/archive/rollup.jsonl" --log "$TD/half-year.jsonl" > "$TD/out2" || true
 cmp "$TD/out" "$TD/out2"  # архив не меняет ответа
 echo OK
+hr "tools/grace7: ETL — ошибок в логе нет, сверка фаз красная"
+ET=(python3 tools/grace7/grace7.py --root tools/grace7/examples/etl)
+"${ET[@]}" lint --profile strict > /dev/null
+"${ET[@]}" agents-md --check > /dev/null
+python3 tools/grace7/examples/run_etl.py "$TD/etl"
+rc=0; "${ET[@]}" trace --log "$TD/etl/run.jsonl" > "$TD/out" || rc=$?
+{ [ "$rc" = 1 ] && grep -q claim_open "$TD/out"; } || { echo "ожидалось незакрытое утверждение"; exit 1; }
+python3 tools/grace7/examples/run_etl.py "$TD/etl" --healthy
+"${ET[@]}" trace --log "$TD/etl/run.jsonl" > /dev/null
+echo OK
 hr "tools/workplan: пакеты работ на examples/mini"
 WP=(python3 tools/workplan/workplan.py --root tools/grace7/examples/mini)
 "${WP[@]}" lint | tail -1
