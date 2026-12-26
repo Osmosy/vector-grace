@@ -189,6 +189,20 @@ class FactTest(Base):
         for c in ("log_bad_interval", "log_wp_unknown", "log_no_model", "log_bad_outcome", "log_dup_session"):
             self.assertIn(c, codes(f))
 
+    def test_rework_is_counted_after_first_done(self):
+        res, f = workplan.fact(self.wp, self.log)
+        self.assertEqual({p["rework_h"] for p in res["packages"]}, {0.0}, "partial до первого done — не доработка")
+        rows = self.entries()
+        done = next(r for r in rows if r["wp_id"] == "WP-002")
+        fix = dict(done, session="s-fix", start="2026-12-20T13:00:00+03:00", end="2026-12-20T13:30:00+03:00")
+        self.write_log([fix] + rows)  # порядок строк в журнале не важен
+        res, f = workplan.fact(self.wp, self.log)
+        p2 = next(p for p in res["packages"] if p["wp"] == "WP-002")
+        self.assertEqual((p2["rework_h"], p2["rework_sessions"], p2["fact_h"]), (0.5, 1, 1.25))
+        self.assertNotIn("fact_rework", codes(f, "WARN"))
+        self.write_log(rows + [dict(fix, end="2026-12-20T14:00:00+03:00")])
+        self.assertIn("fact_rework", codes(workplan.fact(self.wp, self.log)[1], "WARN"))
+
     def test_over_estimate_warns(self):
         self.edit("WP-002", estimate_h=0.25)
         _, f = workplan.fact(self.wp, self.log)

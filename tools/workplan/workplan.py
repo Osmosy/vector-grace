@@ -26,7 +26,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -251,6 +251,10 @@ def _ts(s, where: str) -> datetime:
         raise BadInput(f"{where}: время «{s}» не ISO 8601")
 
 
+def _utc(d: datetime) -> datetime:
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
 def check_log(entries: list[dict], wp_ids: set[str], log_name: str) -> list[Finding]:
     f = []
     sessions = set()
@@ -291,10 +295,19 @@ def fact(wp_path: Path, log_path: Path) -> tuple[dict, list[Finding]]:
         return {"packages": [], "models": []}, f
     agg: dict[str, dict] = {}
     models: dict[str, dict] = {}
+    first_done: dict[str, datetime] = {}
+    for e in entries:
+        if e["outcome"] == "done":
+            end = _utc(_ts(e["end"], ""))
+            first_done[e["wp_id"]] = min(end, first_done.get(e["wp_id"], end))
     for e in entries:
         h = (_ts(e["end"], "") - _ts(e["start"], "")).total_seconds() / 3600
-        a = agg.setdefault(e["wp_id"], {"hours": 0.0, "sessions": 0, "tokens": 0, "human_minutes": 0, "outcomes": {}})
+        a = agg.setdefault(e["wp_id"], {"hours": 0.0, "sessions": 0, "tokens": 0, "human_minutes": 0, "outcomes": {},
+                                       "rework": 0.0, "rework_sessions": 0})
         a["hours"] += h
+        if e["wp_id"] in first_done and _utc(_ts(e["start"], "")) >= first_done[e["wp_id"]]:
+            a["rework"] += h  # сессия началась после первого done: это доработка
+            a["rework_sessions"] += 1
         a["sessions"] += 1
         a["tokens"] += int(e.get("tokens_in", 0)) + int(e.get("tokens_out", 0))
         a["human_minutes"] += e.get("human_minutes", 0) or 0
@@ -310,7 +323,10 @@ def fact(wp_path: Path, log_path: Path) -> tuple[dict, list[Finding]]:
         ratio = round(a["hours"] / est, 2) if isinstance(est, (int, float)) and est > 0 else None
         pk.append({"wp": wid, "estimate_h": est, "fact_h": round(a["hours"], 2), "ratio": ratio,
                    "sessions": a["sessions"], "tokens": a["tokens"], "human_minutes": a["human_minutes"],
-                   "outcomes": a["outcomes"]})
+                   "outcomes": a["outcomes"], "rework_h": round(a["rework"], 2), "rework_sessions": a["rework_sessions"]})
+        if a["rework"] > a["hours"] - a["rework"]:
+            f.append(Finding("WARN", "fact_rework", wid, f"доработки после первого done — {a['rework']:.1f} ч, сама работа — "
+                             f"{a['hours'] - a['rework']:.1f} ч: «готово» было преждевременным, пересмотри решение или оценку"))
         if ratio is not None and ratio > 2:
             f.append(Finding("WARN", "fact_over_estimate", wid, f"факт {a['hours']:.1f} ч при оценке {est} ч (×{ratio})"))
     # отношение факт/план по модели — по пакетам, где модель единственная
@@ -383,9 +399,9 @@ def main(argv: list[str] | None = None) -> int:
             return _emit(f, a.json, {"packages": rows}, lines)
         if a.cmd == "fact":
             res, f = fact(wp_path, root / a.work_log)
-            lines = ["пакет     оценка  факт   ×     сессий  токены    исходы"]
+            lines = ["пакет     оценка  факт   ×  дораб.  сессий  токены    исходы"]
             for p in res["packages"]:
-                lines.append(f"{p['wp']:8} {p['estimate_h']!s:>6} {p['fact_h']:>6} {p['ratio']!s:>5} {p['sessions']:>6} "
+                lines.append(f"{p['wp']:8} {p['estimate_h']!s:>6} {p['fact_h']:>6} {p['ratio']!s:>5} {p['rework_h']:>6} {p['sessions']:>6} "
                              f"{p['tokens']:>9}  {p['outcomes']}")
             if res["models"]:
                 lines.append("модель/исполнитель      часы  сессий  неудач  медиана ×  (по пакетам)")
