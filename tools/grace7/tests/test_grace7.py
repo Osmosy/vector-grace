@@ -39,6 +39,19 @@ def write_judge_fixture(root, threshold=0.8, judge="agent:reviewer", fooled=0, t
     return {judge: {"threshold": threshold, "registered_by": "human:analyst", "measured": measured}}
 
 
+def read_run(log):
+    return [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines()]
+
+
+def write_run(log, recs):
+    """Записать лог как целый прогон: seq подряд, run_end сходится. Вырезанные строки иначе — потеря (log_gap)."""
+    for n, r in enumerate(recs, 1):
+        r["seq"] = n
+        if "run_end" in r:
+            r["run_end"] = {"records": n}
+    log.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs), encoding="utf-8")
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -61,8 +74,7 @@ class Base(unittest.TestCase):
             rec.pop("claims", None)
             f.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
         log = self.root / "logs/run.jsonl"
-        log.write_text("".join(l + "\n" for l in log.read_text(encoding="utf-8").splitlines()
-                               if json.loads(l).get("cid") != "c-9b1e"), encoding="utf-8")
+        write_run(log, [r for r in read_run(log) if r["cid"] != "c-9b1e"])
 
     def edit(self, rel, old, new):
         p = self.root / rel
@@ -162,8 +174,7 @@ class Trace(Base):
 
     def test_lost_small_requirement_is_caught(self):
         p = self.root / self.LOG
-        lines = [l for l in p.read_text(encoding="utf-8").splitlines() if "UPL.TMP_CLEANED" not in l]
-        p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        write_run(p, [r for r in read_run(p) if r["event"] != "UPL.TMP_CLEANED"])
         self.assertIn("req_no_evidence", self.trace_codes())
 
     def test_requirement_without_module_is_caught(self):
@@ -212,7 +223,8 @@ class Assumptions(Base):
     def test_proof_axioms_are_listed_and_proof_counts_as_evidence(self):
         self.strip_claims()
         log = self.root / "logs/run.jsonl"
-        lines = [l for l in log.read_text(encoding="utf-8").splitlines() if "UPL.TMP_CLEANED" not in l]
+        write_run(log, [r for r in read_run(log) if r["event"] != "UPL.TMP_CLEANED"])
+        lines = log.read_text(encoding="utf-8").splitlines()
         lines.append(json.dumps({"ts": "2026-12-19T00:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.TMP_CLEANED",
                                  "cid": "proof", "req": ["REQ-0002"], "evidence": True, "human": "доказано формально",
                                  "proof": {"tool": "rattle", "verdict_sha256": "ab" * 32, "spec_sha256": "cd" * 32,
@@ -250,7 +262,7 @@ class ProofDeclared(Base):
             "not_covered": ["переполнение стека"]}
 
     def test_fully_declared_proof_passes(self):
-        self.assertEqual(self.codes(self.full), set())
+        self.assertEqual(self.codes(self.full), {"tail_unconfirmed"}, "одна запись без run_end — только предупреждение")
 
     def test_empty_trusted_base_is_refused(self):
         self.assertIn("proof_undeclared_trust", self.codes({**self.full, "trusted_base": []}))
@@ -512,7 +524,7 @@ class Semantic(Base):
         rec["tier"] = "semantic"
         (self.root / "docs/formalizations/REQ-0002.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
         log = self.root / "logs/run.jsonl"
-        log.write_text("".join(l + "\n" for l in log.read_text(encoding="utf-8").splitlines() if "TMP_CLEANED" not in l), encoding="utf-8")
+        write_run(log, [r for r in read_run(log) if r["event"] != "UPL.TMP_CLEANED"])
         self.slog = self.tmp / "review.jsonl"
         self.JUDGES = write_judge_fixture(self.root)
 
@@ -623,8 +635,7 @@ class Claims(Base):
 
     def drop(self, pred):
         log = self.root / self.LOG
-        log.write_text("".join(l + "\n" for l in log.read_text(encoding="utf-8").splitlines() if not pred(json.loads(l))),
-                       encoding="utf-8")
+        write_run(log, [r for r in read_run(log) if not pred(r)])
 
     def rewrite(self, fn):
         log = self.root / self.LOG
@@ -963,8 +974,180 @@ class LogCheck(Base):
         self.assertIn("not_json", self.codes())
 
     def test_duplicate_seq_and_non_object_detail_block(self):
-        self.add({**self.base, "seq": 1, "detail": "строка"})
+        self.add({**self.base, "proc": read_run(self.root / self.LOG)[0]["proc"], "seq": 1, "detail": "строка"})
         self.assertTrue({"duplicate_seq", "bad_detail"} <= self.codes())
+
+
+class LogIntegrity(Base):
+    """Лог как база: ссылки разрешаются, параллельные писатели различимы, потеря записей видна."""
+    REG = "docs/requirements-registry.jsonl"
+
+    def setUp(self):
+        super().setUp()
+        self.log = self.root / "logs/run.jsonl"
+
+    def write(self, recs, name="run.jsonl"):
+        p = self.root / "logs" / name
+        p.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs), encoding="utf-8")
+        return p
+
+    def check(self, log=None):
+        return {x.code: x.severity for x in grace7.check_log(log or self.log, {m.id: m for m in grace7.scan(self.root)[0]},
+                                                             grace7.load_registry(self.root / self.REG),
+                                                             grace7.load_formalizations(self.root))}
+
+    def trace(self, *logs):
+        rows, f = grace7.trace(self.root, self.root / self.REG, list(logs) or [self.log])
+        return {r["req"]: r for r in rows}, {x.code for x in f if x.severity == "BLOCK"}
+
+    @staticmethod
+    def stream(proc, n, end=True):
+        base = {"ts": "2026-12-26T10:00:00Z", "level": "INFO", "module": "M-UPLOAD", "event": "UPL.START", "cid": "c-1"}
+        recs = [{**base, "seq": i, **({"proc": proc} if proc else {})} for i in range(1, n + 1)]
+        if end:
+            recs[-1].update(module="M-LOG", event="LOG.END", run_end={"records": n})
+        return recs
+
+    def test_two_processes_in_one_file(self):
+        a, b = self.stream("p1", 3), self.stream("p2", 3)
+        self.assertEqual(self.check(self.write([x for ab in zip(a, b) for x in ab])), {})
+        self.assertIn("duplicate_seq", self.check(self.write(self.stream("", 3) + self.stream("", 3))))
+
+    def test_old_log_without_new_fields_only_warns(self):
+        self.assertEqual(self.check(self.write(self.stream("", 3, end=False))), {"tail_unconfirmed": "WARN"})
+
+    def test_unknown_requirement_blocks_everywhere(self):
+        self.log.write_text(self.log.read_text(encoding="utf-8").replace("REQ-0001", "REQ-0777"), encoding="utf-8")
+        self.assertEqual(self.check()["log_req_unknown"], "BLOCK")
+        self.assertIn("log_req_unknown", self.trace()[1])
+        self.assertEqual(self.run_cli("log-check", str(self.log)), 1)
+        self.assertEqual(self.run_cli("log-check", str(self.log), "--no-headers"), 0)
+
+    def test_dead_requirement_warns_and_unknown_claim_blocks(self):
+        recs = read_run(self.log)
+        recs[1]["req"] = ["REQ-0003"]
+        recs[2].update(req=["REQ-0001"], claims=["C9"])
+        got = self.check(self.write(recs))
+        self.assertEqual((got["log_req_dead"], got["log_claim_unknown"]), ("WARN", "BLOCK"))
+
+    def test_lost_record_makes_absence_unverifiable(self):
+        recs = read_run(self.log)
+        del recs[2]  # STO.FAIL: сам по себе ни одному утверждению не нужен
+        self.write(recs)
+        self.assertEqual(self.check()["log_gap"], "BLOCK")
+        rows, blocks = self.trace()
+        self.assertIn("log_gap", blocks)
+        why = {c["id"]: c for c in rows["REQ-0002"]["claims"]}["C1"]
+        self.assertFalse(why["ok"])
+        self.assertIn("непроверяемо", why["why"])
+        c1 = {c["id"]: c for c in rows["REQ-0001"]["claims"]}["C1"]
+        self.assertTrue(c1["ok"], "наличие записи неполный лог не отменяет")
+
+    def test_lost_head_is_a_gap(self):
+        self.assertIn("log_gap", self.check(self.write(self.stream("p1", 5)[2:])))
+
+    def test_lost_tail_is_seen_when_another_process_finished(self):
+        a = self.write(self.stream("p1", 3), "a.jsonl")
+        b = self.write(self.stream("p2", 3, end=False), "b.jsonl")
+        self.assertIn("run_end_missing", self.trace(self.log, a, b)[1])
+        self.assertEqual(self.trace(self.log, a)[1], set())
+
+    def test_run_end_must_match(self):
+        recs = self.stream("p1", 3)
+        recs[-1]["run_end"] = {"records": 7}
+        self.assertIn("run_end_mismatch", self.check(self.write(recs)))
+        recs[-1]["run_end"] = "да"
+        self.assertIn("bad_run_end", self.check(self.write(recs)))
+
+    def test_truncated_line_blocks_trace(self):
+        text = self.log.read_text(encoding="utf-8")
+        self.log.write_text(text[:-40], encoding="utf-8")
+        rows, blocks = self.trace()
+        self.assertIn("log_broken_line", blocks)
+        self.assertFalse(rows["REQ-0002"]["claims"][0]["ok"])
+
+    def test_example_writer_under_parallel_processes(self):
+        code = ("import sys, os\nsys.path.insert(0, sys.argv[1])\nimport src.log as L\n"
+                "L.stream = open(sys.argv[2], 'a', encoding='utf-8')\nkids = []\n"
+                "for _ in range(3):\n    pid = os.fork()\n    if pid == 0:\n"
+                "        [L.emit('M-UPLOAD', 'UPL.START', 'c-1') for _ in range(50)]\n        L.finish('c-1')\n        os._exit(0)\n"
+                "    kids.append(pid)\n[os.waitpid(k, 0) for k in kids]\n")
+        if not hasattr(os, "fork"):
+            self.skipTest("нет fork")
+        out = self.tmp / "par.jsonl"
+        subprocess.run([sys.executable, "-c", code, str(self.root), str(out)], check=True, timeout=60)
+        self.assertEqual(self.check(out), {})
+        self.assertEqual(len({r["proc"] for r in read_run(out)}), 3)
+
+
+class Db(Base):
+    def setUp(self):
+        super().setUp()
+        self.out = self.tmp / "g.sqlite"
+
+    def query(self, name):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = self.run_cli("--json", "db", "--log", "logs/run.jsonl", "--query", str(name))
+        return json.loads(buf.getvalue()) if rc == 0 else rc
+
+    def test_raw_returns_the_log(self):
+        import sqlite3
+        self.assertEqual(self.run_cli("db", "--log", "logs/run.jsonl", "--out", str(self.out)), 0)
+        con = sqlite3.connect(self.out)
+        raw = [json.loads(x) for (x,) in con.execute("SELECT raw FROM log ORDER BY id")]
+        con.close()
+        self.assertEqual(raw, read_run(self.root / "logs/run.jsonl"))
+        self.assertEqual(self.run_cli("db", "--log", "logs/run.jsonl", "--out", str(self.out)), 0, "свою базу пересобирает")
+
+    def test_foreign_file_is_not_overwritten(self):
+        self.out.write_text("чужое", encoding="utf-8")
+        self.assertEqual(self.run_cli("db", "--log", "logs/run.jsonl", "--out", str(self.out)), 2)
+        self.assertEqual(self.out.read_text(encoding="utf-8"), "чужое")
+
+    def test_clean_example(self):
+        self.assertEqual(self.query("dangling-refs"), [])
+        self.assertEqual(self.query("seq-gaps"), [])
+        self.assertEqual([r["event"] for r in self.query("silent-events")], ["CFG.INVALID"])
+        self.assertEqual({r["req_id"] for r in self.query("req-coverage") if r["evidence"]}, {"REQ-0001", "REQ-0002"})
+        self.assertEqual(self.query("failed-chains")[0]["cid"], "c-9b1e")
+
+    def test_planted_defects_are_found(self):
+        log = self.root / "logs/run.jsonl"
+        recs = read_run(log)
+        recs[1]["req"] = ["REQ-0777"]
+        recs[3]["event"] = "UPL.MAGIC"
+        recs[4]["module"] = "M-GHOST"
+        del recs[6:8]
+        log.write_text("".join(json.dumps(r) + "\n" for r in recs), encoding="utf-8")
+        self.assertEqual({(r["kind"], r["ref"]) for r in self.query("dangling-refs")},
+                         {("req", "REQ-0777"), ("event", "M-UPLOAD UPL.MAGIC"), ("module", "M-GHOST")})
+        self.assertEqual([r["lost"] for r in self.query("seq-gaps")], [2])
+
+    def test_side_table_joins_by_process(self):
+        """Два процесса оставили следы с одним cid: разделяет их proc (как @@spid в MS SQL)."""
+        recs = read_run(self.root / "logs/run.jsonl")
+        side = self.root / "logs/parts.jsonl"
+        side.write_text("".join(json.dumps({"proc": p, "cid": "c-9b1e", "part": n}) + "\n"
+                                for p, n in ((recs[0]["proc"], 1), ("p-чужой", 2))), encoding="utf-8")
+        q = self.tmp / "q.sql"
+        q.write_text("SELECT DISTINCT json_extract(t.data, '$.part') AS part FROM log l JOIN trace_parts t USING (proc, cid)", encoding="utf-8")
+        self.assertEqual(self.run_cli("db", "--log", "logs/run.jsonl", "--table", "parts=logs/parts.jsonl", "--out", str(self.out)), 0)
+        import sqlite3
+        con = sqlite3.connect(self.out)
+        self.assertEqual(con.execute(q.read_text(encoding="utf-8")).fetchall(), [(1,)])
+        con.close()
+        for bad in ("parts", "x;drop=logs/parts.jsonl"):
+            self.assertEqual(self.run_cli("db", "--log", "logs/run.jsonl", "--table", bad, "--query", "seq-gaps"), 2)
+
+    def test_own_sql_and_unknown_name(self):
+        q = self.tmp / "q.sql"
+        q.write_text("SELECT json_extract(detail, '$.attempt') AS a FROM log WHERE event = 'UPL.RETRY' ORDER BY id LIMIT 1;", encoding="utf-8")
+        self.assertEqual(self.query(q), [{"a": 1}])
+        self.assertEqual(self.query("нет-такого"), 2)
+        self.assertEqual(self.run_cli("db", "--log", "logs/run.jsonl"), 2, "нужен --out или --query")
 
 
 if __name__ == "__main__":

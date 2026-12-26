@@ -49,6 +49,7 @@ def main() -> None:
     Path(path).write_bytes(b"x" * 1024)
     print(upload_file(path, "c-7f3a"))
     if "down" not in os.environ.get("RUN_MINI_SCENARIOS", "flaky,down"):
+        L.finish("c-run")
         (MINI / "logs" / "run.jsonl").write_text(buf.getvalue(), encoding="utf-8")
         return
     # второй сценарий: хранилище недоступно — попытки исчерпываются, пакет считается потерянным
@@ -56,6 +57,7 @@ def main() -> None:
     path2 = os.path.join(tempfile.mkdtemp(), "b.bin")
     Path(path2).write_bytes(b"y" * 512)
     print(upload_file(path2, "c-9b1e"))
+    L.finish("c-run")
     (MINI / "logs" / "run.jsonl").write_text(buf.getvalue(), encoding="utf-8")
 
 

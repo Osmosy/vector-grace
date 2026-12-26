@@ -23,6 +23,11 @@ G=(python3 tools/grace7/grace7.py --root tools/grace7/examples/mini)
 "${G[@]}" brief --log logs/run.jsonl --check > /dev/null
 "${G[@]}" gate --log logs/run.jsonl --require trace,sabotage \
   --scenario "python3 $ROOT/tools/grace7/examples/run_mini.py {root}" | tail -1
+hr "tools/grace7: база лога — висячих ссылок и пропусков нет"
+for q in dangling-refs seq-gaps; do
+  [ "$("${G[@]}" --json db --log logs/run.jsonl --query "$q")" = "[]" ] || { echo "$q: есть строки"; exit 1; }
+done
+echo OK
 hr "tools/workplan: пакеты работ на examples/mini"
 WP=(python3 tools/workplan/workplan.py --root tools/grace7/examples/mini)
 "${WP[@]}" lint | tail -1

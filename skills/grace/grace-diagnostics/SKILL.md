@@ -28,6 +28,7 @@ Nothing here waives the Prove-It rule of fixing in `$grace-execute`: a bug fix s
 - `docs/verification-plan.xml` with `V-M-xxx` entries — criteria are derived from it, not invented per run;
 - the module contract (GRACE 7: the `<module-contract>` header with `<log-codes>`; legacy: `MODULE_CONTRACT`, function contracts, `START_BLOCK_*` and `[Module][function][BLOCK_NAME]` markers);
 - a run that can write a machine-readable journal (JSONL), ideally into the module's own directory.
+- several writers: each launch has its own `proc`, `seq` is contiguous within it, the last record carries `run_end` — otherwise "no errors in the journal" may only mean the record was lost ([grace-log-envelope.md](../../../references/grace-log-envelope.md));
 
 ## Process
 
