@@ -44,7 +44,11 @@ def proof_findings(pr, where: str) -> list[Finding]:
     return f
 
 
-def iter_lines(path: Path):
+RECORD_LIMIT = 16 * 1024  # длиннее — Docker режет строку stdout на куски
+DOCKER_PREFIX = '{"log":'
+
+
+def _raw_lines(path: Path):
     """(номер, строка) по одной, без загрузки файла целиком; .gz читается так же, как обычный лог.
 
     None вместо строки — текст не читается: битая кодировка или оборванный архив."""
@@ -61,6 +65,38 @@ def iter_lines(path: Path):
                     yield n, line
         except (EOFError, OSError, zlib.error):
             yield n + 1, None
+
+
+def iter_lines(path: Path, foreign: list[int] | None = None):
+    """Строки лога; файл Docker (драйвер json-file) разворачивается на лету.
+
+    Обёртка — {"log": "…\\n", "stream": "stdout", "time": "…"}. Кусок без перевода строки в конце
+    продолжается следующим куском того же потока. Текст, который в контейнере напечатал кто-то
+    другой (баннер, traceback), — не запись лога: его номера складываются в foreign."""
+    parts: dict[str, tuple[int, str]] = {}
+    for n, line in _raw_lines(path):
+        box = None
+        if line is not None and line.startswith(DOCKER_PREFIX):
+            try:
+                box = json.loads(line)
+            except json.JSONDecodeError:
+                line = None  # оборвана сама обёртка
+        if not (isinstance(box, dict) and isinstance(box.get("log"), str) and isinstance(box.get("stream"), str)):
+            yield n, line
+            continue
+        first, text = parts.pop(box["stream"], (n, ""))
+        text += box["log"]
+        if not text.endswith("\n"):
+            parts[box["stream"]] = (first, text)
+        elif text.lstrip().startswith("{"):
+            yield first, text
+        elif text.strip() and foreign is not None:
+            foreign.append(first)
+    for first, text in parts.values():  # контейнер упал посреди строки
+        if text.lstrip().startswith("{"):
+            yield first, text
+        elif foreign is not None:
+            foreign.append(first)
 
 
 def iter_log(path: Path):
@@ -160,8 +196,12 @@ def check_log(path: Path, by_id: dict[str, Module] | None, reqs: dict[str, dict]
               forms: dict[str, dict] | None = None, losses_too: bool = True) -> list[Finding]:
     findings: list[Finding] = []
     seqs: set[tuple[str, int]] = set()
-    for n, line in iter_lines(path):
+    foreign: list[int] = []
+    for n, line in iter_lines(path, foreign):
         where = f"{path.name}:{n}"
+        if line is not None and len(line) > RECORD_LIMIT // 4 and (size := len(line.encode("utf-8"))) > RECORD_LIMIT:
+            findings.append(Finding("WARN", "record_too_big", where, f"запись {size // 1024} КБ при пределе {RECORD_LIMIT // 1024}: "
+                                    "Docker разрежет её на куски; строки данных — в таблицу (`db --table`), в запись — счётчики и ключ"))
         try:
             if line is None:
                 raise ValueError("не читается: битая кодировка или оборванный архив")
@@ -228,6 +268,9 @@ def check_log(path: Path, by_id: dict[str, Module] | None, reqs: dict[str, dict]
                                         f"{ev} не объявлен в <log-codes> модуля {m.id}"))
         if reqs is not None:
             findings += ref_findings(rec, where, reqs, forms or {})
+    if foreign:
+        findings.append(Finding("WARN", "foreign_output", f"{path.name}:{foreign[0]}", f"строк не из лога: {len(foreign)} (баннер, traceback, "
+                                "print) — в проверки не попали, посмотри их отдельно"))
     return findings + (loss_findings([path]) if losses_too else [])
 
 

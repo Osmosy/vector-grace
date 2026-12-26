@@ -1368,5 +1368,95 @@ class Archive(TrendBase):
         self.assertEqual(self.fold(self.part(recs, "x.jsonl"), before="вчера"), 2)
 
 
+class DockerLog(Base):
+    """Лог контейнера читается как есть: обёртка json-file, разрезанные строки, чужой вывод."""
+
+    def wrap(self, lines, chunk=16384, end="\n"):
+        out = []
+        for line, stream in lines:
+            text = line + end
+            for i in range(0, len(text), chunk):
+                out.append(json.dumps({"log": text[i:i + chunk], "stream": stream, "time": "2026-12-26T00:00:00Z"}, ensure_ascii=False))
+        return out
+
+    def write(self, lines):
+        p = self.tmp / "container-json.log"
+        p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return p
+
+    def plain(self):
+        return (self.root / "logs/run.jsonl").read_text(encoding="utf-8").splitlines()
+
+    def test_wrapped_log_gives_the_same_records(self):
+        p = self.write(self.wrap([(l, "stdout") for l in self.plain()], chunk=100))
+        self.assertEqual([r for _, r in grace7.read_log(p)[0]], read_run(self.root / "logs/run.jsonl"))
+        self.assertEqual(self.run_cli("log-check", str(p)), 0)
+        self.assertEqual(self.run_cli("trace", "--log", str(p)), 0)
+
+    def test_streams_interleave_and_foreign_output_is_reported(self):
+        good = self.wrap([(self.plain()[0], "stdout")], chunk=60)
+        trace = self.wrap([("Traceback (most recent call last):", "stderr")], chunk=10)
+        rest = self.wrap([(l, "stdout") for l in self.plain()[1:]])
+        p = self.write([good[0], *trace, *good[1:], *rest])
+        self.assertEqual(len(grace7.read_log(p)[0]), len(self.plain()))
+        found = {x.code: x for x in grace7.check_log(p, None)}
+        self.assertEqual(set(found), {"foreign_output"})
+        self.assertEqual(found["foreign_output"].severity, "WARN")
+
+    def test_container_killed_mid_line_is_a_loss(self):
+        lines = self.wrap([(l, "stdout") for l in self.plain()], chunk=100)
+        p = self.write(lines[:-1])
+        self.assertIn("not_json", {x.code for x in grace7.check_log(p, None)})
+        self.assertIn("log_broken_line", {x[0] for x in grace7.log_losses([p])[0]})
+
+    def test_big_record_warns_by_bytes(self):
+        rec = json.loads(self.plain()[0])
+        p = self.tmp / "big.jsonl"
+        for text, expected in (("я" * 7000, False), ("я" * 9000, True)):
+            p.write_text(json.dumps({**rec, "human": text}, ensure_ascii=False) + "\n", encoding="utf-8")
+            self.assertEqual("record_too_big" in {x.code for x in grace7.check_log(p, None)}, expected)
+
+
+class EtlExample(unittest.TestCase):
+    SRC = HERE / "examples" / "etl"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def run_etl(self, *flags):
+        subprocess.run([sys.executable, str(HERE / "examples/run_etl.py"), str(self.tmp), *flags], check=True, timeout=60)
+        return self.tmp / "run.jsonl"
+
+    def cli(self, *args):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = grace7.main(["--root", str(self.SRC), "--json", *args])
+        return rc, json.loads(buf.getvalue())
+
+    def test_log_and_phase_tables_together_name_the_cause(self):
+        log = self.run_etl()
+        self.assertEqual({r["level"] for r in read_run(log)}, {"INFO"}, "по логу ошибок нет")
+        self.assertEqual(self.cli("trace", "--log", str(log))[0], 1)
+        _, rows = self.cli("db", "--log", str(log), "--table", f"phase2={self.tmp}/phase2.jsonl", "--table",
+                           f"phase3={self.tmp}/phase3.jsonl", "--query", str(self.SRC / "lost-by-call.sql"))
+        self.assertEqual([(r["status"], r["sent"], r["lost"]) for r in rows], [(200, 66, 0), (202, 30, 4)])
+
+    def test_kpi_history(self):
+        kpi = self.tmp / "docs/kpi.jsonl"
+        self.assertEqual(self.cli("trace", "--log", str(self.run_etl()), "--kpi", str(kpi))[0], 1)
+        rc, out = self.cli("trace", "--log", str(self.run_etl("--healthy")), "--kpi", str(kpi))
+        self.assertEqual((rc, out["kpi"]), (0, "всего 1/1 (100%, было 0/1); must 1/1 (100%, было 0/1)"))
+        rows = read_run(kpi)
+        self.assertEqual([(r["closed"], r["blocking"]) for r in rows], [(0, 1), (1, 0)])
+        kpi.write_text("мусор\n", encoding="utf-8")
+        self.assertEqual(grace7.main(["--root", str(self.SRC), "trace", "--log", str(self.tmp / "run.jsonl"), "--kpi", str(kpi)]), 2)
+        self.assertEqual(kpi.read_text(encoding="utf-8"), "мусор\n")
+
+
 if __name__ == "__main__":
     unittest.main()

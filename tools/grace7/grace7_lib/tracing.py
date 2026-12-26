@@ -7,11 +7,14 @@
 #   <export>assumptions</export>
 #   <export>formalizability</export>
 #   <export>formalizability_line</export>
+#   <export>kpi_row</export>
+#   <export>kpi_append</export>
 #   <export>render_trace_md</export>
 # </module-contract>
 """Связывает требование, модуль и доказательство; считает допущения и ряды по логу."""
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -305,6 +308,32 @@ def formalizability(rows: list[dict]) -> dict:
 def formalizability_line(fm: dict) -> str:
     parts = [f"{s}: {v['share']:.0%} из {v['claims']}" for s, v in fm["by_strength"].items()]
     return ("по силе требования — " + "; ".join(parts)) if parts else ""
+
+
+def kpi_row(rows: list[dict], findings: list[Finding], build: str | None, now: datetime) -> dict:
+    """Сколько требований в силе доказано. По одному логу это не посчитать: знаменатель — из реестра."""
+    def count(rs):
+        return {"total": len(rs), "closed": sum(r["state"].startswith("ok") for r in rs)}
+    groups = {s: count([r for r in rows if (r.get("strength") or "none") == s]) for s in (*STRENGTHS, "none")}
+    return {"ts": now.isoformat(timespec="seconds"), "build": build, **count(rows),
+            "by_strength": {s: c for s, c in groups.items() if c["total"]},
+            "blocking": sum(f.severity == "BLOCK" for f in findings)}
+
+
+def kpi_append(path: Path, row: dict) -> str:
+    """Дописывает строку истории и возвращает сравнение с прошлой. Битая история — ValueError, а не затирание."""
+    old = [json.loads(x) for x in path.read_text(encoding="utf-8").split("\n") if x.strip()] if path.is_file() else []
+    prev = old[-1] if old else None
+    if any(not isinstance(x, dict) or "by_strength" not in x for x in old):
+        raise ValueError("строка не похожа на историю KPI")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    def show(name, c, p):
+        was = f", было {p['closed']}/{p['total']}" if p and (p["closed"], p["total"]) != (c["closed"], c["total"]) else ""
+        return f"{name} {c['closed']}/{c['total']} ({c['closed'] / c['total']:.0%}{was})" if c["total"] else f"{name} 0/0"
+    return "; ".join([show("всего", row, prev)] + [show(s, c, (prev or {"by_strength": {}})["by_strength"].get(s))
+                                                   for s, c in row["by_strength"].items()])
 
 
 def render_trace_md(rows: list[dict], logs: list[Path], assumed: list[dict] | None = None) -> str:
