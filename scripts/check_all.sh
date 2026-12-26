@@ -28,6 +28,18 @@ for q in dangling-refs seq-gaps; do
   [ "$("${G[@]}" --json db --log logs/run.jsonl --query "$q")" = "[]" ] || { echo "$q: есть строки"; exit 1; }
 done
 echo OK
+hr "tools/grace7: обработчик без ошибок — прогон зелёный, тренд за полгода красный"
+BL=(python3 tools/grace7/grace7.py --root tools/grace7/examples/backlog)
+TD="$(mktemp -d)"; trap 'rm -rf "$TD"' EXIT
+python3 tools/grace7/examples/run_backlog.py 1 "$TD/day.jsonl"
+python3 tools/grace7/examples/run_backlog.py 180 "$TD/half-year.jsonl"
+"${BL[@]}" agents-md --check > /dev/null
+"${BL[@]}" lint --profile strict > /dev/null
+"${BL[@]}" trace --log "$TD/day.jsonl" > /dev/null
+"${BL[@]}" trend --log "$TD/day.jsonl" > /dev/null
+rc=0; "${BL[@]}" trend --log "$TD/half-year.jsonl" > "$TD/out" || rc=$?
+{ [ "$rc" = 1 ] && grep -q trend_over "$TD/out"; } || { echo "ожидался блок trend_over"; exit 1; }
+echo OK
 hr "tools/workplan: пакеты работ на examples/mini"
 WP=(python3 tools/workplan/workplan.py --root tools/grace7/examples/mini)
 "${WP[@]}" lint | tail -1

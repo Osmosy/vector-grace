@@ -51,6 +51,8 @@
 база. Отсюда ссылки лога на требования и утверждения сверяются с реестром, `seq` ведётся
 отдельно по каждому процессу (`proc`), потеря записей видна (`log_gap`, `run_end`), и на
 неполном логе утверждения `none` не закрываются. Команда `db` собирает всё это в SQLite.
+Метрика — расчёт по логу: `trend` строит ряд по снимкам состояния и сверяет с порогом из
+формализации. Один прогон такое требование закрыть не может, поэтому `trace` пишет допущение.
 
 Зависимостей нет: только stdlib, Python 3.10+.
 
@@ -71,8 +73,11 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import trend as trend_mod  # noqa: E402
 
 SOURCE_EXT = {
     ".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".rs", ".java", ".kt",
@@ -726,7 +731,30 @@ def formalization_findings(fz: dict, req: dict | None) -> list[Finding]:
     nc = fz.get("not_covered")
     if not (isinstance(nc, list) and nc and all(isinstance(x, str) and x.strip() for x in nc)):
         f.append(Finding("BLOCK", "not_covered_undeclared", where, "not_covered пуст: что формализация НЕ покрывает, пишется явно"))
+    if "trends" in fz:
+        f += [Finding("BLOCK", "bad_trend", f"{where}#{tid}", msg) for tid, msg in trend_mod.problems(fz["trends"])]
     return f
+
+
+def check_trends(root: Path, registry: Path, logs: list[Path], now: datetime | None = None) -> tuple[list[dict], list[Finding]]:
+    """Условия на ряд из формализаций требований в силе — по логу за всё время, а не за один прогон."""
+    reqs = load_registry(registry)
+    records = [rec for lp in logs for _, rec in read_log(lp)[0]]
+    rows, f = [], []
+    for rid, fz in sorted(load_formalizations(root).items()):
+        if "trends" not in fz:
+            continue
+        req = reqs.get(rid)
+        bad = [x for x in formalization_findings(fz, req if req and req.get("status") in LIVE_STATUSES else None) if x.severity == "BLOCK"]
+        f += bad
+        if any(x.code in ("bad_trend", "formalization_orphan") for x in bad):
+            continue
+        for t in fz["trends"]:
+            series, found = trend_mod.evaluate(t, records, match_record, _get, now)
+            f += [Finding(sev, code, f"{rid}#{t['id']}", f"{_short(t['text'], 60)} — {msg}") for sev, code, msg in found]
+            rows.append({"req": rid, "trend": t["id"], "text": t["text"], "max": t["max"], "window": t["window"],
+                         "series": [{**x, "start": x["start"].isoformat()} for x in series]})
+    return rows, f
 
 
 CLAIM_RE = re.compile(r"^C\d+$")
@@ -1203,6 +1231,12 @@ def assumptions(root: Path, registry: Path, logs: list[Path]) -> list[dict]:
     for m in scan(root)[0]:
         for a in m.assumes:
             out.append({"kind": "допущение модуля", "where": f"{m.id} ({m.path})", "text": a})
+    live = {rid for rid, r in load_registry(registry).items() if r.get("status") in LIVE_STATUSES}
+    for rid, fz in sorted(load_formalizations(root).items()):
+        for t in fz.get("trends") or [] if rid in live and isinstance(fz.get("trends"), list) else []:
+            if isinstance(t, dict):
+                out.append({"kind": "подтверждено только на время прогона", "where": f"{rid}#{t.get('id')}",
+                            "text": f"{t.get('text', '')} — дальше следит `trend` по расписанию"})
     seen = set()
     for lp in logs:
         for line in lp.read_text(encoding="utf-8").splitlines():
@@ -1418,6 +1452,18 @@ def contract_diff(base: Path, root: Path, registry_rel: str, approvals: Path | N
             raw.append(("BLOCK", "formalization_tier_lowered", rid, f"{rid}: уровень проверки {o.get('tier')} → {n.get('tier')}"))
         elif n.get("statement") != o.get("statement") or n.get("choices") != o.get("choices"):
             raw.append(("WARN", "formalization_changed", rid, f"{rid}: прочтение требования изменено — сверь выборы"))
+        if n is None:
+            continue
+        ot, nt = ({t.get("id"): t for t in x.get("trends") or [] if isinstance(t, dict)} for x in (o, n))
+        for tid, t in sorted(ot.items(), key=lambda kv: str(kv[0])):
+            new_t = nt.get(tid)
+            if new_t is None:
+                raw.append(("BLOCK", "trend_removed", f"{rid}:{tid}", f"{rid}: условие на ряд {tid} убрано"))
+                continue
+            strip = lambda x: {k: v for k, v in x.items() if k not in ("text", "max")}
+            tighter = trend_mod._num(t.get("max")) and trend_mod._num(new_t.get("max")) and new_t["max"] <= t["max"]
+            if strip(t) != strip(new_t) or not tighter:
+                raw.append(("BLOCK", "trend_weakened", f"{rid}:{tid}", f"{rid}: условие на ряд {tid} изменено или порог поднят"))
     oj, nj = load_judges(base), load_judges(root)
     for jid, o in sorted(oj.items()):
         n = nj.get(jid)
@@ -1810,6 +1856,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("log")
     p.add_argument("--no-headers", action="store_true", help="только формат: не сверять module/event со шапками и req/claims с реестром")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl", help="реестр требований; нет файла — ссылки req не сверяются")
+    p = sub.add_parser("trend", help="метрики по логу: порог, рост и тишина в ряду снимков; для запуска по расписанию")
+    p.add_argument("--log", action="append", default=[], required=True, help="JSONL-лог за период; можно несколько")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
+    p.add_argument("--now", help="текущий момент (ISO 8601 или now): молчание до него тоже считается; по расписанию запускать с --now now")
+    p.add_argument("--series", action="store_true", help="напечатать ряд по окнам")
     p = sub.add_parser("db", help="собрать лог, требования, утверждения и модули в одну базу SQLite")
     p.add_argument("--log", action="append", default=[], help="JSONL-лог прогона; можно несколько")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl")
@@ -1928,8 +1979,25 @@ def main(argv: list[str] | None = None) -> int:
         reg = resolve_input(root, a.registry)
         return report(check_log(log, {m.id: m for m in scan(root)[0]}, load_registry(reg) if reg.is_file() else None,
                                 load_formalizations(root)), a.json)
+    if a.cmd == "trend":
+        reg = resolve_input(root, a.registry)
+        logs = [resolve_input(root, x) for x in a.log]
+        missing = [str(x) for x in [reg, *logs] if not x.is_file()]
+        now = datetime.now(timezone.utc) if a.now == "now" else trend_mod.parse_ts(a.now) if a.now else None
+        if missing or (a.now and now is None):
+            print("нет файла: " + ", ".join(missing) if missing else f"--now {a.now}: не ISO 8601", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        rows, findings = check_trends(root, reg, logs, now)
+        if not rows and not findings:
+            print(f"ни в одной формализации нет trends: проверять нечего (код {EXIT_CANNOT_RUN})", file=sys.stderr)
+            return EXIT_CANNOT_RUN
+        if a.series and not a.json:
+            for r in rows:
+                print(f"{r['req']}#{r['trend']} {r['text']} (порог {r['max']:g}, окно {r['window']})")
+                for x in r["series"]:
+                    print(f"  {x['start'][:16]}  {x['value']:>10.4g}{'  выше порога' if x['value'] > r['max'] else ''}")
+        return report(findings, a.json, {"trends": rows} if a.json else {"trends": len(rows)})
     if a.cmd == "db":
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
         import logdb
         reg = resolve_input(root, a.registry)
         logs = [resolve_input(root, x) for x in a.log]

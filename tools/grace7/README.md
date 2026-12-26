@@ -25,7 +25,8 @@
 | `... formalize REQ-NNNN --tier algorithmic [--choices-from choices.json]` | Заготовка формализации: текст и его хэш, вопросы (например, из `experiments/requirements-bridge --emit-choices`), пустые ответы. Пока человек не заполнит `chosen`, `by`, `statement`, `not_covered`, `approved_by`, `trace` её не примет. Существующий файл не перезаписывает. |
 | `... isolation [--checkers checkers --src src]` | Чекеры не импортируют проверяемый код: читать исходник или лог как данные можно, `import` реализации — `checker_imports_impl`. |
 | `... log-check <файл.jsonl>` | Проверяет конверт лога, сверяет `module` и `event` со шапками, `req` и `claims` — с реестром и формализациями (`log_req_unknown`, `log_claim_unknown`). Находит потери: пропуск в `seq` внутри `proc` (`log_gap`), расхождение с `run_end`. `--no-headers` — только формат. |
-| `... db --log <run.jsonl> [--table имя=файл.jsonl] [--query имя\|файл.sql] [--out run.sqlite]` | Лог, требования, утверждения и шапки одной базой SQLite; готовые запросы в `queries/`: `dangling-refs`, `req-coverage`, `silent-events`, `failed-chains`, `seq-gaps`. `--table` добавляет промежуточные данные прогона. Чужой файл не перезаписывает. Это инструмент анализа, а не гейт: код 0 и при непустом результате. |
+| `... trend --log <лог.jsonl> [--now now] [--series]` | Метрики как расчёт по логу: условия `trends` из формализаций требований в силе — порог (`trend_over`), пропавшие снимки (`trend_silence`, `trend_no_data`), рост подряд (`trend_growing`, предупреждение). Для запуска по расписанию. Нечего проверять — код 3. `contract-diff` блокирует поднятый порог и убранное условие (`trend_weakened`, `trend_removed`). Разбор и пример — [grace-log-envelope.md](../../references/grace-log-envelope.md). |
+| `... db --log <run.jsonl> [--table имя=файл.jsonl] [--query имя\|файл.sql] [--out run.sqlite]` | Лог, требования, утверждения и шапки одной базой SQLite; готовые запросы в `queries/`: `dangling-refs`, `req-coverage`, `silent-events`, `failed-chains`, `seq-gaps`, `backlog-trend`. `--table` добавляет промежуточные данные прогона. Чужой файл не перезаписывает. Это инструмент анализа, а не гейт: код 0 и при непустом результате. |
 | `... headers` | Все шапки в JSON (вход для своих скриптов). |
 
 Все команды принимают `--json` для машинного вывода. Входные пути (`--log`, `--registry`, лог в `log-check`) считаются от `--root`, как в `registry/`; если от `--root` файла нет, а от текущего каталога есть — от текущего. Выходные (`--md`) — от текущего каталога.
@@ -111,7 +112,7 @@ Rattle (Anthropic, декабрь 2026) не доверяет генератор
 ## Проверка
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 131 тест
+python3 -m unittest discover -s tests -t .     # 140 тестов
 python3 grace7.py --root examples/mini lint --profile strict
 python3 grace7.py --root examples/mini trace --log examples/mini/logs/run.jsonl
 python3 grace7.py --root examples/mini sabotage --scenario "python3 $PWD/examples/run_mini.py {root}"
