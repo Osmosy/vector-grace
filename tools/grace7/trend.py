@@ -16,7 +16,11 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta, timezone
 
-AGGS = {"max": max, "min": min, "avg": lambda v: sum(v) / len(v), "sum": sum, "last": lambda v: v[-1]}
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+# агрегат окна по его ячейкам; процентилей нет намеренно: из суточных сводок их не собрать
+AGGS = {"max": lambda cs: max(c["max"] for c in cs), "min": lambda cs: min(c["min"] for c in cs),
+        "avg": lambda cs: sum(c["sum"] for c in cs) / sum(c["count"] for c in cs),
+        "sum": lambda cs: sum(c["sum"] for c in cs), "last": lambda cs: cs[-1]["last"]}
 FIELDS = {"id", "text", "match", "field", "agg", "window", "max", "growth_windows", "max_silence"}
 UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 
@@ -74,39 +78,79 @@ def problems(trends) -> list[tuple[str, str]]:
     return out
 
 
-def evaluate(t: dict, records: list[dict], match, get, now: datetime | None = None) -> tuple[list[dict], list[tuple[str, str, str]]]:
-    """Ряд по окнам и находки (severity, code, message). match и get — match_record и _get из grace7."""
-    pts, bad = [], 0
-    for r in records:
-        if not match(r, t["match"]):
-            continue
-        ts, v = parse_ts(r.get("ts")), get(r, t["field"])
-        if ts is None or not _num(v):
-            bad += 1
-        else:
-            pts.append((ts, v))
-    pts.sort(key=lambda p: p[0])
+DAY = 86400
+
+
+def point(rec: dict, t: dict, get) -> tuple[datetime, float] | None:
+    ts, v = parse_ts(rec.get("ts")), get(rec, t["field"])
+    return (ts.astimezone(timezone.utc), v) if ts is not None and _num(v) else None
+
+
+def floor(ts: datetime, unit: int) -> datetime:
+    s = (ts - EPOCH) // timedelta(seconds=unit)
+    return EPOCH + timedelta(seconds=s * unit)
+
+
+def cells_of(points: list, unit: int) -> dict[datetime, dict]:
+    """Ячейки ряда. Полный лог и архив проходят через одни и те же суточные ячейки — поэтому ответ совпадает."""
+    out: dict[datetime, dict] = {}
+    prev = None
+    for ts, v in sorted(points):
+        key = floor(ts, unit)
+        c = out.get(key)
+        if c is None:
+            c = out[key] = {"count": 0, "sum": 0, "min": v, "max": v, "last": v, "first_ts": ts, "last_ts": ts,
+                            "gap_s": 0.0, "gap_from": ts}
+        elif (ts - prev).total_seconds() > c["gap_s"]:
+            c["gap_s"], c["gap_from"] = (ts - prev).total_seconds(), prev
+        c.update(count=c["count"] + 1, sum=c["sum"] + v, min=min(c["min"], v), max=max(c["max"], v), last=v, last_ts=ts)
+        prev = ts
+    return out
+
+
+def evaluate(t: dict, points: list, invalid: int = 0, now: datetime | None = None, archived: dict | None = None,
+             folded: set | None = None) -> tuple[list[dict], list[tuple[str, str, str]]]:
+    """Ряд по окнам и находки (severity, code, message).
+
+    points — пары (время, число) из лога; archived — суточные ячейки из свёртки; folded — свёрнутые сутки."""
+    archived, folded = archived or {}, folded or set()
     found: list[tuple[str, str, str]] = []
-    if bad:
-        found.append(("BLOCK", "trend_bad_value", f"в {bad} снимках нет числа {t['field']} или времени"))
-    if not pts:
+    if invalid:
+        found.append(("BLOCK", "trend_bad_value", f"в {invalid} снимках нет числа {t['field']} или времени"))
+    step_s = seconds(t["window"])
+    unit = DAY if step_s % DAY == 0 else step_s
+    if folded and unit != DAY:
+        return [], found + [("BLOCK", "archive_too_coarse", f"окно {t['window']} не кратно суткам, а архив свёрнут по суткам")]
+    if folded:
+        late: dict[datetime, int] = {}
+        for ts, _ in points:
+            if floor(ts, DAY) in folded:
+                late[floor(ts, DAY)] = late.get(floor(ts, DAY), 0) + 1
+        points = [p for p in points if floor(p[0], DAY) not in folded]  # сутки уже в архиве — второй раз не считаем
+        more = sorted(d for d, n in late.items() if n > archived.get(d, {}).get("count", 0))
+        if more:
+            found.append(("BLOCK", "archive_incomplete", f"в логе за свёрнутые сутки снимков больше, чем в архиве: {more[0]:%Y-%m-%d}"
+                                                         + (f" и ещё {len(more) - 1}" if len(more) > 1 else "")))
+    cells = sorted({**cells_of(points, unit), **archived}.items())
+    if not cells:
         return [], found + [("BLOCK", "trend_no_data", "в логе нет ни одного снимка: условие не проверено, а не выполнено")]
     silence = timedelta(seconds=seconds(t["max_silence"]))
-    end = max(now, pts[-1][0]) if now else pts[-1][0]
-    marks = [p[0] for p in pts] + ([end] if now else [])
-    holes = [(a, b) for a, b in zip(marks, marks[1:]) if b - a > silence]
-    if holes:
-        a, b = max(holes, key=lambda h: h[1] - h[0])
-        found.append(("BLOCK", "trend_silence",
-                      f"снимков не было дольше {t['max_silence']}: {len(holes)} раз, самый долгий — с {a:%Y-%m-%d %H:%M} по {b:%Y-%m-%d %H:%M}"))
-    step = timedelta(seconds=seconds(t["window"]))
-    start, buckets = pts[0][0], {}
-    for ts, v in pts:
-        buckets.setdefault((ts - start) // step, []).append(v)
+    last_ts = cells[-1][1]["last_ts"]
+    end = max(now, last_ts) if now else last_ts
+    gaps = [(c["gap_from"], timedelta(seconds=c["gap_s"])) for _, c in cells]
+    gaps += [(a["last_ts"], b["first_ts"] - a["last_ts"]) for (_, a), (_, b) in zip(cells, cells[1:])] + [(last_ts, end - last_ts)]
+    a, hole = max(gaps, key=lambda g: g[1])
+    if hole > silence:
+        found.append(("BLOCK", "trend_silence", f"снимков не было дольше {t['max_silence']}: самый долгий перерыв — "
+                                                f"с {a:%Y-%m-%d %H:%M} по {a + hole:%Y-%m-%d %H:%M}"))
+    step = timedelta(seconds=step_s)
+    start, buckets = cells[0][0], {}
+    for at, c in cells:
+        buckets.setdefault((at - start) // step, []).append(c)
     agg = AGGS[t.get("agg", "max")]
     # окно полное, если следующий снимок уже был бы за его концом; неполное в рост не идёт
-    rows = [{"start": start + step * i, "value": agg(vs), "snapshots": len(vs),
-             "complete": start + step * (i + 1) <= end + silence} for i, vs in sorted(buckets.items())]
+    rows = [{"start": start + step * i, "value": agg(cs), "snapshots": sum(c["count"] for c in cs),
+             "complete": start + step * (i + 1) <= end + silence} for i, cs in sorted(buckets.items())]
     over = [r for r in rows if r["value"] > t["max"]]
     if over:
         found.append(("BLOCK", "trend_over", f"порог {t['max']:g} превышен в {len(over)} из {len(rows)} окон, впервые {over[0]['start']:%Y-%m-%d}; "

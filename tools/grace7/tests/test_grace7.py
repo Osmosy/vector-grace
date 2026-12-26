@@ -1150,8 +1150,7 @@ class Db(Base):
         self.assertEqual(self.run_cli("db", "--log", "logs/run.jsonl"), 2, "нужен --out или --query")
 
 
-class Trend(unittest.TestCase):
-    """Обработчик без ошибок, который перестаёт успевать: прогон зелёный, ряд — красный."""
+class TrendBase(unittest.TestCase):
     SRC = HERE / "examples" / "backlog"
     REG = "docs/requirements-registry.jsonl"
 
@@ -1181,6 +1180,10 @@ class Trend(unittest.TestCase):
         rec = json.loads(p.read_text(encoding="utf-8"))
         rec["trends"] = fn(rec["trends"])
         p.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+
+
+class Trend(TrendBase):
+    """Обработчик без ошибок, который перестаёт успевать: прогон зелёный, ряд — красный."""
 
     def test_one_run_is_green_and_says_so_honestly(self):
         log = self.run_days(1)
@@ -1255,6 +1258,114 @@ class Trend(unittest.TestCase):
         rows = json.loads(buf.getvalue())
         self.assertEqual(rows[0]["day"], "2026-10-08")
         self.assertTrue(all(r["arrived"] > r["processed"] for r in rows))
+
+
+class Archive(TrendBase):
+    """Ротация, сжатие и свёртка не меняют ответа; то, что изменило бы, — блокируется."""
+
+    def gz(self, path):
+        import gzip
+        out = path.with_name(path.name + ".gz")
+        out.write_bytes(gzip.compress(path.read_bytes()))
+        return out
+
+    def part(self, recs, name):
+        p = self.tmp / name
+        p.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs), encoding="utf-8")
+        return p
+
+    def fold(self, *logs, before="2026-07-01"):
+        args = [x for lp in logs for x in ("--log", str(lp))]
+        return self.cli("rollup", *args, "--before", before, "--dir", str(self.tmp / "ar"))
+
+    def answer(self, logs, archive=False, now=None):
+        rows, f = grace7.check_trends(self.root, self.root / self.REG, logs, now, self.tmp / "ar/rollup.jsonl" if archive else None)
+        return rows, [x.as_dict() for x in f]
+
+    def test_rotated_log_is_one_log(self):
+        recs = read_run(self.run_days(3))
+        a, b = self.gz(self.part(recs[:30], "a.jsonl")), self.part(recs[30:], "b.jsonl")
+        self.assertEqual(self.cli("log-check", str(a), str(b)), 0)
+        self.assertEqual(self.cli("trace", "--log", str(a), "--log", str(b)), 0)
+        self.assertEqual(self.cli("log-check", str(b)), 1, "хвост без начала — потеря")
+        c = self.part(recs[31:], "c.jsonl")
+        self.assertIn("log_gap", {x[0] for x in grace7.log_losses([a, c])[0]}, "запись потеряна на стыке файлов")
+
+    def test_truncated_archive_blocks(self):
+        z = self.gz(self.run_days(3))
+        z.write_bytes(z.read_bytes()[:-200])
+        self.assertEqual(self.cli("log-check", str(z)), 1)
+        self.assertEqual(self.cli("trend", "--log", str(z)), 1)
+        self.assertEqual(self.fold(z), 1)
+
+    def test_archive_plus_tail_equals_full_log(self):
+        log = self.run_days(60)
+        recs = read_run(log)
+        full = self.answer([log])
+        self.assertEqual(self.fold(log), 0)
+        tail = self.part([r for r in recs if r["ts"] >= "2026-07-01"], "tail.jsonl")
+        self.assertEqual(self.answer([tail], archive=True), full)
+        self.assertEqual(self.answer([log], archive=True), full, "сутки из архива второй раз не считаются")
+
+    def test_equality_on_noisy_series(self):
+        import random
+        rnd = random.Random(7)
+        t0 = grace7.trend_mod.parse_ts("2026-06-01T05:17:00+03:00")
+        recs, at = [], t0
+        for _ in range(900):
+            at += grace7.trend_mod.timedelta(minutes=rnd.choice([1, 20, 90, 400]))
+            recs.append({"ts": at.isoformat(), "level": "INFO", "module": "M-WORKER", "event": "WRK.SNAPSHOT", "cid": "c",
+                         "detail": {"load": rnd.random(), "oldest_age_s": rnd.uniform(0, 5000)}})
+        rnd.shuffle(recs)  # несколько процессов пишут не по порядку
+        log = self.part(recs, "noisy.jsonl")
+        self.assertEqual(self.fold(log, before="2026-07-10"), 0)
+        tail = self.part([r for r in recs if grace7.trend_mod.parse_ts(r["ts"]) >= grace7.trend_mod.parse_ts("2026-07-10")], "t.jsonl")
+        for agg in ("max", "min", "avg", "sum", "last"):
+            self.set_trends(lambda ts: [{**t, "agg": agg, "window": "3d"} for t in ts])
+            self.assertEqual(self.answer([tail], archive=True), self.answer([log]), agg)
+
+    def test_errors_and_evidence_are_kept_with_their_chains(self):
+        import gzip
+        recs = read_run(self.run_days(40))
+        for i, (level, extra) in {5: ("INFO", {}), 6: ("ERROR", {}), 50: ("INFO", {"evidence": True})}.items():
+            recs[i].update(level=level, cid="c-bad" if i < 10 else "c-proof", **extra)
+        self.assertEqual(self.fold(self.part(recs, "x.jsonl")), 0)
+        kept = [json.loads(l) for l in gzip.open(next((self.tmp / "ar").glob("kept-*.jsonl.gz")), "rt", encoding="utf-8")]
+        self.assertEqual(kept, [recs[5], recs[6], recs[50]])
+        days = [json.loads(l) for l in (self.tmp / "ar/rollup.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(sum(d["records"] for d in days), sum(r["ts"] < "2026-07-01" for r in recs))
+        self.assertEqual(days[0]["events"]["M-WORKER WRK.SNAPSHOT ERROR"], 1)
+
+    def test_refolding_and_late_records(self):
+        log = self.run_days(40)
+        self.assertEqual(self.fold(log), 0)
+        before = (self.tmp / "ar/rollup.jsonl").read_bytes()
+        self.assertEqual(self.fold(log), 0)
+        self.assertEqual((self.tmp / "ar/rollup.jsonl").read_bytes(), before, "повтор ничего не меняет")
+        self.assertEqual(self.fold(log, before="2026-07-05"), 0)
+        self.assertEqual(len(grace7.rollup_mod.load(self.tmp / "ar/rollup.jsonl")), 34)
+        recs = read_run(log)
+        late = self.part(recs + [{**recs[3], "seq": len(recs) + 1}], "late.jsonl")
+        self.assertIn("archive_incomplete", {x["code"] for x in self.answer([late], archive=True)[1]})
+        self.assertIn("day_changed", {c for c, *_ in grace7.rollup_mod.fold(
+            lambda: iter(read_run(late)), [], "2026-07-01", self.tmp / "ar", None, None)["problems"]})
+
+    def test_changed_metric_is_not_silently_green(self):
+        log = self.run_days(40)
+        self.assertEqual(self.fold(log), 0)
+        self.set_trends(lambda t: [{**t[0], "max": 7200, "window": "2d"}])
+        self.assertEqual(self.answer([log], archive=True)[1], [], "порог и окно после свёртки менять можно")
+        self.set_trends(lambda t: [{**t[0], "field": "detail.depth"}])
+        self.assertIn("trend_not_archived", {x["code"] for x in self.answer([log], archive=True)[1]})
+        self.set_trends(lambda t: [{**t[0], "field": "detail.oldest_age_s", "window": "6h"}])
+        self.assertIn("archive_too_coarse", {x["code"] for x in self.answer([log], archive=True)[1]})
+
+    def test_lossy_log_and_open_days_are_not_folded(self):
+        recs = read_run(self.run_days(40))
+        self.assertEqual(self.fold(self.part(recs[:9] + recs[12:], "gap.jsonl")), 1)
+        self.assertEqual(self.fold(self.part(recs[9:-5], "segment.jsonl")), 0, "кусок без начала и конца — обычное дело")
+        self.assertEqual(self.fold(self.part(recs, "x.jsonl"), before="2999-01-01"), 2)
+        self.assertEqual(self.fold(self.part(recs, "x.jsonl"), before="вчера"), 2)
 
 
 if __name__ == "__main__":

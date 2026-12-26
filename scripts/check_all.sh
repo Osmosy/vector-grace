@@ -39,6 +39,9 @@ python3 tools/grace7/examples/run_backlog.py 180 "$TD/half-year.jsonl"
 "${BL[@]}" trend --log "$TD/day.jsonl" > /dev/null
 rc=0; "${BL[@]}" trend --log "$TD/half-year.jsonl" > "$TD/out" || rc=$?
 { [ "$rc" = 1 ] && grep -q trend_over "$TD/out"; } || { echo "ожидался блок trend_over"; exit 1; }
+"${BL[@]}" rollup --log "$TD/half-year.jsonl" --before 2026-11-01 --dir "$TD/archive" > /dev/null
+"${BL[@]}" trend --archive "$TD/archive/rollup.jsonl" --log "$TD/half-year.jsonl" > "$TD/out2" || true
+cmp "$TD/out" "$TD/out2"  # архив не меняет ответа
 echo OK
 hr "tools/workplan: пакеты работ на examples/mini"
 WP=(python3 tools/workplan/workplan.py --root tools/grace7/examples/mini)
