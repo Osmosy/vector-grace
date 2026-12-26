@@ -1150,5 +1150,112 @@ class Db(Base):
         self.assertEqual(self.run_cli("db", "--log", "logs/run.jsonl"), 2, "нужен --out или --query")
 
 
+class Trend(unittest.TestCase):
+    """Обработчик без ошибок, который перестаёт успевать: прогон зелёный, ряд — красный."""
+    SRC = HERE / "examples" / "backlog"
+    REG = "docs/requirements-registry.jsonl"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.root = self.tmp / "backlog"
+        shutil.copytree(self.SRC, self.root, ignore=shutil.ignore_patterns("__pycache__"))
+        self.fz = self.root / "docs/formalizations/REQ-0001.json"
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def run_days(self, days):
+        out = self.tmp / f"{days}.jsonl"
+        subprocess.run([sys.executable, str(HERE / "examples/run_backlog.py"), str(days), str(out)], check=True, timeout=60)
+        return out
+
+    def cli(self, *args):
+        return grace7.main(["--root", str(self.root), *args])
+
+    def found(self, log, now=None):
+        _, f = grace7.check_trends(self.root, self.root / self.REG, [log], now)
+        return {(x.code, x.where.split("#")[-1]): x for x in f}
+
+    def set_trends(self, fn, root=None):
+        p = (root or self.root) / "docs/formalizations/REQ-0001.json"
+        rec = json.loads(p.read_text(encoding="utf-8"))
+        rec["trends"] = fn(rec["trends"])
+        p.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+
+    def test_one_run_is_green_and_says_so_honestly(self):
+        log = self.run_days(1)
+        self.assertEqual(self.cli("log-check", str(log)), 0)
+        self.assertEqual(self.cli("trace", "--log", str(log)), 0)
+        self.assertEqual(self.found(log), {})
+        kinds = [x for x in grace7.assumptions(self.root, self.root / self.REG, [log]) if x["kind"] == "подтверждено только на время прогона"]
+        self.assertEqual([x["where"] for x in kinds], ["REQ-0001#T1", "REQ-0001#T2"])
+
+    def test_growth_warns_before_the_threshold(self):
+        log = self.run_days(60)
+        f = self.found(log)
+        self.assertEqual(set(f), {("trend_growing", "T2")})
+        self.assertIn("порог 0.95 — примерно через", f["trend_growing", "T2"].message)
+        self.assertEqual(self.cli("trend", "--log", str(log)), 0)
+
+    def test_half_a_year_is_red_without_a_single_error(self):
+        log = self.run_days(180)
+        self.assertFalse([r for r in read_run(log) if r["level"] != "INFO"])
+        self.assertTrue({("trend_over", "T1"), ("trend_over", "T2")} <= set(self.found(log)))
+        self.assertEqual(self.cli("trend", "--log", str(log)), 1)
+
+    def test_silence_and_no_data_are_not_ok(self):
+        log = self.run_days(3)
+        end = grace7.trend_mod.parse_ts(read_run(log)[-1]["ts"])
+        self.assertEqual(self.found(log, end), {})
+        self.assertIn(("trend_silence", "T1"), self.found(log, end + grace7.trend_mod.timedelta(hours=5)))
+        recs = read_run(log)
+        write_run(log, recs[:20] + recs[30:])
+        self.assertIn(("trend_silence", "T1"), self.found(log), "дыра в середине ряда")
+        write_run(log, recs[-1:])
+        self.assertIn(("trend_no_data", "T1"), self.found(log))
+
+    def test_snapshot_without_number_blocks(self):
+        log = self.run_days(2)
+        recs = read_run(log)
+        recs[5]["detail"]["oldest_age_s"] = "много"
+        write_run(log, recs)
+        self.assertIn(("trend_bad_value", "T1"), self.found(log))
+
+    def test_bad_declaration_blocks_trace_and_trend(self):
+        log = self.run_days(1)
+        self.set_trends(lambda t: [{**t[0], "window": "неделя", "max": "час", "agg": "p99", "id": "X", "порог": 1}])
+        _, f = grace7.trace(self.root, self.root / self.REG, [log])
+        self.assertEqual(sum(x.code == "bad_trend" for x in f), 5)
+        self.assertEqual(self.cli("trend", "--log", str(log)), 1)
+
+    def test_nothing_to_check_is_not_green(self):
+        log = self.run_days(1)
+        rec = json.loads(self.fz.read_text(encoding="utf-8"))
+        del rec["trends"]
+        self.fz.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(self.cli("trend", "--log", str(log)), 3)
+        self.assertEqual(self.cli("trend", "--log", str(log), "--now", "вчера"), 2)
+
+    def test_contract_diff_sees_weakened_trend(self):
+        def codes():
+            return {x.code for x in grace7.contract_diff(self.SRC, self.root, self.REG, None)}
+        self.set_trends(lambda t: [{**t[0], "max": 1800}, t[1]])
+        self.assertEqual(codes(), set(), "порог строже — не ослабление")
+        self.set_trends(lambda t: [{**t[0], "max": 7200}, t[1]])
+        self.assertEqual(codes(), {"trend_weakened"})
+        self.set_trends(lambda t: t[1:])
+        self.assertEqual(codes(), {"trend_removed"})
+
+    def test_backlog_query(self):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.cli("--json", "db", "--log", str(self.run_days(150)), "--query", "backlog-trend")
+        rows = json.loads(buf.getvalue())
+        self.assertEqual(rows[0]["day"], "2026-10-08")
+        self.assertTrue(all(r["arrived"] > r["processed"] for r in rows))
+
+
 if __name__ == "__main__":
     unittest.main()

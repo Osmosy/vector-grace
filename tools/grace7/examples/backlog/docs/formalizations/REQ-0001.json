@@ -1,0 +1,88 @@
+{
+  "req": "REQ-0001",
+  "req_text": "Обработчик успевает разбирать очередь: ни одно задание не ждёт дольше часа.",
+  "req_text_sha256": "14a4b9b3011a31157c5eec128fd27d7dd2f7cf2bb84efda3f7578d14e89fb9b0",
+  "tier": "algorithmic",
+  "statement": "В каждом часовом снимке возраст старейшего задания в очереди (detail.oldest_age_s) не больше 3600 с — и в прогоне, и всё время эксплуатации.",
+  "choices": [
+    {
+      "question": "«Успевает» — в приёмочном прогоне или всё время эксплуатации?",
+      "options": [
+        "в прогоне",
+        "всё время"
+      ],
+      "chosen": "всё время: прогон проверяет код, ряд снимков — эксплуатацию",
+      "by": "human:analyst"
+    },
+    {
+      "question": "Когда предупреждать?",
+      "options": [
+        "когда порог нарушен",
+        "заранее, по росту загрузки"
+      ],
+      "chosen": "заранее: загрузка выше 95 % или растёт 3 недели подряд",
+      "by": "human:analyst"
+    }
+  ],
+  "not_covered": [
+    "задания, которые не дошли до очереди",
+    "ожидание между снимками: снимок раз в час"
+  ],
+  "approved_by": "human:analyst",
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В прогоне ни одно задание не ждало дольше часа",
+      "check": "test",
+      "why_check": "возраст старейшего задания виден в каждом снимке",
+      "depends_on": [],
+      "expect": [
+        {
+          "match": {
+            "event": "WRK.SNAPSHOT",
+            "detail.processed": {
+              "gte": 1
+            }
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "WRK.SNAPSHOT",
+            "detail.oldest_age_s": {
+              "gt": 3600
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "trends": [
+    {
+      "id": "T1",
+      "text": "старейшее задание ждёт не дольше часа",
+      "match": {
+        "event": "WRK.SNAPSHOT"
+      },
+      "field": "detail.oldest_age_s",
+      "agg": "max",
+      "window": "1d",
+      "max": 3600,
+      "growth_windows": 3,
+      "max_silence": "2h"
+    },
+    {
+      "id": "T2",
+      "text": "загрузка обработчика не выше 95 %",
+      "match": {
+        "event": "WRK.SNAPSHOT"
+      },
+      "field": "detail.load",
+      "agg": "avg",
+      "window": "7d",
+      "max": 0.95,
+      "growth_windows": 3,
+      "max_silence": "2h"
+    }
+  ]
+}
