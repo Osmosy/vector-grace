@@ -62,6 +62,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -71,12 +72,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zlib
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rollup as rollup_mod  # noqa: E402
 import trend as trend_mod  # noqa: E402
 
 SOURCE_EXT = {
@@ -470,20 +473,43 @@ def proof_findings(pr, where: str) -> list[Finding]:
     return f
 
 
+def iter_lines(path: Path):
+    """(номер, строка) по одной, без загрузки файла целиком; .gz читается так же, как обычный лог.
+
+    None вместо строки — текст не читается: битая кодировка или оборванный архив."""
+    n = 0
+    with (gzip.open(path, "rb") if path.suffix == ".gz" else open(path, "rb")) as f:
+        try:
+            for n, raw in enumerate(f, 1):
+                try:
+                    line = raw.decode("utf-8")
+                except UnicodeDecodeError:
+                    yield n, None
+                    continue
+                if line.strip():
+                    yield n, line
+        except (EOFError, OSError, zlib.error):
+            yield n + 1, None
+
+
+def iter_log(path: Path):
+    """(номер, запись); None вместо записи — строка не разбирается в объект."""
+    for n, line in iter_lines(path):
+        try:
+            rec = json.loads(line) if line is not None else None
+        except json.JSONDecodeError:
+            rec = None
+        yield n, rec if isinstance(rec, dict) else None
+
+
 def read_log(path: Path) -> tuple[list[tuple[int, dict]], list[int]]:
     """Записи лога с номерами строк и номера строк, которые не разбираются в объект."""
     recs, broken = [], []
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if not line.strip():
-            continue
-        try:
-            rec = json.loads(line)
-        except json.JSONDecodeError:
-            rec = None
-        if isinstance(rec, dict):
-            recs.append((n, rec))
-        else:
+    for n, rec in iter_log(path):
+        if rec is None:
             broken.append(n)
+        else:
+            recs.append((n, rec))
     return recs, broken
 
 
@@ -495,8 +521,12 @@ def _proc(rec: dict) -> str:
     return rec["proc"] if isinstance(rec.get("proc"), str) else ""
 
 
-def log_losses(logs: list[Path]) -> tuple[list[tuple[str, str, str]], bool]:
+def log_losses(logs: list[Path], segment: bool = False) -> tuple[list[tuple[str, str, str]], bool]:
     """Доказанные потери записей: (код, где, что) и признак «конец подтверждён у всех».
+
+    Процесс с proc прослеживается через все файлы: лог, разрезанный ротацией, — один лог.
+    segment=True — передан заведомо кусок (начало уже в архиве, процесс ещё пишет): тогда
+    проверяется только непрерывность внутри куска.
 
     seq непрерывен с 1 внутри proc, поэтому пропуск — потерянная запись. Хвост так не
     увидеть: его подтверждает последняя запись процесса с run_end. Если run_end есть хотя бы
@@ -509,11 +539,11 @@ def log_losses(logs: list[Path]) -> tuple[list[tuple[str, str, str]], bool]:
     ends: dict[tuple[str, str], list[tuple[int, dict]]] = {}
     names: dict[tuple[str, str], str] = {}
     for lp in logs:
-        recs, broken = read_log(lp)
-        for n in broken:
-            losses.append(("log_broken_line", f"{lp.name}:{n}", "строка не разбирается: запись потеряна"))
-        for n, rec in recs:
-            key = (str(lp), _proc(rec))
+        for n, rec in iter_log(lp):
+            if rec is None:
+                losses.append(("log_broken_line", f"{lp.name}:{n}", "строка не разбирается: запись потеряна"))
+                continue
+            key = ("" if _proc(rec) else str(lp), _proc(rec))  # без proc у каждого файла свой процесс
             names[key] = f"{lp.name}" + (f" [{key[1]}]" if key[1] else "")
             seqs.setdefault(key, set())
             if _int(rec.get("seq")):
@@ -522,17 +552,18 @@ def log_losses(logs: list[Path]) -> tuple[list[tuple[str, str, str]], bool]:
                 ends.setdefault(key, []).append((n, rec))
     for key, got in seqs.items():
         if got:
-            missing = max(got) - len([x for x in got if x >= 1])
+            have = sorted(x for x in got if x >= 1)
+            base = have[0] - 1 if segment and have else 0
+            missing = (have[-1] - base if have else 0) - len(have)
             if missing > 0:
-                have = sorted(got)
-                prev = next(a for a, b in zip([0] + have, have) if b != a + 1)
+                prev = next(a for a, b in zip([base] + have, have) if b != a + 1)
                 losses.append(("log_gap", names[key], f"потеряно записей: {missing}; первый пропуск — seq {prev + 1}"))
         for n, rec in ends.get(key, []):
             total = rec["run_end"].get("records") if isinstance(rec["run_end"], dict) else None
             if not (_int(total) and rec.get("seq") == total == max(got, default=None)):
                 losses.append(("run_end_mismatch", names[key],
                                f"строка {n}: run_end.records={total}, seq={rec.get('seq')}, последний seq процесса {max(got, default='нет')}"))
-        if ends and got and key not in ends:
+        if ends and got and key not in ends and not segment:
             losses.append(("run_end_missing", names[key], "другие процессы прогона завершены, у этого записи run_end нет: хвост потерян"))
     return losses, bool(ends) and all(k in ends for k in seqs)
 
@@ -555,16 +586,16 @@ def ref_findings(rec: dict, where: str, reqs: dict[str, dict], forms: dict[str, 
 
 
 def check_log(path: Path, by_id: dict[str, Module] | None, reqs: dict[str, dict] | None = None,
-              forms: dict[str, dict] | None = None) -> list[Finding]:
+              forms: dict[str, dict] | None = None, losses_too: bool = True) -> list[Finding]:
     findings: list[Finding] = []
     seqs: set[tuple[str, int]] = set()
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for n, line in iter_lines(path):
         where = f"{path.name}:{n}"
-        if not line.strip():
-            continue
         try:
+            if line is None:
+                raise ValueError("не читается: битая кодировка или оборванный архив")
             rec = json.loads(line)
-        except json.JSONDecodeError as e:
+        except ValueError as e:
             findings.append(Finding("BLOCK", "not_json", where, str(e)))
             continue
         if not isinstance(rec, dict):
@@ -626,12 +657,16 @@ def check_log(path: Path, by_id: dict[str, Module] | None, reqs: dict[str, dict]
                                         f"{ev} не объявлен в <log-codes> модуля {m.id}"))
         if reqs is not None:
             findings += ref_findings(rec, where, reqs, forms or {})
-    losses, confirmed = log_losses([path])
-    findings += [Finding("BLOCK", c, w, msg) for c, w, msg in losses if c != "log_broken_line"]  # это уже not_json
+    return findings + (loss_findings([path]) if losses_too else [])
+
+
+def loss_findings(logs: list[Path]) -> list[Finding]:
+    losses, confirmed = log_losses(logs)
+    out = [Finding("BLOCK", c, w, msg) for c, w, msg in losses if c != "log_broken_line"]  # это уже not_json
     if not confirmed and not losses:
-        findings.append(Finding("WARN", "tail_unconfirmed", path.name,
-                                "нет записи run_end: если прогон упал, потеря последних записей не видна"))
-    return findings
+        out.append(Finding("WARN", "tail_unconfirmed", ", ".join(p.name for p in logs),
+                           "нет записи run_end: если прогон упал, потеря последних записей не видна"))
+    return out
 
 
 # ---------------------------------------------------------------- trace
@@ -736,25 +771,53 @@ def formalization_findings(fz: dict, req: dict | None) -> list[Finding]:
     return f
 
 
-def check_trends(root: Path, registry: Path, logs: list[Path], now: datetime | None = None) -> tuple[list[dict], list[Finding]]:
-    """Условия на ряд из формализаций требований в силе — по логу за всё время, а не за один прогон."""
+def check_trends(root: Path, registry: Path, logs: list[Path], now: datetime | None = None,
+                 archive: Path | None = None) -> tuple[list[dict], list[Finding]]:
+    """Условия на ряд из формализаций требований в силе — по логу за всё время, а не за один прогон.
+
+    Лог читается за один проход, в памяти остаются только снимки. archive — свёртка закрытых
+    суток (`rollup`): за эти сутки ряд берётся из неё."""
     reqs = load_registry(registry)
-    records = [rec for lp in logs for _, rec in read_log(lp)[0]]
-    rows, f = [], []
+    f, todo = [], []
     for rid, fz in sorted(load_formalizations(root).items()):
         if "trends" not in fz:
             continue
         req = reqs.get(rid)
         bad = [x for x in formalization_findings(fz, req if req and req.get("status") in LIVE_STATUSES else None) if x.severity == "BLOCK"]
         f += bad
-        if any(x.code in ("bad_trend", "formalization_orphan") for x in bad):
-            continue
-        for t in fz["trends"]:
-            series, found = trend_mod.evaluate(t, records, match_record, _get, now)
-            f += [Finding(sev, code, f"{rid}#{t['id']}", f"{_short(t['text'], 60)} — {msg}") for sev, code, msg in found]
-            rows.append({"req": rid, "trend": t["id"], "text": t["text"], "max": t["max"], "window": t["window"],
-                         "series": [{**x, "start": x["start"].isoformat()} for x in series]})
+        if not any(x.code in ("bad_trend", "formalization_orphan") for x in bad):
+            todo += [(rid, t) for t in fz["trends"]]
+    if not todo:
+        return [], f
+    points: list[list] = [[] for _ in todo]
+    invalid = [0] * len(todo)
+    for lp in logs:
+        for n, rec in iter_log(lp):
+            if rec is None:
+                f.append(Finding("BLOCK", "log_broken_line", f"{lp.name}:{n}", "строка не разбирается: снимок мог потеряться"))
+                continue
+            for i, (_, t) in enumerate(todo):
+                if match_record(rec, t["match"]):
+                    p = trend_mod.point(rec, t, _get)
+                    if p is None:
+                        invalid[i] += 1
+                    else:
+                        points[i].append(p)
+    days = rollup_mod.load(archive) if archive else {}
+    rows = []
+    for i, (rid, t) in enumerate(todo):
+        cells, found = rollup_mod.cells_for(days, t)
+        series, more = trend_mod.evaluate(t, points[i], invalid[i], now, cells, set(days))
+        f += [Finding(sev, code, f"{rid}#{t['id']}", f"{_short(t['text'], 60)} — {msg}") for sev, code, msg in found + more]
+        rows.append({"req": rid, "trend": t["id"], "text": t["text"], "max": t["max"], "window": t["window"],
+                     "series": [{**x, "start": x["start"].isoformat()} for x in series]})
     return rows, f
+
+
+def live_trends(root: Path, registry: Path) -> list[dict]:
+    reqs = load_registry(registry)
+    return [t for rid, fz in sorted(load_formalizations(root).items()) if reqs.get(rid, {}).get("status") in LIVE_STATUSES
+            and "trends" in fz and not trend_mod.problems(fz["trends"]) for t in fz["trends"]]
 
 
 CLAIM_RE = re.compile(r"^C\d+$")
@@ -1077,12 +1140,8 @@ def trace(root: Path, registry: Path, logs: list[Path], build: str | None = None
         findings.extend(judge_findings(root, judges))
     sources = [(lp, False) for lp in logs] + [(lp, True) for lp in review_logs]
     for lp, is_review in sources:
-        for line in lp.read_text(encoding="utf-8").splitlines():
-            try:
-                rec = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if not isinstance(rec, dict):
+        for _, rec in iter_log(lp):
+            if rec is None:
                 continue
             if is_review:
                 if not isinstance(rec.get("semantic"), dict):
@@ -1239,12 +1298,8 @@ def assumptions(root: Path, registry: Path, logs: list[Path]) -> list[dict]:
                             "text": f"{t.get('text', '')} — дальше следит `trend` по расписанию"})
     seen = set()
     for lp in logs:
-        for line in lp.read_text(encoding="utf-8").splitlines():
-            try:
-                rec = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            pr = rec.get("proof") if isinstance(rec, dict) else None
+        for _, rec in iter_log(lp):
+            pr = rec.get("proof") if rec else None
             if isinstance(pr, dict):
                 for field_, label in (("axioms", "аксиома"), ("assumptions", "допущение"),
                                       ("trusted_base", "доверенная база"), ("not_covered", "не покрыто")):
@@ -1665,9 +1720,12 @@ def gate(root: Path, profile: str, registry_rel: str, logs: list[Path], build: s
         step("trace", trace(root, reg, logs, build, min_substrate, review_logs=review_logs)[1])
     else:
         step("trace", None, "нет реестра или лога")
+    if len(logs) > 1:
+        step("log-check: потери", loss_findings(logs), "все файлы вместе")
     for lp in logs:
         step(f"log-check {lp.name}", check_log(lp, {m.id: m for m in scan(root)[0]},
-                                               load_registry(reg) if reg.is_file() else None, load_formalizations(root)))
+                                               load_registry(reg) if reg.is_file() else None, load_formalizations(root),
+                                               losses_too=len(logs) == 1))
     if base_ref:
         with tempfile.TemporaryDirectory() as td:
             try:
@@ -1853,14 +1911,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--name", default="AGENTS.md")
     p.add_argument("--check", action="store_true")
     p = sub.add_parser("log-check", help="проверить JSONL-конверт лога")
-    p.add_argument("log")
+    p.add_argument("log", nargs="+", help="JSONL или .gz; файлы одного прогона после ротации передают вместе")
     p.add_argument("--no-headers", action="store_true", help="только формат: не сверять module/event со шапками и req/claims с реестром")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl", help="реестр требований; нет файла — ссылки req не сверяются")
     p = sub.add_parser("trend", help="метрики по логу: порог, рост и тишина в ряду снимков; для запуска по расписанию")
-    p.add_argument("--log", action="append", default=[], required=True, help="JSONL-лог за период; можно несколько")
+    p.add_argument("--log", action="append", default=[], help="JSONL-лог или .gz за период; можно несколько")
+    p.add_argument("--archive", help="свёртка закрытых суток — rollup.jsonl от команды rollup")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl")
     p.add_argument("--now", help="текущий момент (ISO 8601 или now): молчание до него тоже считается; по расписанию запускать с --now now")
     p.add_argument("--series", action="store_true", help="напечатать ряд по окнам")
+    p = sub.add_parser("rollup", help="свернуть закрытые сутки: ряды — в сводку, ошибки и доказательства с цепочками — целиком")
+    p.add_argument("--log", action="append", default=[], required=True, help="JSONL-лог или .gz; можно несколько")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
+    p.add_argument("--before", required=True, help="свернуть сутки (UTC) раньше этой даты, ГГГГ-ММ-ДД")
+    p.add_argument("--dir", required=True, help="каталог архива (относительно --root)")
     p = sub.add_parser("db", help="собрать лог, требования, утверждения и модули в одну базу SQLite")
     p.add_argument("--log", action="append", default=[], help="JSONL-лог прогона; можно несколько")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl")
@@ -1970,24 +2034,33 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "isolation":
         return report(isolation(root, a.checkers, a.src), a.json)
     if a.cmd == "log-check":
-        log = resolve_input(root, a.log)
-        if not log.is_file():
-            print(f"нет файла {log}", file=sys.stderr)
+        logs = [resolve_input(root, x) for x in a.log]
+        missing = [str(x) for x in logs if not x.is_file()]
+        if missing:
+            print("нет файла: " + ", ".join(missing), file=sys.stderr)
             return EXIT_BAD_INPUT
-        if a.no_headers:
-            return report(check_log(log, None), a.json)
         reg = resolve_input(root, a.registry)
-        return report(check_log(log, {m.id: m for m in scan(root)[0]}, load_registry(reg) if reg.is_file() else None,
-                                load_formalizations(root)), a.json)
+        refs = () if a.no_headers else ({m.id: m for m in scan(root)[0]}, load_registry(reg) if reg.is_file() else None,
+                                        load_formalizations(root))
+        by_id, reqs, forms = refs or (None, None, None)
+        return report([x for lp in logs for x in check_log(lp, by_id, reqs, forms, losses_too=False)] + loss_findings(logs), a.json)
     if a.cmd == "trend":
         reg = resolve_input(root, a.registry)
         logs = [resolve_input(root, x) for x in a.log]
-        missing = [str(x) for x in [reg, *logs] if not x.is_file()]
+        arch = resolve_input(root, a.archive) if a.archive else None
+        if not logs and not arch:
+            print("trend: нужен --log, --archive или оба", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        missing = [str(x) for x in [reg, *logs, *([arch] if arch else [])] if not x.is_file()]
         now = datetime.now(timezone.utc) if a.now == "now" else trend_mod.parse_ts(a.now) if a.now else None
         if missing or (a.now and now is None):
             print("нет файла: " + ", ".join(missing) if missing else f"--now {a.now}: не ISO 8601", file=sys.stderr)
             return EXIT_BAD_INPUT
-        rows, findings = check_trends(root, reg, logs, now)
+        try:
+            rows, findings = check_trends(root, reg, logs, now, arch)
+        except rollup_mod.ArchiveError as e:
+            print(f"trend: {e}", file=sys.stderr)
+            return EXIT_BAD_INPUT
         if not rows and not findings:
             print(f"ни в одной формализации нет trends: проверять нечего (код {EXIT_CANNOT_RUN})", file=sys.stderr)
             return EXIT_CANNOT_RUN
@@ -1997,6 +2070,23 @@ def main(argv: list[str] | None = None) -> int:
                 for x in r["series"]:
                     print(f"  {x['start'][:16]}  {x['value']:>10.4g}{'  выше порога' if x['value'] > r['max'] else ''}")
         return report(findings, a.json, {"trends": rows} if a.json else {"trends": len(rows)})
+    if a.cmd == "rollup":
+        reg = resolve_input(root, a.registry)
+        logs = [resolve_input(root, x) for x in a.log]
+        missing = [str(x) for x in [reg, *logs] if not x.is_file()]
+        if missing:
+            print("нет файла: " + ", ".join(missing), file=sys.stderr)
+            return EXIT_BAD_INPUT
+        losses, _ = log_losses(logs, segment=True)
+        if losses:  # свернуть лог с потерями — значит навсегда спрятать потерю
+            return report([Finding("BLOCK", c, w, msg) for c, w, msg in losses], a.json)
+        try:
+            res = rollup_mod.fold(lambda: (rec for lp in logs for _, rec in iter_log(lp)), live_trends(root, reg), a.before,
+                                  root / a.dir, match_record, _get)
+        except rollup_mod.ArchiveError as e:
+            print(f"rollup: {e}", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        return report([Finding("BLOCK", c, w, msg) for c, w, msg in res.pop("problems")], a.json, res)
     if a.cmd == "db":
         import logdb
         reg = resolve_input(root, a.registry)

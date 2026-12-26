@@ -25,6 +25,5 @@ class Worker:
             self.queue.popleft()
         oldest = int((now - self.queue[0]).total_seconds()) if self.queue else 0
         return log.emit("M-WORKER", "WRK.SNAPSHOT", f"c-{now:%Y%m%d%H}", ts=now, req=["REQ-0001"],  # REQ-0001
-                        evidence=True, human=f"в очереди {len(self.queue)}, старейшее задание ждёт {oldest} с",
                         detail={"depth": len(self.queue), "oldest_age_s": oldest, "arrived": len(arrivals),
                                 "processed": done, "load": round(done / self.capacity, 4)})
