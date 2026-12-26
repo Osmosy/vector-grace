@@ -1,3 +1,10 @@
+# <module-contract id="M-G7-LOGDB" version="1.0.0" role="lib">
+#   <purpose>Собирает лог, требования и шапки в базу SQLite</purpose>
+#   <export>build</export>
+#   <export>add_table</export>
+#   <export>query</export>
+#   <export>save</export>
+# </module-contract>
 """logdb — лог, требования, утверждения и модули одной базой SQLite. Используется командой `grace7.py db`.
 
 База — производная: её собирают заново из файлов, а не правят. Внешние ключи не навязаны
@@ -11,7 +18,7 @@ import re
 import sqlite3
 from pathlib import Path
 
-QUERIES = Path(__file__).resolve().parent / "queries"
+QUERIES = Path(__file__).resolve().parent.parent / "queries"
 APP_ID = 0x47523700  # метка в заголовке файла: чужую базу не перезаписываем
 
 SCHEMA = """

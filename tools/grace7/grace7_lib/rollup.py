@@ -1,3 +1,10 @@
+# <module-contract id="M-G7-ROLLUP" version="1.0.0" role="lib">
+#   <purpose>Сворачивает закрытые сутки лога и читает свёртку</purpose>
+#   <depends>M-G7-TREND</depends>
+#   <export>load</export>
+#   <export>cells_for</export>
+#   <export>fold</export>
+# </module-contract>
 """rollup — свёртка закрытых суток лога. Команда `grace7.py rollup`.
 
 В каталоге архива два вида файлов:
@@ -15,7 +22,7 @@ import json
 from datetime import date, datetime, time, timezone
 from pathlib import Path
 
-import trend
+from . import trend
 
 KEEP_LEVELS = ("ERROR", "FATAL")
 TIMES = ("first_ts", "last_ts", "gap_from")
