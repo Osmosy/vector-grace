@@ -1,0 +1,21 @@
+{
+  "purpose": "Демо: перенос счетов из источника в учётную систему за три фазы",
+  "horizon": "years",
+  "failure_cost": "medium",
+  "logic": "branching",
+  "expected": {
+    "modules": 8,
+    "requirements": 15
+  },
+  "acceptance": "бухгалтер сверяет загруженные счета с источником на тестовой выгрузке",
+  "level": "light",
+  "level_reason": "",
+  "not_taken": [
+    {
+      "practice": "саботаж и formal-доказательства",
+      "why": "одно требование и дешёвая повторная загрузка; вернуться, если счета начнут оплачиваться автоматически"
+    }
+  ],
+  "proposed_by": "agent:planner",
+  "approved_by": "human:analyst"
+}

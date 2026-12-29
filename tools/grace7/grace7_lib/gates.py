@@ -1,6 +1,6 @@
 # <module-contract id="M-G7-GATES" version="1.0.0" role="lib">
 #   <purpose>Единый гейт и бриф проекта</purpose>
-#   <depends>M-G7-CONTRACT M-G7-CORE M-G7-HEADERS M-G7-LOGS M-G7-PROBES M-G7-PROJECTIONS M-G7-REGISTRY M-G7-TRACING</depends>
+#   <depends>M-G7-CONTRACT M-G7-CORE M-G7-HEADERS M-G7-LOGS M-G7-PASSPORT M-G7-PROBES M-G7-PROJECTIONS M-G7-REGISTRY M-G7-TRACING</depends>
 #   <export>gate</export>
 #   <export>known_issues</export>
 #   <export>render_brief</export>
@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 
 from .contract import contract_diff, materialize_ref
+from . import passport as passport_mod
 from .core import Finding, LIVE_STATUSES, OBLIGATION_KINDS
 from .headers import lint, load_adrs, scan
 from .logs import check_log, loss_findings
@@ -29,7 +30,7 @@ GATE_STEPS = ("lint", "agents-md", "trace", "contract-diff", "isolation", "sabot
 def gate(root: Path, profile: str, registry_rel: str, logs: list[Path], build: str | None, min_substrate: str | None,
          base_ref: str | None, scenario: str | None, log_rel: str, checkers_rel: str, src_rel: str,
          approvals_rel: str, delegations_rel: str, approvers_rel: str | None,
-         review_logs: list[Path] | None = None) -> tuple[list[dict], list[Finding]]:
+         review_logs: list[Path] | None = None, passport: dict | None = None) -> tuple[list[dict], list[Finding]]:
     """«Готово» — это когда прошли гейты, а не когда агент так сказал: одна команда, один код выхода."""
     steps: list[dict] = []
     allf: list[Finding] = []
@@ -43,11 +44,15 @@ def gate(root: Path, profile: str, registry_rel: str, logs: list[Path], build: s
                       "warnings": len(findings) - b, "note": note})
         allf.extend(Finding(x.severity, x.code, f"[{name}] {x.where}", x.message) for x in findings)
 
+    if passport is not None:
+        step("passport", passport_mod.check(passport, passport_mod.measure(root, root / registry_rel)),
+             f"уровень {passport_mod.LEVELS.get(passport.get('level'), 'не выбран')}")
     step("lint", lint(root, 800, False, profile == "strict")[1], f"профиль {profile}")
     step("agents-md", agents_md(root, "AGENTS.md", True))
     reg = root / registry_rel
     if reg.is_file() and logs:
-        step("trace", trace(root, reg, logs, build, min_substrate, review_logs=review_logs)[1])
+        step("trace", trace(root, reg, logs, build, min_substrate, bool(passport and passport.get("level") == "full"),
+                            review_logs=review_logs)[1])
     else:
         step("trace", None, "нет реестра или лога")
     if len(logs) > 1:
@@ -103,6 +108,9 @@ def render_brief(root: Path, registry_rel: str, logs: list[Path]) -> str:
     out = [BRIEF_BEGIN, "", "# Состояние проекта (бриф для любой сессии)", "",
            "Источник истины — шапки модулей, реестр требований, решения и лог прогона. Этот блок пересобирается командой `grace7.py brief`.", ""]
     out.append(f"- Модулей со шапкой: {len(modules)}. Описание каждой папки — в её `AGENTS.md`.")
+    card = passport_mod.load(root)
+    if card is not None:
+        out += ["", *passport_mod.brief_lines(card)]
     if reg.is_file():
         reqs = load_registry(reg)
         live = [r for r in reqs.values() if r.get("status") in LIVE_STATUSES and r.get("kind", "requirement") in OBLIGATION_KINDS]
