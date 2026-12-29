@@ -1640,5 +1640,92 @@ class Acceptance(Base):
         self.assertNotIn("принято <!--", p.read_text(encoding="utf-8"))
 
 
+class Passport(unittest.TestCase):
+    """Глубина проверок выбирается по паспорту, утверждается человеком и не понижается молча."""
+    SRC = HERE / "examples" / "etl"
+    SMALL = {"modules": 1, "requirements": 1, "links": 0, "lines": 10}
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.root = self.tmp / "etl"
+        shutil.copytree(self.SRC, self.root)
+        self.path = self.root / "docs/project.json"
+        self.card = json.loads(self.path.read_text(encoding="utf-8"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def save(self, **kw):
+        self.path.write_text(json.dumps({**self.card, **kw}, ensure_ascii=False), encoding="utf-8")
+
+    def codes(self, size=None, **kw):
+        return {x.code: x.severity for x in grace7.passport_mod.check({**self.card, **kw}, size or self.SMALL)}
+
+    def cli(self, *args):
+        return grace7.main(["--root", str(self.root), *args])
+
+    def test_recommendation(self):
+        toy = dict(horizon="once", failure_cost="low", logic="linear", expected={"modules": 2, "requirements": 5})
+        for change, level in (({}, "none"), ({"horizon": "years"}, "light"), ({"failure_cost": "medium"}, "light"), ({"logic": "branching"}, "light"),
+                              ({"expected": {"modules": 4, "requirements": 1}}, "light"), ({"failure_cost": "high"}, "full"), ({"logic": "calc"}, "full"),
+                              ({"expected": {"modules": 2, "requirements": 101}}, "full")):
+            self.assertEqual(grace7.passport_mod.recommend({**self.card, **toy, **change}, self.SMALL)[0], level, change)
+        own = {"light": {"requirements": 250}}
+        self.assertEqual(grace7.passport_mod.recommend({**self.card, "limits": own}, {**self.SMALL, "requirements": 200})[0], "light")
+        self.assertEqual(grace7.passport_mod.recommend(self.card, {**self.SMALL, "requirements": 200})[0], "full", "вырос — уровень другой")
+
+    def test_level_below_the_rules_needs_a_reason(self):
+        self.assertEqual(self.codes(), {})
+        self.assertEqual(self.codes(level="none"), {"passport_level_low": "BLOCK"})
+        self.assertEqual(self.codes(level="none", level_reason="выбросим через неделю"), {"passport_level_low": "WARN"})
+        self.assertEqual(self.codes(level="full"), {"passport_level_high": "WARN"})
+
+    def test_project_outgrows_the_passport(self):
+        self.assertEqual(self.codes({**self.SMALL, "modules": 9}), {"passport_outgrown": "WARN"})
+
+    def test_agent_neither_guesses_nor_approves(self):
+        self.assertEqual(self.codes(approved_by="agent:planner"), {"passport_unapproved": "BLOCK"})
+        for gap in ({"failure_cost": None}, {"expected": {"modules": 3}}, {"not_taken": []}, {"purpose": " "}, {"level": "medium"}):
+            self.assertIn("passport_incomplete", self.codes(**gap), gap)
+        self.path.unlink()
+        self.assertEqual(self.cli("passport"), 2)
+        self.assertEqual(self.cli("passport", "--init"), 0)
+        self.assertEqual(self.cli("passport"), 1, "пустая заготовка — не паспорт")
+        self.assertEqual(self.cli("passport", "--init"), 2, "заполненное не перезаписывается")
+
+    def test_gate_steps_follow_the_level(self):
+        subprocess.run([sys.executable, str(HERE / "examples/run_etl.py"), str(self.root / "logs"), "--healthy"], check=True, timeout=60)
+        self.assertEqual(self.cli("gate", "--log", "logs/run.jsonl"), 0)
+        self.assertEqual(self.cli("gate", "--require", ""), 3, "флаг не отменяет шаги уровня")
+        self.save(level="full")
+        self.assertEqual(self.cli("gate", "--log", "logs/run.jsonl"), 3, "полному нужны contract-diff и sabotage")
+        (self.root / "docs/formalizations/REQ-0001.json").unlink()
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.cli("--json", "gate", "--log", "logs/run.jsonl")
+        self.assertIn("formalization_missing", buf.getvalue(), "полный требует формализацию каждого требования")
+        self.save(level="none", level_reason="проверка")
+        self.assertEqual(self.cli("gate"), 0)
+        self.path.write_text("{", encoding="utf-8")
+        self.assertEqual(self.cli("gate", "--log", "logs/run.jsonl"), 2, "битый паспорт — не его отсутствие")
+
+    def test_weakening_needs_approval(self):
+        def diff():
+            return {x.code for x in grace7.contract_diff(self.SRC, self.root, "docs/requirements-registry.jsonl", None)}
+        for kw, seen in (({"level": "full"}, False), ({"failure_cost": "high"}, False), ({"level": "none"}, True), ({"failure_cost": "low"}, True),
+                         ({"limits": {"none": {"modules": 99}}}, True)):
+            self.save(**kw)
+            self.assertEqual("passport_weakened" in diff(), seen, kw)
+        self.path.unlink()
+        self.assertIn("passport_weakened", diff())
+
+    def test_brief_starts_with_the_passport(self):
+        text = grace7.render_brief(self.root, "docs/requirements-registry.jsonl", [])
+        self.assertIn("Уровень проверок: облегчённый", text)
+        self.assertLess(text.index("## Паспорт"), text.index("Требований в силе"))
+
+
 if __name__ == "__main__":
     unittest.main()

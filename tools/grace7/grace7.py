@@ -75,6 +75,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from grace7_lib import rollup as rollup_mod  # noqa: E402
 from grace7_lib import trend as trend_mod  # noqa: E402
 from grace7_lib import acceptance as acceptance_mod  # noqa: E402
+from grace7_lib import passport as passport_mod  # noqa: E402
 from grace7_lib.claims import _get, claim_findings, expect_holds, match_record  # noqa: E402
 from grace7_lib.contract import contract_diff, load_approvals, materialize_ref  # noqa: E402
 from grace7_lib.core import (  # noqa: E402
@@ -82,7 +83,7 @@ from grace7_lib.core import (  # noqa: E402
     LIVE_STATUSES, OBLIGATION_KINDS, SUBSTRATES, _short, resolve_input,
 )
 from grace7_lib.faults import collect, compare, mutants, summary  # noqa: E402
-from grace7_lib.gates import BRIEF_BEGIN, GATE_STEPS, brief, gate  # noqa: E402
+from grace7_lib.gates import BRIEF_BEGIN, GATE_STEPS, brief, gate, render_brief  # noqa: E402
 from grace7_lib.headers import body_checks, lint, scan  # noqa: E402
 from grace7_lib.judges import judge_findings  # noqa: E402
 from grace7_lib.logs import check_log, iter_log, log_losses, loss_findings, read_log  # noqa: E402
@@ -192,8 +193,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--checkers", default="checkers"); p.add_argument("--src", default="src")
     p.add_argument("--approvals", default="docs/approvals.jsonl"); p.add_argument("--delegations", default="docs/delegations.jsonl")
     p.add_argument("--approvers")
-    p.add_argument("--require", default="trace",
-                   help=f"обязательные шаги через запятую ({', '.join(GATE_STEPS)}); пропуск — код выхода 3. По умолчанию trace; '' — ничего")
+    p.add_argument("--require", default=None,
+                   help=f"обязательные шаги через запятую ({', '.join(GATE_STEPS)}); пропуск — код выхода 3. По умолчанию trace, '' — ничего; "
+                        f"если есть {passport_mod.PASSPORT_REL}, шаги его уровня обязательны всегда")
+    p = sub.add_parser("passport", help="паспорт проекта: подходит ли уровень проверок и не перерос ли его проект")
+    p.add_argument("--init", action="store_true", help="создать заготовку docs/project.json")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
     p = sub.add_parser("brief", help="бриф проекта в корневом AGENTS.md")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl")
     p.add_argument("--log", action="append", default=[])
@@ -284,7 +289,14 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "gate":
         logs = [resolve_input(root, x) for x in a.log]
         rlogs = [resolve_input(root, x) for x in a.review_log]
-        required = [s.strip() for s in a.require.split(",") if s.strip()] if a.require else []
+        try:
+            card = passport_mod.load(root)
+        except ValueError as e:
+            print(f"{passport_mod.PASSPORT_REL}: {e}", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        named = a.require if a.require is not None else "" if card else "trace"
+        required = [s.strip() for s in named.split(",") if s.strip()]
+        required += [s for s in passport_mod.REQUIRE.get((card or {}).get("level"), ()) if s not in required]
         unknown = [s for s in required if s not in GATE_STEPS]
         if unknown:
             print(f"неизвестные шаги в --require: {', '.join(unknown)}; есть {', '.join(GATE_STEPS)}", file=sys.stderr)
@@ -295,12 +307,12 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_BAD_INPUT
         steps, findings = gate(root, a.profile, a.registry, logs, a.build, a.min_substrate, a.base_ref, a.scenario,
                                a.scenario_log, a.checkers, a.src, a.approvals, a.delegations, a.approvers,
-                               review_logs=rlogs)
+                               review_logs=rlogs, passport=card)
         missing_req = [s["step"] for s in steps if s["state"] == "пропущен" and s["step"] in required]
         for s in steps:
             if s["step"] in missing_req:
                 s["state"] = "НЕ ЗАПУЩЕН"
-                s["note"] += " — шаг обязателен (--require)"
+                s["note"] += " — шаг обязателен (--require или уровень паспорта)"
         if not a.json:
             for s in steps:
                 extra = f" ({s['blocking']} блок., {s['warnings']} пред.)" if "blocking" in s else ""
@@ -373,6 +385,29 @@ def main(argv: list[str] | None = None) -> int:
         f = [Finding("WARN", "acceptance_too_long", str(out), f"вопросов {n['questions']}: лист длиннее {acceptance_mod.TOO_MANY} "
                      "подписывают не читая — принимай частями")] if n["questions"] - n["carried"] > acceptance_mod.TOO_MANY else []
         return report(f, a.json, {"sheet": str(out), **n})
+    if a.cmd == "passport":
+        size = passport_mod.measure(root, resolve_input(root, a.registry))
+        try:
+            card = passport_mod.load(root)
+        except ValueError as e:
+            print(f"{passport_mod.PASSPORT_REL}: {e}", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        path = root / passport_mod.PASSPORT_REL
+        if a.init and card is None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(passport_mod.skeleton(size), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print(f"заготовка: {path}; пустые поля узнай у человека, level предложи, approved_by ставит он")
+            return EXIT_OK
+        if a.init or card is None:
+            print(f"{path} {'уже есть' if a.init else 'нет: создай командой passport --init'}", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        f = passport_mod.check(card, size)
+        extra = {"размер": size if a.json else ", ".join(f"{k} {v}" for k, v in size.items())}
+        if not any(x.code == "passport_incomplete" for x in f):
+            best, why = passport_mod.recommend(card, size)
+            extra |= {"по правилам": f"{best} — {passport_mod.LEVELS[best]}: {'; '.join(why)}",
+                      "обязательные шаги gate": ", ".join(passport_mod.REQUIRE[card["level"]])}
+        return report(f, a.json, extra)
     if a.cmd == "isolation":
         return report(isolation(root, a.checkers, a.src), a.json)
     if a.cmd == "log-check":

@@ -16,6 +16,10 @@ description: "План работ GRACE 7: от утверждённых про�
 
 Если что-то не отмечено — сначала прототипы ([analytics-process-prototypes.md](../../../references/analytics-process-prototypes.md)). Одноразовый прототип — не «прыжок в код»; продуктовый код — да.
 
+### Паспорт: насколько глубоко проверять
+
+`python3 tools/grace7/grace7.py --root . passport --init`. Спроси у человека срок жизни, цену ошибки, ожидаемый размер и как он будет принимать работу; сам не выдумывай. Предложи уровень и запиши в `not_taken`, от чего отказался и почему. Утверждает человек ([project-passport.md](../../../references/project-passport.md)). На уровне `none` шаги 1–2 и 5–6 ниже не нужны; на `light` формализуй только неоднозначные требования.
+
 ## 1. Требования в реестр
 
 Каждое требование — дословный спан источника в `docs/requirements-registry.jsonl` (инструмент — [registry/](../../../registry/README.md)). Мелкое требование — отдельный `REQ`: мелочи, склеенные с крупными, теряются первыми ([chinese-models-and-small-requirements.md](../../../references/chinese-models-and-small-requirements.md)).

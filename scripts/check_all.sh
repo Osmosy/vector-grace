@@ -49,6 +49,7 @@ hr "tools/grace7: ETL — ошибок в логе нет, сверка фаз �
 ET=(python3 tools/grace7/grace7.py --root tools/grace7/examples/etl)
 "${ET[@]}" lint --profile strict > /dev/null
 "${ET[@]}" agents-md --check > /dev/null
+"${ET[@]}" passport > /dev/null
 python3 tools/grace7/examples/run_etl.py "$TD/etl"
 rc=0; "${ET[@]}" trace --log "$TD/etl/run.jsonl" > "$TD/out" || rc=$?
 { [ "$rc" = 1 ] && grep -q claim_open "$TD/out"; } || { echo "ожидалось незакрытое утверждение"; exit 1; }

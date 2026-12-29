@@ -1,6 +1,6 @@
 # <module-contract id="M-G7-CONTRACT" version="1.0.0" role="lib">
 #   <purpose>Находит ослабление контракта относительно базы и проверяет одобрения</purpose>
-#   <depends>M-G7-CORE M-G7-HEADERS M-G7-JUDGES M-G7-REGISTRY M-G7-TREND</depends>
+#   <depends>M-G7-CORE M-G7-HEADERS M-G7-JUDGES M-G7-PASSPORT M-G7-REGISTRY M-G7-TREND</depends>
 #   <export>load_approvals</export>
 #   <export>contract_diff</export>
 #   <export>materialize_ref</export>
@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import trend as trend_mod
+from . import passport as passport_mod
 from .core import AGENT_RE, Finding, HUMAN_RE, LIVE_STATUSES, _short
 from .headers import EXPORT_NAME_RE, scan
 from .judges import JUDGES_REL, load_judges
@@ -155,6 +156,12 @@ def contract_diff(base: Path, root: Path, registry_rel: str, approvals: Path | N
             tighter = trend_mod._num(t.get("max")) and trend_mod._num(new_t.get("max")) and new_t["max"] <= t["max"]
             if strip(t) != strip(new_t) or not tighter:
                 raw.append(("BLOCK", "trend_weakened", f"{rid}:{tid}", f"{rid}: условие на ряд {tid} изменено или порог поднят"))
+    try:
+        lost = passport_mod.weakened(passport_mod.load(base), passport_mod.load(root))
+    except ValueError as e:
+        lost = f"паспорт не читается ({e})"
+    if lost:
+        raw.append(("BLOCK", "passport_weakened", "passport", lost))
     oj, nj = load_judges(base), load_judges(root)
     for jid, o in sorted(oj.items()):
         n = nj.get(jid)
