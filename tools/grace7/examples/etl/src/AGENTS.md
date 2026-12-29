@@ -8,7 +8,7 @@
 - Охват: чтение, проверка, загрузка порциями, сверка того, что дошло
 - Экспорт: `run(source, target, tables) -> int`
 - Зависит от: M-LOG (`src/log.py`)
-- Используется в: M-ETL-LOST (`lost-by-call.sql`)
+- Используется в: M-ETL-LOST (`lost-by-call.sql`), M-ETL-TEST (`tests/test_lost.py`)
 - Требования: REQ-0001
 - Коды событий в логе: `ETL.EXTRACTED`, `ETL.CHECKED`, `ETL.LOAD_CALL`, `ETL.DONE`
 
@@ -17,6 +17,7 @@
 - Назначение: Пишет записи JSON-конверта в поток, по строке на запись
 - Охват: обязательные поля конверта, proc и сквозной seq процесса, запись о завершении прогона, сборка из GRACE_BUILD, субстрат из GRACE_SUBSTRATE, без буферизации
 - Экспорт: `emit(module, event, cid, level="INFO", **fields) -> dict`; `finish(cid) -> dict`
+- Используется в: M-ETL-TEST (`tests/test_lost.py`)
 - Коды событий в логе: `LOG.END`
 
 Источник истины — шапка `<module-contract>` в файле. Меняешь контракт — меняй шапку, этот блок пересоберётся.

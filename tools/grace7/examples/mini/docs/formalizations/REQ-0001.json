@@ -55,6 +55,21 @@
           }
         },
         "min": 1
+      },
+      "shows": "action",
+      "counterexample": {
+        "text": "запись не удалась, а повтора нет",
+        "log": [
+          {
+            "event": "STO.FAIL"
+          },
+          {
+            "event": "UPL.FAIL",
+            "detail": {
+              "attempts": 1
+            }
+          }
+        ]
       }
     },
     {
@@ -89,7 +104,20 @@
             }
           }
         }
-      ]
+      ],
+      "shows": "setting",
+      "counterexample": {
+        "text": "настройка меньше трёх победила требование",
+        "log": [
+          {
+            "event": "UPL.DONE",
+            "detail": {
+              "configured": 1,
+              "retries_allowed": 1
+            }
+          }
+        ]
+      }
     },
     {
       "id": "C3",
@@ -108,6 +136,19 @@
           }
         },
         "min": 1
+      },
+      "shows": "setting",
+      "counterexample": {
+        "text": "сдались после двух попыток",
+        "log": [
+          {
+            "event": "UPL.FAIL",
+            "level": "ERROR",
+            "detail": {
+              "attempts": 2
+            }
+          }
+        ]
       }
     }
   ]

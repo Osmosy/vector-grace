@@ -1,6 +1,6 @@
 # <module-contract id="M-G7-GATES" version="1.0.0" role="lib">
 #   <purpose>Единый гейт и бриф проекта</purpose>
-#   <depends>M-G7-CONTRACT M-G7-CORE M-G7-HEADERS M-G7-LOGS M-G7-PASSPORT M-G7-PROBES M-G7-PROJECTIONS M-G7-REGISTRY M-G7-TRACING</depends>
+#   <depends>M-G7-CONTRACT M-G7-CORE M-G7-HEADERS M-G7-LOGS M-G7-PASSPORT M-G7-PROBES M-G7-PROJECTIONS M-G7-QUALITY M-G7-REGISTRY M-G7-TRACING</depends>
 #   <export>gate</export>
 #   <export>known_issues</export>
 #   <export>render_brief</export>
@@ -21,10 +21,11 @@ from .headers import lint, load_adrs, scan
 from .logs import check_log, loss_findings
 from .probes import isolation, sabotage
 from .projections import agents_md
+from .quality import check_quality
 from .registry import load_formalizations, load_registry
 from .tracing import formalizability, formalizability_line, trace
 
-GATE_STEPS = ("lint", "agents-md", "trace", "contract-diff", "isolation", "sabotage")
+GATE_STEPS = ("lint", "agents-md", "trace", "claims", "contract-diff", "isolation", "sabotage")
 
 
 def gate(root: Path, profile: str, registry_rel: str, logs: list[Path], build: str | None, min_substrate: str | None,
@@ -55,6 +56,11 @@ def gate(root: Path, profile: str, registry_rel: str, logs: list[Path], build: s
                             review_logs=review_logs)[1])
     else:
         step("trace", None, "нет реестра или лога")
+    if reg.is_file() and any(fz.get("claims") for fz in load_formalizations(root).values()):
+        stat, found = check_quality(root, reg, logs, bool(passport and passport.get("level") == "full"))
+        step("claims", found, f"с контрпримером {stat['with_counterexample']} из {stat['requirements']}")
+    else:
+        step("claims", None, "нет утверждений в формализациях")
     if len(logs) > 1:
         step("log-check: потери", loss_findings(logs), "все файлы вместе")
     for lp in logs:

@@ -1727,5 +1727,89 @@ class Passport(unittest.TestCase):
         self.assertLess(text.index("## Паспорт"), text.index("Требований в силе"))
 
 
+class ClaimQuality(unittest.TestCase):
+    """Утверждение само проверяется: ловит ли нарушение, показывает ли итог, есть ли тест."""
+    SRC = HERE / "examples" / "etl"
+    REG = "docs/requirements-registry.jsonl"
+    GOOD = {"event": "ETL.DONE", "detail": {"extracted": 3, "lost": 0}}
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.root = self.tmp / "etl"
+        shutil.copytree(self.SRC, self.root, ignore=shutil.ignore_patterns("__pycache__"))
+        self.path = self.root / "docs/formalizations/REQ-0001.json"
+        self.fz = json.loads(self.path.read_text(encoding="utf-8"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def claim(self, drop=(), **kw):
+        c = {k: v for k, v in {**self.fz["claims"][0], **kw}.items() if k not in drop}
+        self.path.write_text(json.dumps({**self.fz, "claims": [c]}, ensure_ascii=False), encoding="utf-8")
+
+    def codes(self, strict=False, records=()):
+        log = self.tmp / "run.jsonl"
+        log.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+        return {x.code: x.severity for x in grace7.check_quality(self.root, self.root / self.REG, [log], strict)[1]}
+
+    def test_example_is_complete(self):
+        self.assertEqual(self.codes(strict=True), {})
+
+    def test_counterexample_must_be_caught(self):
+        self.claim(counterexample={"text": "потеря", "log": [self.GOOD]})
+        self.assertEqual(self.codes(), {"counterexample_passes": "BLOCK"})
+        self.claim(counterexample={"text": "потеря", "log": [{"event": "ETL.MAGIC"}]})
+        self.assertEqual(self.codes(), {"counterexample_unknown_event": "BLOCK"})
+        for bad in ("потеря", {"text": "потеря"}, {"text": "", "log": [self.GOOD]}, {"text": "x", "log": [{"detail": {}}]}):
+            self.claim(counterexample=bad)
+            self.assertEqual(self.codes(), {"bad_counterexample": "BLOCK"}, bad)
+
+    def test_violation_next_to_a_good_record(self):
+        only_match = [self.fz["claims"][0]["expect"][0]]
+        self.claim(expect=only_match)
+        self.assertEqual(self.codes(), {})
+        self.assertEqual(self.codes(records=[self.GOOD]), {"counterexample_masked": "WARN"})
+        self.claim()
+        self.assertEqual(self.codes(records=[self.GOOD]), {}, "условие none замечает нарушение и рядом с правильной записью")
+
+    def test_what_the_claim_shows(self):
+        self.claim(shows="setting")
+        self.assertEqual(self.codes(), {"claim_shows_setting": "WARN", "req_no_outcome": "WARN"})
+        self.claim(shows="action")
+        self.assertEqual(self.codes(strict=True), {"req_no_outcome": "BLOCK"})
+        self.claim(shows="ok")
+        self.assertEqual(self.codes(), {"bad_shows": "BLOCK"})
+
+    def test_named_test_must_exist(self):
+        for t in ("tests/test_lost.py::test_lost", "tests/nope.py::test_x", "tests/test_lost.py"):
+            self.claim(tests=[t])
+            self.assertEqual(self.codes(), {"claim_test_missing": "BLOCK"}, t)
+
+    def test_empty_fields_warn_and_block_only_when_strict(self):
+        self.claim(drop=("counterexample", "shows", "tests"))
+        names = {"claim_no_counterexample", "claim_no_shows", "claim_no_test"}
+        self.assertEqual(self.codes(), dict.fromkeys(names, "WARN"))
+        self.assertEqual(self.codes(strict=True), dict.fromkeys(names, "BLOCK"))
+        reg = self.root / self.REG
+        reg.write_text(reg.read_text(encoding="utf-8").replace('"must"', '"should"'), encoding="utf-8")
+        self.assertEqual(self.codes(strict=True), dict.fromkeys(names, "WARN"))
+
+    def test_contract_diff_sees_changed_claims(self):
+        def diff():
+            return {x.code for x in grace7.contract_diff(self.SRC, self.root, self.REG, None) if x.severity == "BLOCK"}
+        self.assertEqual(diff(), set())
+        self.claim(expect=[{"match": {"event": "ETL.DONE"}}])
+        self.assertEqual(diff(), {"claim_changed"})
+        self.claim(drop=("tests",))
+        self.assertEqual(diff(), {"claim_weakened"})
+        self.claim(shows="action")
+        self.assertEqual(diff(), {"claim_weakened"})
+        self.claim(id="C2")
+        self.assertEqual(diff(), {"claim_removed"})
+
+    def test_tests_are_not_mutated(self):
+        self.assertFalse([m for m in grace7.collect(self.root, ("emit",), (), None, 1) if m["file"].startswith("tests/")])
+
+
 if __name__ == "__main__":
     unittest.main()

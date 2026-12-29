@@ -18,6 +18,7 @@
 | `... contract-diff --base-ref origin/main` | Ослабление контракта относительно базы (`--base-dir` — каталог вместо ревизии). Блокируют: модуль исчез, `<req>`/код события/экспорт убран из шапки, новое `<assumes>`, требование удалено из реестра, переведено из `elicited`/`assumed` в `rejected`/`superseded`/`open`, ослаблено по силе (`must` → `should`), стало допущением. Одобрение в `docs/approvals.jsonl` (`code`, `target`, `by`, `reason` не короче 10 символов) превращает блок в предупреждение, но только если `by` — `human:имя`. Одобрение `agent:имя` — `self_approval`, кроме случая действующего делегирования от человека в `docs/delegations.jsonl` (`granted_to`, `granted_by: human:…`, `scopes` — коды находок, `expires`, `revoked`). С `--approvers who.json` (`{"human:имя": [e-mail]}`) автор строки одобрения по `git blame` обязан быть среди адресов этого человека. Убранное из шапки `<decision>` — предупреждение. Плюс `docs/judges.json`: новый судья — `judge_added`, удалённый — `judge_removed`, снижение порога — `judge_threshold_lowered`, изменённый замер — `judge_measurement_changed`; одобрение `human:` в `approvals.jsonl` с `code` и `target` = id судьи превращает блок в предупреждение. |
 | `... sabotage --scenario "<команда> {root}"` | Для каждой строки модуля с комментарием-маркером `# REQ-NNNN` живого требования: копия проекта без этой строки → сценарий → `trace`. Требование осталось закрытым — `sabotage_survived`: доказательство не зависит от кода, который выполняет требование. Сценарий упал — `sabotage_crash` (слабый сигнал: маркер стоит на строке, без которой ломается синтаксис). |
 | `... faults --scenario "<команда> {root}" --tests "<команда>" [--exclude src/log.py] [--sample 200] [--list]` | Вносит в код (Python) по одной ошибке и показывает, кто её поймал: тесты, `trace`, падение сценария или никто. Тесты берут копию проекта из `GRACE_ROOT`. Строки «никто» — слепые места обоих методов, но среди них бывают ошибки, которые ничего не меняют: смотрит человек. Это сравнение, а не гейт. Для тестов unittest — ещё и список тех, что ни разу не поймали ошибку в одиночку. |
+| `... claims [--log <run.jsonl>] [--strict]` | Качество утверждений: контрпример прогоняется через `expect` и обязан не сойтись; `shows` — итог, действие или настройка; `tests` — тест на нарушение существует. Печатает долю требований с проверенным контрпримером. Шаг `gate`. |
 | `... passport [--init]` | Паспорт `docs/project.json`: полон ли, подходит ли уровень проверок, не перерос ли его проект. Если паспорт есть, `gate` требует шаги его уровня. Разбор — [project-passport.md](../../references/project-passport.md). |
 | `... acceptance-sheet --log <run.jsonl> --build <сборка> [--from <прошлый лист>]` | Лист приёмки для человека: итоги обязательных требований, выбор агента, непроверенное, допущения. При красных проверках не создаётся. Разбор — [human-acceptance.md](../../references/human-acceptance.md). |
 | `... acceptance-check <лист> --log <run.jsonl> [--approvers who.json]` | Можно ли выпускать: проверено, и лист заполнен человеком на этот код и этот прогон. Код 0 — можно. |
@@ -40,7 +41,7 @@
 
 ## Устройство
 
-`grace7.py` — точка входа: разбор команд и имена, которыми пользуются другие инструменты. Логика — в `grace7_lib/`, по модулю на тему: `core`, `headers`, `projections`, `registry`, `logs`, `claims`, `judges`, `tracing`, `contract`, `probes`, `faults`, `acceptance`, `passport`, `gates`, `trend`, `rollup`, `logdb`. У каждого модуля своя шапка `<module-contract>`; `scripts/check_all.sh` прогоняет по ним `lint --profile strict`, в том числе правило «не больше 800 строк». Точка входа без шапки, она проверяется только тестами. В другой проект копируют каталог `tools/grace7` целиком.
+`grace7.py` — точка входа: разбор команд и имена, которыми пользуются другие инструменты. Логика — в `grace7_lib/`, по модулю на тему: `core`, `headers`, `projections`, `registry`, `logs`, `claims`, `quality`, `judges`, `tracing`, `contract`, `probes`, `faults`, `acceptance`, `passport`, `gates`, `trend`, `rollup`, `logdb`. У каждого модуля своя шапка `<module-contract>`; `scripts/check_all.sh` прогоняет по ним `lint --profile strict`, в том числе правило «не больше 800 строк». Точка входа без шапки, она проверяется только тестами. В другой проект копируют каталог `tools/grace7` целиком.
 
 ## Шапка модуля
 
@@ -121,7 +122,7 @@ Rattle (Anthropic, декабрь 2026) не доверяет генератор
 ## Проверка
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 177 тестов
+python3 -m unittest discover -s tests -t .     # 185 тестов
 python3 grace7.py --root examples/mini lint --profile strict
 python3 grace7.py --root examples/mini trace --log examples/mini/logs/run.jsonl
 python3 grace7.py --root examples/mini sabotage --scenario "python3 $PWD/examples/run_mini.py {root}"

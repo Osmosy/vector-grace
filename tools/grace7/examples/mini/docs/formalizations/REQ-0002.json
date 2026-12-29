@@ -52,7 +52,19 @@
             "detail.exists_after": true
           }
         }
-      ]
+      ],
+      "shows": "outcome",
+      "counterexample": {
+        "text": "загрузка прошла, а файл остался на диске",
+        "log": [
+          {
+            "event": "UPL.TMP_CLEANED",
+            "detail": {
+              "exists_after": true
+            }
+          }
+        ]
+      }
     }
   ]
 }

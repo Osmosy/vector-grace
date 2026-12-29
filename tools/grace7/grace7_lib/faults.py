@@ -126,7 +126,7 @@ def collect(root: Path, skip_calls: tuple[str, ...], exclude: tuple[str, ...], s
     found = []
     for p in iter_sources(root):
         rel = p.relative_to(root).as_posix()
-        if p.suffix != ".py" or rel in exclude:
+        if p.suffix != ".py" or rel in exclude or {"tests", "test"} & set(rel.split("/")[:-1]):  # тесты — судья, а не подсудимый
             continue
         for m in mutants(p.read_text(encoding="utf-8"), skip_calls):
             found.append({"file": rel, **m})
