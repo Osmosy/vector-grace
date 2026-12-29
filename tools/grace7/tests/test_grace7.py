@@ -1458,5 +1458,54 @@ class EtlExample(unittest.TestCase):
         self.assertEqual(kpi.read_text(encoding="utf-8"), "мусор\n")
 
 
+class Faults(Base):
+    """Внесённые ошибки: что портим, что не портим и кому засчитываем поимку."""
+    SCENARIO = f"{sys.executable} {HERE}/examples/run_mini.py {{root}}"
+
+    def kinds(self, src):
+        return [(m["before"], m["after"]) for m in grace7.mutants(src)]
+
+    def test_log_arguments_and_texts_are_not_touched(self):
+        self.assertEqual(self.kinds('def f(a: int = 1):\n    """1 + 1"""\n    emit("X", n=a + 1, ok=a > 2)\n    s = f"{a + 1}"\n'), [("1", "2")])
+
+    def test_mutants_are_single_valid_and_respect_utf8(self):
+        src = 'def f(x):\n    имя = "ёж"; y = x < 3 and not имя\n    return y\n'
+        got = grace7.mutants(src)
+        self.assertEqual({m["kind"] for m in got}, {"логика", "сравнение", "константа", "возврат"})
+        for m in got:
+            compile(m["source"], "m", "exec")
+            self.assertNotEqual(m["source"], src)
+        self.assertIn(("x < 3", "x <= 3"), self.kinds(src))
+        self.assertIn(("a < b < c", "a < b <= c"), self.kinds("r = a < b < c\n"))
+
+    def run_faults(self, tests, pick):
+        found = [m for m in grace7.collect(self.root, ("emit",), ("src/log.py",), None, 1) if pick(m)]
+        return grace7.compare(self.root, found, "docs/requirements-registry.jsonl", "logs/run.jsonl", self.SCENARIO, tests)
+
+    def test_catch_is_credited_to_the_right_sensor(self):
+        t = self.tmp / "t.py"
+        t.write_text("import os, sys\nsrc = open(os.environ['GRACE_ROOT'] + '/src/upload/upload.py').read()\n"
+                     "if 'continue' not in src:\n    print('FAIL: test_loop (x)')\n    sys.exit(1)\n", encoding="utf-8")
+        rows, bad = self.run_faults(f"{sys.executable} {t}", lambda m: m["before"] in ("os.remove(path)", "continue", "return digest")
+                                    or m["after"] == "return None" and m["file"] == "src/config.py")
+        self.assertEqual(bad, [])
+        got = {r["before"].split("(")[0]: (r["smoke"], r["trace"], r["tests"]) for r in rows}
+        self.assertEqual(got, {"return Config": (True, False, False), "return digest": (False, False, False),
+                               "continue": (False, True, True), "os.remove": (False, True, False)})
+        s = grace7.summary(rows)
+        self.assertEqual((s["both"], s["only_trace"], s["only_smoke"], s["none"]), (1, 1, 1, 1))
+
+    def test_red_baseline_compares_nothing(self):
+        rows, bad = self.run_faults(f"{sys.executable} -c 'raise SystemExit(1)'", lambda m: True)
+        self.assertEqual((rows, [x.code for x in bad]), ([], ["baseline_red"]))
+
+    def test_project_is_not_modified_and_sample_is_stable(self):
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        self.run_faults("true", lambda m: m["before"] == "continue")
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
+        a, b = ([m["id"] for m in grace7.collect(self.root, ("emit",), (), 5, 7)] for _ in range(2))
+        self.assertEqual((a, len(a)), (b, 5))
+
+
 if __name__ == "__main__":
     unittest.main()

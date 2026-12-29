@@ -14,6 +14,9 @@ EX = TOOLS / "examples"
 SCENARIOS = {"mini": f"{sys.executable} {EX}/run_mini.py {{root}}",
              "backlog": f"{sys.executable} {EX}/run_backlog.py 1 {{root}}/logs/run.jsonl",
              "etl": f"{sys.executable} {EX}/run_etl.py {{root}}/logs --healthy"}
+# Разведка после результата, в протоколе её не было: что останется, если писать тесты только на обычный ход работы.
+HAPPY = {"test_defaults", "test_put_returns_checksum", "test_success_removes_file", "test_queue_is_drained_within_capacity",
+         "test_every_good_invoice_is_loaded_in_batches"}
 LABELS = ("требование", "поведение", "отчёт")
 
 
@@ -46,6 +49,16 @@ def render(rows: list[dict]) -> str:
         out += ["", f"## {title}", ""]
         out += [f"- `{r['subject']}` {r['id']}, {r['file']}:{r['line']}, {r['label']}: `{r['before'][:70]}` → `{r['after'][:70]}`"
                 + (" — сценарий упал" if r["smoke"] else "") for r in rows if pick(r)] or ["Нет."]
+    out += ["", "## Разведка после результата: только тесты обычного хода", "",
+            "| Разметка | Ошибок | Тесты пропустили | Из них поймали доказательства |", "|---|---|---|---|"]
+    for label in LABELS:
+        part = [r for r in rows if r["label"] == label]
+        missed = [r for r in part if not HAPPY & set(r["failed"])]
+        out.append(f"| {label} | {len(part)} | {len(missed)} | {sum(r['trace'] for r in missed)} |")
+    out += ["", "## Тесты, которые ни разу не поймали ошибку в одиночку", ""]
+    for name in SCENARIOS:
+        lazy = grace7.summary([r for r in rows if r["subject"] == name])["tests_never_alone"]
+        out += [f"- `{name}`: {', '.join(f'`{t}`' for t in lazy) or 'таких нет'}"]
     return "\n".join(out) + "\n"
 
 

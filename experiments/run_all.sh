@@ -26,3 +26,6 @@ hr "requirements-bridge: неоднозначность требования «�
 
 hr "semantic-judge: порог судьи из замера на подделках"
 (cd semantic-judge && python3 -m unittest -q test_measure)
+
+hr "fault-catching: тесты против доказательств, сверка с сохранённым результатом"
+python3 fault-catching/run.py --check
