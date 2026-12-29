@@ -80,7 +80,7 @@ from grace7_lib.claims import _get, claim_findings, expect_holds, match_record  
 from grace7_lib.contract import contract_diff, load_approvals, materialize_ref  # noqa: E402
 from grace7_lib.core import (  # noqa: E402
     AGENT_RE, DEAD_STATUSES, EXIT_BAD_INPUT, EXIT_BLOCK, EXIT_CANNOT_RUN, EXIT_OK, Finding, HUMAN_RE,
-    LIVE_STATUSES, OBLIGATION_KINDS, SUBSTRATES, _short, resolve_input,
+    LIVE_STATUSES, OBLIGATION_KINDS, SUBSTRATES, _short, resolve_input, text_sha256,
 )
 from grace7_lib.faults import collect, compare, mutants, summary  # noqa: E402
 from grace7_lib.gates import BRIEF_BEGIN, GATE_STEPS, brief, gate, render_brief  # noqa: E402
