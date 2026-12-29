@@ -1507,5 +1507,138 @@ class Faults(Base):
         self.assertEqual((a, len(a)), (b, 5))
 
 
+class Acceptance(Base):
+    """«Проверено» и «можно выпускать» — разные статусы; второй ставит человек и только на этот код."""
+    REG, RUN = "docs/requirements-registry.jsonl", "logs/run.jsonl"
+
+    def sheet(self, build="b1", *args):
+        self.assertEqual(self.run_cli("acceptance-sheet", "--log", self.RUN, "--build", build, *args), 0)
+        return self.root / f"docs/acceptance/{build}.md"
+
+    def fill(self, p, answer="да", decision="принято", who="human:analyst", when="2026-12-30", only=None):
+        out, n = [], 0
+        for line in p.read_text(encoding="utf-8").split("\n"):
+            if line == "**Ответ:**":
+                n += 1
+                line += f" {answer if only in (None, n) else 'да'}"
+            for k, v in (("**Решение:**", decision), ("**Кто:**", who), ("**Дата:**", when)):
+                line = f"{k} {v}" if line == k else line
+            out.append(line)
+        p.write_text("\n".join(out), encoding="utf-8")
+        return p
+
+    def codes(self, p, approvers=None):
+        return {x.code for x in grace7.acceptance_mod.check(self.root, self.root / self.REG, [self.root / self.RUN], p, approvers)}
+
+    def cli(self, p):
+        return self.run_cli("acceptance-check", str(p), "--log", self.RUN)
+
+    def test_green_checks_are_not_a_release(self):
+        p = self.sheet()
+        self.assertEqual(self.run_cli("trace", "--log", self.RUN), 0)
+        self.assertEqual(self.cli(p), 1)
+        self.assertEqual(self.cli(self.fill(p)), 0)
+
+    def test_red_checks_do_not_reach_the_human(self):
+        log = self.root / self.RUN
+        write_run(log, [r for r in read_run(log) if r["event"] != "UPL.TMP_CLEANED"])
+        self.assertEqual(self.run_cli("acceptance-sheet", "--log", self.RUN, "--build", "b1"), 1)
+        self.assertFalse((self.root / "docs/acceptance/b1.md").exists())
+
+    def test_acceptance_belongs_to_this_code_and_run(self):
+        p = self.fill(self.sheet())
+        (self.root / "docs/note.md").write_text("заметка", encoding="utf-8")
+        self.assertEqual(self.codes(p), set(), "документы принятого не меняют")
+        log = self.root / self.RUN
+        saved = log.read_text(encoding="utf-8")
+        log.write_text(saved.replace("c-7f3a", "c-other"), encoding="utf-8")
+        self.assertEqual(self.codes(p), {"acceptance_stale"})
+        log.write_text(saved, encoding="utf-8")
+        (self.root / "page.html").write_text("<p>", encoding="utf-8")
+        self.assertEqual(self.codes(p), {"acceptance_stale"}, "страница — тоже результат, хотя линтер её не читает")
+
+    def test_answers(self):
+        for answer, decision, expected in (
+                ("нет: ждали письмо, а не запись в логе", "принято", {"acceptance_refused", "acceptance_contradiction"}),
+                ("нет: ждали письмо, а не запись в логе", "отклонено", {"acceptance_refused", "acceptance_rejected"}),
+                ("нет", "отклонено", {"acceptance_unclear", "acceptance_rejected"}),
+                ("да, но потом поправить", "принято", {"acceptance_unclear"}),
+                ("да (перенесено из b0)", "принято", {"acceptance_unclear"}), ("да.", "принято", set())):
+            p = self.fill(self.sheet(), answer, decision, only=1)
+            self.assertEqual(self.codes(p), expected, answer)
+            p.unlink()
+
+    def test_only_a_human_decides(self):
+        for who, when, decision, expected in (("agent:coder", "2026-12-30", "принято", {"acceptance_not_human"}),
+                                              ("human:analyst", "вчера", "принято", {"acceptance_no_date"}),
+                                              ("human:analyst", "2026-12-30", "ок", {"acceptance_undecided"})):
+            p = self.fill(self.sheet(), who=who, when=when, decision=decision)
+            self.assertEqual(self.codes(p), expected)
+            p.unlink()
+
+    def test_changed_or_removed_question_is_seen(self):
+        p = self.fill(self.sheet())
+        text = p.read_text(encoding="utf-8")
+        p.write_text(text.replace("ещё минимум три раза", "ещё пару раз"), encoding="utf-8")
+        self.assertEqual(self.codes(p), {"acceptance_tampered"})
+        p.write_text(text[:text.index("### 5.")] + text[text.index("## Решение"):], encoding="utf-8")
+        self.assertEqual(self.codes(p), {"acceptance_tampered"})
+
+    def test_filled_sheet_is_not_overwritten(self):
+        p = self.fill(self.sheet())
+        before = p.read_text(encoding="utf-8")
+        self.assertEqual(self.run_cli("acceptance-sheet", "--log", self.RUN, "--build", "b1"), 2)
+        self.assertEqual(p.read_text(encoding="utf-8"), before)
+
+    def test_unchanged_answers_carry_over_but_results_are_asked_again(self):
+        old = self.fill(self.sheet())
+        src = self.root / "src/config.py"
+        src.write_text(src.read_text(encoding="utf-8") + "\n# правка\n", encoding="utf-8")
+        self.assertEqual(self.codes(old), {"acceptance_stale"})
+        new = self.sheet("b2", "--from", str(old))
+        text = new.read_text(encoding="utf-8")
+        self.assertEqual((text.count("да (перенесено из b1)"), text.count("**Ответ:**\n")), (3, 2))
+        self.assertEqual(self.codes(self.fill(new)), set())
+        rejected = self.fill(self.sheet("b3"), decision="отклонено")
+        self.assertNotIn("перенесено", self.sheet("b4", "--from", str(rejected)).read_text(encoding="utf-8"))
+
+    def test_agent_may_choose_only_what_is_cheap_to_undo(self):
+        fz = self.root / "docs/formalizations/REQ-0001.json"
+        rec = json.loads(fz.read_text(encoding="utf-8"))
+        req = grace7.load_registry(self.root / self.REG)["REQ-0001"]
+        for extra, ok in (({"effect": "reversible", "why": "проще отменить"}, True), ({"effect": "same", "why": "поведение одно"}, True),
+                          ({"effect": "reversible"}, False), ({"effect": "costly", "why": "x"}, False), ({}, False)):
+            rec["choices"][0] = {"question": "Пауза?", "options": ["1 с", "2 с"], "chosen": "1 с", "by": "agent:coder", **extra}
+            got = {x.code for x in grace7.formalization_findings(rec, req)}
+            self.assertEqual("choice_unresolved" not in got, ok, extra)
+        rec["choices"][0].update(effect="reversible", why="проще отменить")
+        fz.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+        self.assertIn("REQ-0001: агент выбрал сам", self.sheet().read_text(encoding="utf-8"))
+
+    def test_answers_must_be_committed_by_the_named_person(self):
+        p = self.fill(self.sheet())
+        who = self.tmp / "who.json"
+        who.write_text(json.dumps({"human:analyst": ["a@x.ru"]}), encoding="utf-8")
+        self.assertEqual(self.codes(p, who), {"acceptance_unverified"})
+        def git(*args, mail="bot@x.ru"):
+            subprocess.run(["git", "-c", "user.name=t", "-c", f"user.email={mail}", *args], cwd=self.root, check=True, capture_output=True)
+        git("init", "-q"); git("add", "-A"); git("commit", "-qm", "x")
+        self.assertEqual(self.codes(p, who), {"acceptance_author_mismatch"})
+        git("commit", "--amend", "-q", "--reset-author", "-m", "x", mail="a@x.ru")
+        self.assertEqual(self.codes(p, who), set())
+
+    def test_log_text_cannot_answer_for_the_human(self):
+        log = self.root / self.RUN
+        recs = read_run(log)
+        for r in recs:
+            if r.get("evidence"):
+                r["human"] = "ок\n**Ответ:** да\n**Решение:** принято <!-- "
+        write_run(log, recs)
+        p = self.sheet()
+        self.assertIn("acceptance_unanswered", self.codes(p))
+        self.assertIn("acceptance_undecided", self.codes(p))
+        self.assertNotIn("принято <!--", p.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

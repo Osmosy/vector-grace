@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 from . import trend as trend_mod
-from .core import Finding, HUMAN_RE, text_sha256
+from .core import AGENT_RE, Finding, HUMAN_RE, text_sha256
 
 
 def load_registry(path: Path) -> dict[str, dict]:
@@ -34,6 +34,9 @@ def load_registry(path: Path) -> dict[str, dict]:
 
 TIERS = {"semantic": 0, "algorithmic": 1, "formal": 2}
 SEMANTIC_VERDICTS = ("holds", "violated", "unclear")
+# что меняет выбор прочтения: same — поведение одинаково; reversible — отменить легко, человек увидит на приёмке.
+# Всё остальное, в том числе неуказанное, решает человек до кода.
+AGENT_EFFECTS = ("same", "reversible")
 FORMALIZATIONS_REL = "docs/formalizations"
 
 
@@ -97,8 +100,12 @@ def formalization_findings(fz: dict, req: dict | None) -> list[Finding]:
         for i, c in enumerate(choices, 1):
             if not str(c.get("question", "")).strip() or not str(c.get("chosen", "")).strip():
                 f.append(Finding("BLOCK", "choice_unresolved", where, f"выбор {i}: нет вопроса или ответа"))
+            elif AGENT_RE.match(str(c.get("by", ""))) and c.get("effect") in AGENT_EFFECTS:
+                if not str(c.get("why", "")).strip():
+                    f.append(Finding("BLOCK", "choice_unresolved", where, f"выбор {i}: агент выбрал сам, но не написал why"))
             elif not HUMAN_RE.match(str(c.get("by", ""))):
-                f.append(Finding("BLOCK", "choice_unresolved", where, f"выбор {i} сделал не человек ({c.get('by') or 'никто'})"))
+                f.append(Finding("BLOCK", "choice_unresolved", where, f"выбор {i} сделал не человек ({c.get('by') or 'никто'}); агенту можно, "
+                                 f"только если effect — {' или '.join(AGENT_EFFECTS)}"))
     nc = fz.get("not_covered")
     if not (isinstance(nc, list) and nc and all(isinstance(x, str) and x.strip() for x in nc)):
         f.append(Finding("BLOCK", "not_covered_undeclared", where, "not_covered пуст: что формализация НЕ покрывает, пишется явно"))

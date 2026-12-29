@@ -133,7 +133,8 @@ def render_brief(root: Path, registry_rel: str, logs: list[Path]) -> str:
         out += [f"- {k['id']} — {k['title']} ({k['status'] or 'статус не указан'})" for k in open_ki] or ["- Открытых нет."]
         out.append(f"- Закрытых: {len(ki) - len(open_ki)} (`docs/known-issues.md`).")
     out += ["", "## Как принять изменение", "",
-            "`python3 tools/grace7/grace7.py --root . gate --log <run.jsonl> --base-ref origin/main` — «готово» только при коде выхода 0.",
+            "`python3 tools/grace7/grace7.py --root . gate --log <run.jsonl> --base-ref origin/main` — «проверено» только при коде выхода 0.",
+            "Проверено — ещё не «можно выпускать»: это решает человек, `grace7.py acceptance-check`.",
             "Не ослабляй контракт ради зелёного; открытое обязательство назови.", "", BRIEF_END]
     return "\n".join(out) + "\n"
 
