@@ -54,7 +54,20 @@
             }
           }
         }
-      ]
+      ],
+      "shows": "outcome",
+      "counterexample": {
+        "text": "старейшее задание ждёт больше часа",
+        "log": [
+          {
+            "event": "WRK.SNAPSHOT",
+            "detail": {
+              "processed": 42,
+              "oldest_age_s": 4000
+            }
+          }
+        ]
+      }
     }
   ],
   "trends": [

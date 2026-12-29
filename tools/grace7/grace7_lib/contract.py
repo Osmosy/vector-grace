@@ -146,6 +146,17 @@ def contract_diff(base: Path, root: Path, registry_rel: str, approvals: Path | N
             raw.append(("WARN", "formalization_changed", rid, f"{rid}: прочтение требования изменено — сверь выборы"))
         if n is None:
             continue
+        oc, nc = ({c.get("id"): c for c in x.get("claims") or [] if isinstance(c, dict)} for x in (o, n))
+        for cid, c in sorted(oc.items(), key=lambda kv: str(kv[0])):
+            new_c = nc.get(cid)
+            if new_c is None:
+                raw.append(("BLOCK", "claim_removed", f"{rid}:{cid}", f"{rid}: утверждение {cid} убрано — «{_short(c.get('text', ''), 60)}»"))
+                continue
+            if any(c.get(k) != new_c.get(k) for k in ("check", "expect", "depends_on")):
+                raw.append(("BLOCK", "claim_changed", f"{rid}:{cid}", f"{rid}: у утверждения {cid} изменён способ проверки или ожидаемые данные"))
+            gone = [k for k in ("counterexample", "tests") if c.get(k) and not new_c.get(k)]
+            if gone or (c.get("shows") != new_c.get("shows") and c.get("shows") is not None):
+                raw.append(("BLOCK", "claim_weakened", f"{rid}:{cid}", f"{rid}: у утверждения {cid} убрано или изменено: {', '.join(gone) or 'shows'}"))
         ot, nt = ({t.get("id"): t for t in x.get("trends") or [] if isinstance(t, dict)} for x in (o, n))
         for tid, t in sorted(ot.items(), key=lambda kv: str(kv[0])):
             new_t = nt.get(tid)

@@ -89,6 +89,7 @@ from grace7_lib.judges import judge_findings  # noqa: E402
 from grace7_lib.logs import check_log, iter_log, log_losses, loss_findings, read_log  # noqa: E402
 from grace7_lib.probes import comment_markers, formalize_skeleton, isolation, sabotage  # noqa: E402
 from grace7_lib.projections import BEGIN, agents_md  # noqa: E402
+from grace7_lib.quality import check_quality  # noqa: E402
 from grace7_lib.registry import TIERS, formalization_findings, load_formalizations, load_registry  # noqa: E402
 from grace7_lib.tracing import (  # noqa: E402
     assumptions, check_trends, formalizability, formalizability_line, kpi_append, kpi_row, live_trends,
@@ -196,6 +197,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--require", default=None,
                    help=f"обязательные шаги через запятую ({', '.join(GATE_STEPS)}); пропуск — код выхода 3. По умолчанию trace, '' — ничего; "
                         f"если есть {passport_mod.PASSPORT_REL}, шаги его уровня обязательны всегда")
+    p = sub.add_parser("claims", help="качество утверждений: ловят ли нарушение, показывают ли итог, есть ли тест")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
+    p.add_argument("--log", action="append", default=[], help="лог прогона: видно, не заслоняет ли правильная запись нарушение")
+    p.add_argument("--strict", action="store_true", help="пустые поля у обязательных требований — блок (так на полном уровне паспорта)")
     p = sub.add_parser("passport", help="паспорт проекта: подходит ли уровень проверок и не перерос ли его проект")
     p.add_argument("--init", action="store_true", help="создать заготовку docs/project.json")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl")
@@ -385,6 +390,19 @@ def main(argv: list[str] | None = None) -> int:
         f = [Finding("WARN", "acceptance_too_long", str(out), f"вопросов {n['questions']}: лист длиннее {acceptance_mod.TOO_MANY} "
                      "подписывают не читая — принимай частями")] if n["questions"] - n["carried"] > acceptance_mod.TOO_MANY else []
         return report(f, a.json, {"sheet": str(out), **n})
+    if a.cmd == "claims":
+        reg, logs = resolve_input(root, a.registry), [resolve_input(root, x) for x in a.log]
+        missing = [str(x) for x in [reg, *logs] if not x.is_file()]
+        if missing:
+            print("нет файла: " + ", ".join(missing), file=sys.stderr)
+            return EXIT_BAD_INPUT
+        s, f = check_quality(root, reg, logs, a.strict)
+        if not s["requirements"]:
+            print("ни у одного требования нет утверждений: проверять нечего", file=sys.stderr)
+            return EXIT_CANNOT_RUN
+        share = lambda k: f"{s[k]} из {s['requirements']} ({s[k] / s['requirements']:.0%})"
+        return report(f, a.json, s if a.json else {"требований с проверенным контрпримером": share("with_counterexample"),
+                                                   "с итогом для пользователя": share("with_outcome"), "с тестом на нарушение": share("with_test")})
     if a.cmd == "passport":
         size = passport_mod.measure(root, resolve_input(root, a.registry))
         try:

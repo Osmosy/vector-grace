@@ -46,6 +46,24 @@
             }
           }
         }
+      ],
+      "shows": "outcome",
+      "counterexample": {
+        "text": "счёт прошёл проверку, но в учётной системе его нет",
+        "log": [
+          {
+            "event": "ETL.DONE",
+            "detail": {
+              "extracted": 10,
+              "loaded": 9,
+              "rejected": 0,
+              "lost": 1
+            }
+          }
+        ]
+      },
+      "tests": [
+        "tests/test_lost.py::test_lost_invoice_turns_the_claim_red"
       ]
     }
   ]
