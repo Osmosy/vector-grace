@@ -4,16 +4,19 @@ python3 tools/grace7/examples/run_backlog.py ДНЕЙ ФАЙЛ_ЛОГА
 
 Мощность постоянна — 42 задания в час, приход начинается с 33 и растёт на 0,07 в час за сутки.
 """
+import os
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "backlog"))
+# GRACE_ROOT — копия проекта с внесённой ошибкой (`grace7.py faults`)
+sys.path.insert(0, os.environ.get("GRACE_ROOT") or str(Path(__file__).resolve().parent / "backlog"))
 import src.log as L  # noqa: E402
 from src.worker import Worker  # noqa: E402
 
 
 def main(days: int, out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
     start = datetime(2026, 6, 1, tzinfo=timezone.utc)
     worker, carry = Worker(42), 0.0
     with open(out, "w", encoding="utf-8") as L.stream:
