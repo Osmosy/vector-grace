@@ -21,7 +21,8 @@
 
 ## Как принять изменение
 
-`python3 tools/grace7/grace7.py --root . gate --log <run.jsonl> --base-ref origin/main` — «готово» только при коде выхода 0.
+`python3 tools/grace7/grace7.py --root . gate --log <run.jsonl> --base-ref origin/main` — «проверено» только при коде выхода 0.
+Проверено — ещё не «можно выпускать»: это решает человек, `grace7.py acceptance-check`.
 Не ослабляй контракт ради зелёного; открытое обязательство назови.
 
 <!-- grace7:brief-end -->

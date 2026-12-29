@@ -63,6 +63,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -73,6 +74,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # Команды ниже и внешний API: эти имена используют tools/workplan, experiments и тесты.
 from grace7_lib import rollup as rollup_mod  # noqa: E402
 from grace7_lib import trend as trend_mod  # noqa: E402
+from grace7_lib import acceptance as acceptance_mod  # noqa: E402
 from grace7_lib.claims import _get, claim_findings, expect_holds, match_record  # noqa: E402
 from grace7_lib.contract import contract_diff, load_approvals, materialize_ref  # noqa: E402
 from grace7_lib.core import (  # noqa: E402
@@ -86,7 +88,7 @@ from grace7_lib.judges import judge_findings  # noqa: E402
 from grace7_lib.logs import check_log, iter_log, log_losses, loss_findings, read_log  # noqa: E402
 from grace7_lib.probes import comment_markers, formalize_skeleton, isolation, sabotage  # noqa: E402
 from grace7_lib.projections import BEGIN, agents_md  # noqa: E402
-from grace7_lib.registry import TIERS, load_formalizations, load_registry  # noqa: E402
+from grace7_lib.registry import TIERS, formalization_findings, load_formalizations, load_registry  # noqa: E402
 from grace7_lib.tracing import (  # noqa: E402
     assumptions, check_trends, formalizability, formalizability_line, kpi_append, kpi_row, live_trends,
     render_trace_md, trace,
@@ -165,6 +167,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--timeout", type=int, default=20)
     p.add_argument("--list", action="store_true", help="только перечислить ошибки, ничего не запускать")
+    p = sub.add_parser("acceptance-sheet", help="лист приёмки: короткие вопросы человеку о том, чего машина проверить не может")
+    p.add_argument("--build", required=True, help="сборка, которую принимают; так же назовётся файл")
+    p.add_argument("--out", help="куда писать; по умолчанию docs/acceptance/<сборка>.md")
+    p.add_argument("--from", dest="previous", help="прошлый принятый лист: «да» на неизменившиеся вопросы переносятся, кроме итогов")
+    q = sub.add_parser("acceptance-check", help="можно ли выпускать: проверено и принято человеком")
+    q.add_argument("sheet", help="заполненный лист")
+    q.add_argument("--approvers", help='JSON {"human:имя": ["почта"]}: автор строк по git blame обязан совпасть')
+    for x in (p, q):
+        x.add_argument("--log", action="append", default=[], required=True, help="лог прогона, который смотрит человек")
+        x.add_argument("--review-log", action="append", default=[], help="лог ревью с семантическими вердиктами")
+        x.add_argument("--registry", default="docs/requirements-registry.jsonl")
     p = sub.add_parser("isolation", help="чекеры не импортируют проверяемый код")
     p.add_argument("--checkers", default="checkers")
     p.add_argument("--src", default="src")
@@ -331,6 +344,35 @@ def main(argv: list[str] | None = None) -> int:
             who = [w for w, k in (("тесты", "tests"), ("trace", "trace"), ("сценарий упал", "smoke")) if r[k]]
             print(f"{r['id']} {r['file']}:{r['line']} {r['kind']}: {r['before']} → {r['after']}  [{', '.join(who) or 'НИКТО'}]")
         return report([], False, s, summary="сравнение, а не гейт: код 0 при любом результате")
+    if a.cmd in ("acceptance-sheet", "acceptance-check"):
+        reg = resolve_input(root, a.registry)
+        logs, rlogs = ([resolve_input(root, x) for x in xs] for xs in (a.log, a.review_log))
+        extra_in = [resolve_input(root, x) for x in ((a.previous,) if a.cmd == "acceptance-sheet" else (a.sheet, a.approvers)) if x]
+        missing = [str(x) for x in [reg, *logs, *rlogs, *extra_in] if not x.is_file()]
+        if missing:
+            print("нет файла: " + ", ".join(missing), file=sys.stderr)
+            return EXIT_BAD_INPUT
+        blocks = acceptance_mod.verified(root, reg, logs, rlogs)
+        if a.cmd == "acceptance-check":
+            f = acceptance_mod.check(root, reg, logs, extra_in[0], extra_in[1] if a.approvers else None)
+            yes = lambda ok: "да" if ok else "нет"
+            return report(blocks + f, a.json, {"проверено": yes(not blocks), "принято человеком": yes(not f),
+                                               "можно выпускать": yes(not blocks and not f)})
+        if blocks:
+            return report(blocks, a.json, summary="сначала закрой проверки: время человека тратят на то, чего не поймала машина")
+        if not re.fullmatch(r"[\w.-]+", a.build):
+            print(f"--build {a.build}: буквы, цифры, точка, _ и -", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        out = root / (a.out or f"docs/acceptance/{a.build}.md")
+        if out.exists():
+            print(f"{out} уже есть: заполненный лист не перезаписываю", file=sys.stderr)
+            return EXIT_BAD_INPUT
+        text, n = acceptance_mod.render(root, reg, logs, a.build, extra_in[0].read_text(encoding="utf-8") if a.previous else None)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        f = [Finding("WARN", "acceptance_too_long", str(out), f"вопросов {n['questions']}: лист длиннее {acceptance_mod.TOO_MANY} "
+                     "подписывают не читая — принимай частями")] if n["questions"] - n["carried"] > acceptance_mod.TOO_MANY else []
+        return report(f, a.json, {"sheet": str(out), **n})
     if a.cmd == "isolation":
         return report(isolation(root, a.checkers, a.src), a.json)
     if a.cmd == "log-check":

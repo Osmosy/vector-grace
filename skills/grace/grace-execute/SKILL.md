@@ -57,7 +57,7 @@ python3 tools/grace7/grace7.py --root . trace --log logs/run.jsonl --md docs/tra
 - После каждой волны контроллер запускает `lint --profile strict` и `trace`; красное блокирует следующую волну.
 - Волна — пакеты работ из `docs/work-packages.jsonl` со статусом `approved`. Каждая сессия исполнителя — строка в `docs/work-log.jsonl`: пакет, агент, модель, начало и конец, ходы, токены, исход. Пишет её контроллер по факту, а не исполнитель по памяти. Пакет `done` ставит человек после `python3 tools/workplan/workplan.py --root . progress --log logs/run.jsonl`: процент считается из trace ([tools/workplan](../../../tools/workplan/README.md)).
 
-## Шаг 3. «Готово» — это gate, а не слово исполнителя
+## Шаг 3. «Проверено» — это gate, а не слово исполнителя
 
 ```bash
 python3 tools/grace7/grace7.py --root . gate --log logs/run.jsonl --base-ref origin/main \
@@ -65,4 +65,6 @@ python3 tools/grace7/grace7.py --root . gate --log logs/run.jsonl --base-ref ori
 python3 tools/grace7/grace7.py --root . brief --log logs/run.jsonl
 ```
 
-Код выхода 0 — готово; 1 — есть блокирующие находки; 3 — обязательный шаг не запущен. Отчёт человеку — матрица `docs/trace.md`, а не пересказ исполнителя о сделанном.
+Код выхода 0 — проверено; 1 — есть блокирующие находки; 3 — обязательный шаг не запущен. Отчёт человеку — матрица `docs/trace.md`, а не пересказ исполнителя о сделанном.
+
+**Выпускать решает человек.** После зелёного гейта собери лист: `acceptance-sheet --log logs/run.jsonl --build <сборка>` — и отдай его вместе с работающим результатом тому, кто ставил задачу. Сам лист не заполняй и имя `human:` не вписывай. «Можно выпускать» — только когда `acceptance-check` вернул 0 ([human-acceptance.md](../../../references/human-acceptance.md)).

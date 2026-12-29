@@ -55,6 +55,13 @@ rc=0; "${ET[@]}" trace --log "$TD/etl/run.jsonl" > "$TD/out" || rc=$?
 python3 tools/grace7/examples/run_etl.py "$TD/etl" --healthy
 "${ET[@]}" trace --log "$TD/etl/run.jsonl" > /dev/null
 echo OK
+hr "tools/grace7: приёмка — без ответов человека выпускать нельзя"
+cp -r tools/grace7/examples/mini "$TD/mini"
+AC=(python3 tools/grace7/grace7.py --root "$TD/mini")
+"${AC[@]}" acceptance-sheet --log logs/run.jsonl --build check > /dev/null
+rc=0; "${AC[@]}" acceptance-check docs/acceptance/check.md --log logs/run.jsonl > "$TD/out" || rc=$?
+{ [ "$rc" = 1 ] && grep -q "проверено: да" "$TD/out" && grep -q "можно выпускать: нет" "$TD/out"; } || { echo "ожидалось: проверено, но не принято"; exit 1; }
+echo OK
 hr "tools/workplan: пакеты работ на examples/mini"
 WP=(python3 tools/workplan/workplan.py --root tools/grace7/examples/mini)
 "${WP[@]}" lint | tail -1
