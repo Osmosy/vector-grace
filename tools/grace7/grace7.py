@@ -79,6 +79,7 @@ from grace7_lib.core import (  # noqa: E402
     AGENT_RE, DEAD_STATUSES, EXIT_BAD_INPUT, EXIT_BLOCK, EXIT_CANNOT_RUN, EXIT_OK, Finding, HUMAN_RE,
     LIVE_STATUSES, OBLIGATION_KINDS, SUBSTRATES, _short, resolve_input,
 )
+from grace7_lib.faults import collect, compare, mutants, summary  # noqa: E402
 from grace7_lib.gates import BRIEF_BEGIN, GATE_STEPS, brief, gate  # noqa: E402
 from grace7_lib.headers import body_checks, lint, scan  # noqa: E402
 from grace7_lib.judges import judge_findings  # noqa: E402
@@ -153,6 +154,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--log", default="logs/run.jsonl", help="куда сценарий пишет лог (относительно корня)")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl")
     p.add_argument("--timeout", type=int, default=120)
+    p = sub.add_parser("faults", help="внести в код по одной ошибке и сравнить, кто поймал: тесты, доказательства или никто")
+    p.add_argument("--registry", default="docs/requirements-registry.jsonl")
+    p.add_argument("--log", default="logs/run.jsonl", help="лог, который пишет сценарий (относительно корня копии)")
+    p.add_argument("--scenario", help="команда прогона; {root} — путь к копии проекта, он же в GRACE_ROOT")
+    p.add_argument("--tests", help="команда тестов; {root} и GRACE_ROOT — как у сценария")
+    p.add_argument("--exclude", action="append", default=[], help="файл, который не портить (относительно --root)")
+    p.add_argument("--skip-call", action="append", default=[], help="имя функции записи в лог; по умолчанию emit")
+    p.add_argument("--sample", type=int, help="случайная выборка вместо всех ошибок")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--timeout", type=int, default=20)
+    p.add_argument("--list", action="store_true", help="только перечислить ошибки, ничего не запускать")
     p = sub.add_parser("isolation", help="чекеры не импортируют проверяемый код")
     p.add_argument("--checkers", default="checkers")
     p.add_argument("--src", default="src")
@@ -301,6 +313,24 @@ def main(argv: list[str] | None = None) -> int:
             for r in results:
                 print(f"{r['verdict']:14} {r['req']:9} {r['where']}: {_short(r['line'], 70)}")
         return report(findings, a.json, {"mutants": len(results), "results": results} if a.json else None)
+    if a.cmd == "faults":
+        found = collect(root, tuple(a.skip_call) or ("emit",), tuple(a.exclude), a.sample, a.seed)
+        if a.list:
+            rows = [{k: m[k] for k in ("id", "file", "line", "kind", "before", "after")} for m in found]
+            print(json.dumps(rows, ensure_ascii=False, indent=1) if a.json else
+                  "\n".join(f"{m['id']} {m['file']}:{m['line']} {m['kind']}: {m['before']} → {m['after']}" for m in rows))
+            return EXIT_OK
+        if not found or not a.scenario or not a.tests:
+            print("faults: " + ("нечего портить: нет кода на Python" if not found else "нужны --scenario и --tests"), file=sys.stderr)
+            return EXIT_CANNOT_RUN if not found else EXIT_BAD_INPUT
+        rows, findings = compare(root, found, a.registry, a.log, a.scenario, a.tests, a.timeout)
+        s = summary(rows)
+        if a.json or findings:
+            return report(findings, a.json, {"summary": s, "faults": rows})
+        for r in rows:
+            who = [w for w, k in (("тесты", "tests"), ("trace", "trace"), ("сценарий упал", "smoke")) if r[k]]
+            print(f"{r['id']} {r['file']}:{r['line']} {r['kind']}: {r['before']} → {r['after']}  [{', '.join(who) or 'НИКТО'}]")
+        return report([], False, s, summary="сравнение, а не гейт: код 0 при любом результате")
     if a.cmd == "isolation":
         return report(isolation(root, a.checkers, a.src), a.json)
     if a.cmd == "log-check":

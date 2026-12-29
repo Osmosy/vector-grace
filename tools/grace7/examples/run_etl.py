@@ -2,10 +2,12 @@
 
 python3 tools/grace7/examples/run_etl.py КАТАЛОГ [--healthy]
 """
+import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "etl"))
+# GRACE_ROOT — копия проекта с внесённой ошибкой (`grace7.py faults`)
+sys.path.insert(0, os.environ.get("GRACE_ROOT") or str(Path(__file__).resolve().parent / "etl"))
 import src.log as L  # noqa: E402
 from src import etl  # noqa: E402
 

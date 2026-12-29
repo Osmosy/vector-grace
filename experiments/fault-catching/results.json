@@ -1,0 +1,836 @@
+[
+ {
+  "subject": "mini",
+  "label": "отчёт",
+  "id": "F001",
+  "file": "src/config.py",
+  "line": 14,
+  "kind": "константа",
+  "before": "True",
+  "after": "False",
+  "smoke": false,
+  "trace": false,
+  "tests": false,
+  "failed": []
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F002",
+  "file": "src/config.py",
+  "line": 23,
+  "kind": "логика",
+  "before": "not 1 <= retries <= 10",
+  "after": "(1 <= retries <= 10)",
+  "smoke": true,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_at_least_three_retries_even_if_configured_less",
+   "test_bounds",
+   "test_configured_retries_are_used",
+   "test_defaults",
+   "test_retry_then_success",
+   "test_success_removes_file"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F003",
+  "file": "src/config.py",
+  "line": 23,
+  "kind": "сравнение",
+  "before": "1 <= retries <= 10",
+  "after": "1 < retries <= 10",
+  "smoke": true,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_at_least_three_retries_even_if_configured_less",
+   "test_bounds"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F004",
+  "file": "src/config.py",
+  "line": 23,
+  "kind": "сравнение",
+  "before": "1 <= retries <= 10",
+  "after": "1 <= retries < 10",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_bounds"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F005",
+  "file": "src/config.py",
+  "line": 23,
+  "kind": "константа",
+  "before": "1",
+  "after": "2",
+  "smoke": true,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_at_least_three_retries_even_if_configured_less",
+   "test_bounds"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F006",
+  "file": "src/config.py",
+  "line": 23,
+  "kind": "константа",
+  "before": "10",
+  "after": "11",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_bounds"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F007",
+  "file": "src/config.py",
+  "line": 27,
+  "kind": "возврат",
+  "before": "return Config(retries=retries, timeout_s=timeout_s)",
+  "after": "return None",
+  "smoke": true,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_at_least_three_retries_even_if_configured_less",
+   "test_bounds",
+   "test_configured_retries_are_used",
+   "test_defaults",
+   "test_retry_then_success",
+   "test_success_removes_file"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F008",
+  "file": "src/upload/storage.py",
+  "line": 24,
+  "kind": "возврат",
+  "before": "return digest",
+  "after": "return None",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_put_returns_checksum",
+   "test_retry_then_success",
+   "test_success_removes_file"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F009",
+  "file": "src/upload/upload.py",
+  "line": 19,
+  "kind": "константа",
+  "before": "3",
+  "after": "4",
+  "smoke": false,
+  "trace": false,
+  "tests": false,
+  "failed": []
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F010",
+  "file": "src/upload/upload.py",
+  "line": 32,
+  "kind": "арифметика",
+  "before": "cfg.retries + 1",
+  "after": "(cfg.retries) - (1)",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_configured_retries_are_used"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F011",
+  "file": "src/upload/upload.py",
+  "line": 32,
+  "kind": "константа",
+  "before": "1",
+  "after": "2",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_configured_retries_are_used"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "требование",
+  "id": "F012",
+  "file": "src/upload/upload.py",
+  "line": 33,
+  "kind": "арифметика",
+  "before": "MIN_RETRIES + 1",
+  "after": "(MIN_RETRIES) - (1)",
+  "smoke": false,
+  "trace": true,
+  "tests": true,
+  "failed": [
+   "test_at_least_three_retries_even_if_configured_less"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F013",
+  "file": "src/upload/upload.py",
+  "line": 33,
+  "kind": "константа",
+  "before": "1",
+  "after": "2",
+  "smoke": false,
+  "trace": false,
+  "tests": false,
+  "failed": []
+ },
+ {
+  "subject": "mini",
+  "label": "требование",
+  "id": "F014",
+  "file": "src/upload/upload.py",
+  "line": 34,
+  "kind": "константа",
+  "before": "1",
+  "after": "2",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_at_least_three_retries_even_if_configured_less",
+   "test_configured_retries_are_used",
+   "test_retry_then_success",
+   "test_success_removes_file"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "требование",
+  "id": "F015",
+  "file": "src/upload/upload.py",
+  "line": 34,
+  "kind": "арифметика",
+  "before": "max_attempts + 1",
+  "after": "(max_attempts) - (1)",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_at_least_three_retries_even_if_configured_less",
+   "test_configured_retries_are_used"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F016",
+  "file": "src/upload/upload.py",
+  "line": 34,
+  "kind": "константа",
+  "before": "1",
+  "after": "2",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_configured_retries_are_used"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "требование",
+  "id": "F017",
+  "file": "src/upload/upload.py",
+  "line": 40,
+  "kind": "цикл",
+  "before": "continue",
+  "after": "break",
+  "smoke": false,
+  "trace": true,
+  "tests": true,
+  "failed": [
+   "test_at_least_three_retries_even_if_configured_less",
+   "test_configured_retries_are_used",
+   "test_retry_then_success"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F018",
+  "file": "src/upload/upload.py",
+  "line": 41,
+  "kind": "сравнение",
+  "before": "digest == hashlib.sha256(data).hexdigest()",
+  "after": "digest != hashlib.sha256(data).hexdigest()",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_retry_then_success",
+   "test_success_removes_file"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "отчёт",
+  "id": "F019",
+  "file": "src/upload/upload.py",
+  "line": 42,
+  "kind": "сравнение",
+  "before": "max_attempts - 1 >= MIN_RETRIES",
+  "after": "max_attempts - 1 > MIN_RETRIES",
+  "smoke": false,
+  "trace": false,
+  "tests": false,
+  "failed": []
+ },
+ {
+  "subject": "mini",
+  "label": "отчёт",
+  "id": "F020",
+  "file": "src/upload/upload.py",
+  "line": 42,
+  "kind": "арифметика",
+  "before": "max_attempts - 1",
+  "after": "(max_attempts) + (1)",
+  "smoke": false,
+  "trace": false,
+  "tests": false,
+  "failed": []
+ },
+ {
+  "subject": "mini",
+  "label": "отчёт",
+  "id": "F021",
+  "file": "src/upload/upload.py",
+  "line": 42,
+  "kind": "константа",
+  "before": "1",
+  "after": "2",
+  "smoke": false,
+  "trace": false,
+  "tests": false,
+  "failed": []
+ },
+ {
+  "subject": "mini",
+  "label": "требование",
+  "id": "F022",
+  "file": "src/upload/upload.py",
+  "line": 49,
+  "kind": "удалён вызов",
+  "before": "os.remove(path)",
+  "after": "pass",
+  "smoke": false,
+  "trace": true,
+  "tests": true,
+  "failed": [
+   "test_success_removes_file"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "отчёт",
+  "id": "F023",
+  "file": "src/upload/upload.py",
+  "line": 50,
+  "kind": "логика",
+  "before": "not os.path.exists(path)",
+  "after": "(os.path.exists(path))",
+  "smoke": false,
+  "trace": true,
+  "tests": false,
+  "failed": []
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F024",
+  "file": "src/upload/upload.py",
+  "line": 54,
+  "kind": "возврат",
+  "before": "return UploadResult(ok=ok, attempts=attempt)",
+  "after": "return None",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_retry_then_success",
+   "test_success_removes_file"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "поведение",
+  "id": "F025",
+  "file": "src/upload/upload.py",
+  "line": 58,
+  "kind": "возврат",
+  "before": "return UploadResult(ok=False, attempts=max_attempts)",
+  "after": "return None",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_at_least_three_retries_even_if_configured_less"
+  ]
+ },
+ {
+  "subject": "mini",
+  "label": "требование",
+  "id": "F026",
+  "file": "src/upload/upload.py",
+  "line": 58,
+  "kind": "константа",
+  "before": "False",
+  "after": "True",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_at_least_three_retries_even_if_configured_less"
+  ]
+ },
+ {
+  "subject": "backlog",
+  "label": "требование",
+  "id": "F001",
+  "file": "src/worker.py",
+  "line": 22,
+  "kind": "удалён вызов",
+  "before": "self.queue.extend(arrivals)",
+  "after": "pass",
+  "smoke": false,
+  "trace": true,
+  "tests": true,
+  "failed": [
+   "test_overflow_stays_and_ages"
+  ]
+ },
+ {
+  "subject": "backlog",
+  "label": "требование",
+  "id": "F002",
+  "file": "src/worker.py",
+  "line": 25,
+  "kind": "удалён вызов",
+  "before": "self.queue.popleft()",
+  "after": "pass",
+  "smoke": false,
+  "trace": true,
+  "tests": true,
+  "failed": [
+   "test_overflow_stays_and_ages",
+   "test_queue_is_drained_within_capacity"
+  ]
+ },
+ {
+  "subject": "backlog",
+  "label": "отчёт",
+  "id": "F003",
+  "file": "src/worker.py",
+  "line": 26,
+  "kind": "арифметика",
+  "before": "now - self.queue[0]",
+  "after": "(now) + (self.queue[0])",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_overflow_stays_and_ages"
+  ]
+ },
+ {
+  "subject": "backlog",
+  "label": "отчёт",
+  "id": "F004",
+  "file": "src/worker.py",
+  "line": 26,
+  "kind": "константа",
+  "before": "0",
+  "after": "1",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_overflow_stays_and_ages"
+  ]
+ },
+ {
+  "subject": "backlog",
+  "label": "отчёт",
+  "id": "F005",
+  "file": "src/worker.py",
+  "line": 26,
+  "kind": "логика",
+  "before": "self.queue",
+  "after": "not (self.queue)",
+  "smoke": true,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_overflow_stays_and_ages",
+   "test_queue_is_drained_within_capacity"
+  ]
+ },
+ {
+  "subject": "backlog",
+  "label": "отчёт",
+  "id": "F006",
+  "file": "src/worker.py",
+  "line": 26,
+  "kind": "константа",
+  "before": "0",
+  "after": "1",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_queue_is_drained_within_capacity"
+  ]
+ },
+ {
+  "subject": "backlog",
+  "label": "поведение",
+  "id": "F007",
+  "file": "src/worker.py",
+  "line": 27,
+  "kind": "возврат",
+  "before": "return log.emit(\"M-WORKER\", \"WRK.SNAPSHOT\", f\"c-{now:%Y%m%d%H}\", ts=now, req=[\"REQ-0001\"], # REQ-0001 detail={\"depth\": len(self.queue), \"oldest_age_s\": oldest, \"arrived\": len(arrivals), \"processed\": done, \"load\": round(done / self.capacity, 4)})",
+  "after": "return None",
+  "smoke": false,
+  "trace": true,
+  "tests": true,
+  "failed": [
+   "test_overflow_stays_and_ages",
+   "test_queue_is_drained_within_capacity"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F001",
+  "file": "src/etl.py",
+  "line": 14,
+  "kind": "константа",
+  "before": "10",
+  "after": "11",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_every_good_invoice_is_loaded_in_batches"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F002",
+  "file": "src/etl.py",
+  "line": 19,
+  "kind": "арифметика",
+  "before": "tables / f\"{phase}.jsonl\"",
+  "after": "(tables) * (f\"{phase}.jsonl\")",
+  "smoke": true,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_every_good_invoice_is_loaded_in_batches",
+   "test_non_positive_sum_is_rejected_with_reason",
+   "test_phase_tables_and_lost_rows"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F003",
+  "file": "src/etl.py",
+  "line": 20,
+  "kind": "удалён вызов",
+  "before": "f.writelines(json.dumps({\"proc\": log.proc, **r}, ensure_ascii=False) + \"\\n\" for r in rows)",
+  "after": "pass",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_non_positive_sum_is_rejected_with_reason",
+   "test_phase_tables_and_lost_rows"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F004",
+  "file": "src/etl.py",
+  "line": 20,
+  "kind": "арифметика",
+  "before": "json.dumps({\"proc\": log.proc, **r}, ensure_ascii=False) + \"\\n\"",
+  "after": "(json.dumps({\"proc\": log.proc, **r}, ensure_ascii=False)) - (\"\\n\")",
+  "smoke": true,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_every_good_invoice_is_loaded_in_batches",
+   "test_non_positive_sum_is_rejected_with_reason",
+   "test_phase_tables_and_lost_rows"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "отчёт",
+  "id": "F005",
+  "file": "src/etl.py",
+  "line": 20,
+  "kind": "константа",
+  "before": "False",
+  "after": "True",
+  "smoke": false,
+  "trace": false,
+  "tests": false,
+  "failed": []
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F006",
+  "file": "src/etl.py",
+  "line": 24,
+  "kind": "удалён вызов",
+  "before": "_save(tables, \"phase1\", [{\"cid\": \"c-run\", \"id\": r[\"id\"], \"sum\": r[\"sum\"]} for r in source])",
+  "after": "pass",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_phase_tables_and_lost_rows"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F007",
+  "file": "src/etl.py",
+  "line": 27,
+  "kind": "сравнение",
+  "before": "r[\"sum\"] > 0",
+  "after": "r[\"sum\"] >= 0",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_non_positive_sum_is_rejected_with_reason"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "требование",
+  "id": "F008",
+  "file": "src/etl.py",
+  "line": 27,
+  "kind": "константа",
+  "before": "0",
+  "after": "1",
+  "smoke": false,
+  "trace": false,
+  "tests": false,
+  "failed": []
+ },
+ {
+  "subject": "etl",
+  "label": "требование",
+  "id": "F009",
+  "file": "src/etl.py",
+  "line": 28,
+  "kind": "арифметика",
+  "before": "i + BATCH",
+  "after": "(i) - (BATCH)",
+  "smoke": false,
+  "trace": true,
+  "tests": true,
+  "failed": [
+   "test_every_good_invoice_is_loaded_in_batches",
+   "test_non_positive_sum_is_rejected_with_reason",
+   "test_phase_tables_and_lost_rows"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "требование",
+  "id": "F010",
+  "file": "src/etl.py",
+  "line": 28,
+  "kind": "константа",
+  "before": "0",
+  "after": "1",
+  "smoke": false,
+  "trace": true,
+  "tests": true,
+  "failed": [
+   "test_every_good_invoice_is_loaded_in_batches",
+   "test_non_positive_sum_is_rejected_with_reason",
+   "test_phase_tables_and_lost_rows"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "требование",
+  "id": "F011",
+  "file": "src/etl.py",
+  "line": 29,
+  "kind": "удалён вызов",
+  "before": "_save(tables, \"phase2\", [{\"cid\": c, \"id\": r[\"id\"], \"reject\": None} for c, rs in batches.items() for r in rs] + [{\"cid\": \"c-run\", \"id\": r[\"id\"], \"reject\": \"сумма не больше нуля\"} for r in source if r[\"sum\"] <= 0])",
+  "after": "pass",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_non_positive_sum_is_rejected_with_reason"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "требование",
+  "id": "F012",
+  "file": "src/etl.py",
+  "line": 29,
+  "kind": "арифметика",
+  "before": "[{\"cid\": c, \"id\": r[\"id\"], \"reject\": None} for c, rs in batches.items() for r in rs] + [{\"cid\": \"c-run\", \"id\": r[\"id\"], \"reject\": \"сумма не больше нуля\"} for r in source if r[\"sum\"] <= 0]",
+  "after": "([{\"cid\": c, \"id\": r[\"id\"], \"reject\": None} for c, rs in batches.items() for r in rs]) - ([{\"cid\": \"c-run\", \"id\": r[\"id\"], \"reject\": \"сумма не больше нуля\"} for r in source if r[\"sum\"] <= 0])",
+  "smoke": true,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_every_good_invoice_is_loaded_in_batches",
+   "test_non_positive_sum_is_rejected_with_reason",
+   "test_phase_tables_and_lost_rows"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "требование",
+  "id": "F013",
+  "file": "src/etl.py",
+  "line": 30,
+  "kind": "сравнение",
+  "before": "r[\"sum\"] <= 0",
+  "after": "r[\"sum\"] < 0",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_non_positive_sum_is_rejected_with_reason"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F014",
+  "file": "src/etl.py",
+  "line": 30,
+  "kind": "константа",
+  "before": "0",
+  "after": "1",
+  "smoke": false,
+  "trace": false,
+  "tests": false,
+  "failed": []
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F015",
+  "file": "src/etl.py",
+  "line": 40,
+  "kind": "удалён вызов",
+  "before": "_save(tables, \"phase3\", [{\"cid\": c, \"id\": r[\"id\"]} for c, rs in batches.items() for r in rs if r[\"id\"] in stored])",
+  "after": "pass",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_phase_tables_and_lost_rows"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F016",
+  "file": "src/etl.py",
+  "line": 40,
+  "kind": "сравнение",
+  "before": "r[\"id\"] in stored",
+  "after": "r[\"id\"] not in stored",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_phase_tables_and_lost_rows"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F017",
+  "file": "src/etl.py",
+  "line": 41,
+  "kind": "сравнение",
+  "before": "r[\"id\"] not in stored",
+  "after": "r[\"id\"] in stored",
+  "smoke": false,
+  "trace": true,
+  "tests": true,
+  "failed": [
+   "test_every_good_invoice_is_loaded_in_batches",
+   "test_phase_tables_and_lost_rows"
+  ]
+ },
+ {
+  "subject": "etl",
+  "label": "поведение",
+  "id": "F018",
+  "file": "src/etl.py",
+  "line": 45,
+  "kind": "возврат",
+  "before": "return lost",
+  "after": "return None",
+  "smoke": false,
+  "trace": false,
+  "tests": true,
+  "failed": [
+   "test_every_good_invoice_is_loaded_in_batches",
+   "test_phase_tables_and_lost_rows"
+  ]
+ }
+]
