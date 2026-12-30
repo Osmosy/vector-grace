@@ -3,6 +3,7 @@
 
     python3 measure.py counterexample [--runs-dir runs] [--wrap "unshare -rn"]
     python3 measure.py passport
+    python3 measure.py returned [--wrap "unshare -rn"]
 """
 from __future__ import annotations
 
@@ -50,7 +51,12 @@ def done(p: Path) -> dict | None:
     return json.loads((p / "done.json").read_text(encoding="utf-8")) if (p / "done.json").is_file() else None
 
 
-def measure_arm(root: Path, name: str, tests: Path, td: Path, wrap: str) -> dict:
+def lost_result(r: dict) -> bool:
+    """Ошибка вида «результат не дошёл до ответа»: вернулось None или удалено добавление в ответ."""
+    return r["kind"] == "возврат" or r["kind"] == "удалён вызов" and ".append(" in r["before"]
+
+
+def measure_arm(root: Path, name: str, tests: Path, td: Path, wrap: str, kinds: bool = False) -> dict:
     info = done(root)
     if info is None or info["problems"]:
         return {"valid": False, "why": "нет ответа" if info is None else info["problems"][0][:200], "tokens": sum(info["usage"].values()) if info else 0}
@@ -72,12 +78,14 @@ def measure_arm(root: Path, name: str, tests: Path, td: Path, wrap: str) -> dict
     has = lambda r, who: any(x.startswith(who + ".") for x in r["failed"])
     real = [r for r in rows if has(r, "oracle")]  # ошибка настоящая, если её видят скрытые проверки требований
     missed = [r for r in real if not has(r, "tests")]
+    lost = [r for r in real if lost_result(r)]
+    more = {"lost_result": len(lost), "trace_of_lost_result": sum(r["trace"] for r in lost)} if kinds else {}
     return {"valid": bool(real), "why": "" if real else "ни одна ошибка не нарушает требований", "faults": len(rows), "real": len(real),
             "trace": sum(r["trace"] for r in real), "smoke": sum(r["smoke"] for r in real), "tests": len(real) - len(missed),
             "tests_missed": len(missed), "trace_of_missed": sum(r["trace"] for r in missed),
             "false_alarms": sum(r["trace"] and not has(r, "oracle") for r in rows),
             "oracle_ok": len(good_oracle), "oracle_all": len(all_oracle), "tests_fair": len(fair), "tests_all": len(mine),
-            "problems_first": info["problems_first"], "repairs": info["repairs"], "tokens": sum(info["usage"].values())}
+            "problems_first": info["problems_first"], "repairs": info["repairs"], "tokens": sum(info["usage"].values()), **more}
 
 
 def counterexample(base: Path, wrap: str, td: Path) -> tuple[dict, str]:
@@ -106,6 +114,41 @@ def counterexample(base: Path, wrap: str, td: Path) -> tuple[dict, str]:
                        f"{s('trace_of_missed')} | {s('false_alarms')} | {mean(r['problems_first'] for r in good) if good else 0:.1f} | {mean(r['tokens'] for r in part):.0f} |")
     out += ["", "Ошибка считается настоящей, если её видят скрытые проверки требований. «Ложная тревога» — доказательства покраснели, а скрытые проверки нет: "
             "это либо придирка, либо пробел в самих скрытых проверках."]
+    bad = [r for r in rows if not r["valid"]]
+    if bad:
+        out += ["", "## Непригодные прогоны", ""] + [f"- {r['model']} {r['task']} {r['run']} {r['arm']}: {r['why']}" for r in bad]
+    return {"verdict": v, "rows": rows}, "\n".join(out) + "\n"
+
+
+def returned(base: Path, wrap: str, td: Path) -> tuple[dict, str]:
+    rows, arms = [], ("plain", "returned")
+    for run in sorted(p for p in base.glob("*/*/r*") if p.is_dir()):
+        model, name = run.parts[-3], run.parts[-2]
+        for arm in arms:
+            rows.append({"model": model, "task": name, "run": run.name, "arm": arm,
+                         **measure_arm(run / arm, name, run / "tests/test_app.py", td, wrap, kinds=True)})
+            print(f"{model} {name} {run.name} {arm}: " + (f"{rows[-1]['trace']}/{rows[-1]['real']}" if rows[-1]["valid"] else rows[-1]["why"][:80]), flush=True)
+    by = {(r["model"], r["task"], r["run"], r["arm"]): r for r in rows}
+    keys = sorted({k[:3] for k in by})
+    ok = [k for k in keys if all(by[(*k, x)]["valid"] for x in arms)]
+    v = verdict([tuple(by[(*k, x)]["trace"] / by[(*k, x)]["real"] for x in arms) for k in ok], len(keys))
+    out = ["# Доказательство по возвращаемому результату", "", "<!-- собрано measure.py; руками не править -->", "",
+           f"**По правилу, записанному заранее: {v['verdict']}.**", "", *_verdict_lines(v, "обычное доказательство", "по ответу"), "",
+           "| Модель | Ветка | Пригодно | Поймали доказательства | Результат не дошёл до ответа: поймано | Лишние тревоги | Замечаний до починки | Токенов на прогон |",
+           "|---|---|---|---|---|---|---|---|"]
+    for model in [*sorted({r["model"] for r in rows}), None]:
+        for arm in arms:
+            part = [r for r in rows if model in (None, r["model"]) and r["arm"] == arm]
+            good = [r for r in part if r["valid"]]
+            s = lambda k: sum(r[k] for r in good)
+            out.append(f"| {model or 'обе'} | {arm} | {len(good)} из {len(part)} | {_of(s('trace'), s('real'))} | {_of(s('trace_of_lost_result'), s('lost_result'))} | "
+                       f"{_of(s('false_alarms'), s('faults') - s('real'))} | {mean(r['problems_first'] for r in good) if good else 0:.1f} | {mean(r['tokens'] for r in part):.0f} |")
+    out += ["", "## Рядом с тестами другой модели", "", "Только прогоны, где вторая модель тесты сдала.", "",
+            "| Ветка | Прогонов | Настоящих ошибок | Поймали тесты | Пропустили тесты | Из них поймали доказательства |", "|---|---|---|---|---|---|"]
+    for arm in arms:
+        good = [r for r in rows if r["arm"] == arm and r["valid"] and r["tests_fair"]]
+        s = lambda k: sum(r[k] for r in good)
+        out.append(f"| {arm} | {len(good)} | {s('real')} | {_of(s('tests'), s('real'))} | {s('tests_missed')} | {s('trace_of_missed')} |")
     bad = [r for r in rows if not r["valid"]]
     if bad:
         out += ["", "## Непригодные прогоны", ""] + [f"- {r['model']} {r['task']} {r['run']} {r['arm']}: {r['why']}" for r in bad]
@@ -163,7 +206,7 @@ def _verdict_lines(v: dict, a: str, b: str) -> list[str]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("experiment", choices=("counterexample", "passport"))
+    ap.add_argument("experiment", choices=("counterexample", "passport", "returned"))
     ap.add_argument("--runs-dir", default=str(HERE / "runs"))
     ap.add_argument("--out", default=str(HERE))
     ap.add_argument("--wrap", default="")
@@ -176,7 +219,7 @@ def main(argv=None) -> int:
         print(f"нет прогонов: {base}; сначала run.py {a.experiment}", file=sys.stderr)
         return 2
     with tempfile.TemporaryDirectory() as td:
-        data, report = (counterexample if a.experiment == "counterexample" else passport)(base, a.wrap, Path(td))
+        data, report = {"counterexample": counterexample, "passport": passport, "returned": returned}[a.experiment](base, a.wrap, Path(td))
     (Path(a.out) / f"results-{a.experiment}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (Path(a.out) / f"report-{a.experiment}.md").write_text(report, encoding="utf-8")
     print(report)

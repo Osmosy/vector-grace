@@ -19,6 +19,7 @@ sys.path.append(str(HERE.parent / "markup-stability"))  # в конец: там 
 import grace7  # noqa: E402
 
 TASKS = ("payments", "booking", "packing")
+NEW_TASKS = ("cart", "timesheet", "stock")  # для замера returned: догадка родилась на TASKS, проверяем на других
 REQ_RE = re.compile(r"^- (REQ-\d{4})\. (.+)$", re.M)
 FORMAT = """
 # Формат ответа
