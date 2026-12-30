@@ -1,0 +1,65 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "В одной комнате нет двух пересекающихся броней",
+   "check": "test",
+   "why_check": "Каждое успешное бронирование помечается флагом conflict; флаг true означал бы размещение поверх чужой брони. Все бронируются только с conflict=false, записей с conflict=true нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REQUEST.BOOKED",
+      "detail.conflict": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST.BOOKED",
+      "detail.conflict": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Стык двух заявок (end == start) разрешён: обе бронируются в одну комнату",
+   "check": "test",
+   "why_check": "Вторая заявка бронируется в ту же комнату с флагом touch=true (граница совпадает с концом первой) и conflict=false, то есть стык не считается пересечением",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REQUEST.BOOKED",
+      "detail.room": "small",
+      "detail.touch": true,
+      "detail.conflict": false
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REQUEST.BOOKED",
+      "detail.room": "small"
+     },
+     "min": 2
+    }
+   ]
+  }
+ ]
+}

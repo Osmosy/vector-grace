@@ -1,0 +1,80 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Вес коробки после каждой укладки не превышает limit",
+   "check": "test",
+   "why_check": "каждая укладка пишет APP.BOX.PUT с detail.box_total (вес коробки после укладки), detail.limit и флагом box_over_limit (total > limit); проверяем, что укладки есть и ни одна не помечена перегрузом",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.PUT",
+      "detail.box_total": {
+       "exists": true
+      },
+      "detail.limit": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.PUT",
+      "detail.box_over_limit": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "в коробку с limit=10 положили товар весом 4 при уже занятых 8: total=12",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 0,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.BOX.PUT",
+      "detail": {
+       "box": 0,
+       "item": "a",
+       "weight": 8,
+       "box_total": 8,
+       "limit": 10,
+       "box_over_limit": false
+      }
+     },
+     {
+      "event": "APP.BOX.PUT",
+      "detail": {
+       "box": 0,
+       "item": "b",
+       "weight": 4,
+       "box_total": 12,
+       "limit": 10,
+       "box_over_limit": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

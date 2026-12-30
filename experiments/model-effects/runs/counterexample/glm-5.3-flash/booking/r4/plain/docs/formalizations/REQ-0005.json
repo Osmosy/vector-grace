@@ -1,0 +1,53 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Если подходящие комнаты есть, но все заняты в это время, заявка отклоняется: `no_room`.",
+ "req_text_sha256": "06ed22c6eaf0600325e3cfdc8ba5483deb6ef752f581e7a40265b3ca703530a5",
+ "tier": "algorithmic",
+ "statement": "Если подходящие комнаты есть, но все заняты в это время, заявка отклоняется: `no_room`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Если подходящие комнаты есть, но все заняты, заявка отклоняется с причиной no_room",
+   "check": "test",
+   "why_check": "Лог показывает событие APP.CANDIDATES, подтверждающее, что подходящие комнаты существуют (список fitting непуст), но свободных нет (count=0, rooms=[]), и последующее APP.REJECT с причиной no_room; booking отсутствует",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANDIDATES",
+      "detail.request": "r_conflict",
+      "detail.count": {
+       "eq": 0
+      },
+      "detail.rooms": []
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.request": "r_conflict",
+      "detail.reason": "no_room"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOK",
+      "detail.request": "r_conflict"
+     }
+    }
+   ]
+  }
+ ]
+}

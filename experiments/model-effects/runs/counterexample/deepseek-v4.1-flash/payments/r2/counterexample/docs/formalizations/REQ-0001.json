@@ -1,0 +1,215 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повтор платежа с уже встречавшимся id получает статус duplicate и reason null, а не обрабатывается как новый платёж.",
+   "check": "test",
+   "why_check": "Событие APP.PAYMENT.RESULT пишется на каждый платёж и содержит seen_before, status и reason. Наличие записи duplicate при seen_before=true подтверждает требуемый результат; отсутствие записей с seen_before=true и статусом не duplicate доказывает, что повтор не был обработан заново; отсутствие reason у duplicate подтверждает причину null.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": true,
+      "detail.status": "duplicate",
+      "detail.reason": {
+       "eq": null
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": true,
+      "detail.status": {
+       "ne": "duplicate"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.reason": {
+       "ne": null
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с корректной записью duplicate тот же повтор был дополнительно обработан как rejected.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-correct",
+       "seen_before": true,
+       "status": "duplicate",
+       "reason": null,
+       "original_status": "done",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-bad",
+       "seen_before": true,
+       "status": "rejected",
+       "reason": "funds",
+       "original_status": "rejected",
+       "balance_changed": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Если первый платёж с данным id был отклонён, его повтор всё равно получает duplicate и reason null.",
+   "check": "test",
+   "why_check": "В APP.PAYMENT.RESULT сохраняется original_status первого платежа. Запись duplicate с original_status=rejected подтверждает, что отклонённый id запомнен; запрет любого non-duplicate результата при seen_before=true доказывает, что повтор после отказа не обработан как новая попытка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.original_status": "rejected",
+      "detail.reason": {
+       "eq": null
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": true,
+      "detail.status": {
+       "ne": "duplicate"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": true,
+      "detail.status": "duplicate",
+      "detail.reason": {
+       "ne": null
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Корректный duplicate после отказа присутствует, но другой повтор после отказа снова был отклонён как funds.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-after-reject-ok",
+       "seen_before": true,
+       "status": "duplicate",
+       "reason": null,
+       "original_status": "rejected",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-after-reject-bad",
+       "seen_before": true,
+       "status": "rejected",
+       "reason": "funds",
+       "original_status": "rejected",
+       "balance_changed": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C3",
+   "text": "Повтор с уже встречавшимся id не изменяет остатки, в том числе если первый платёж был отклонён.",
+   "check": "test",
+   "why_check": "Результат duplicate обязан иметь balance_changed=false, а событие изменения баланса APP.BALANCE.CHANGED не должно существовать для платежа со статусом duplicate. Это фиксирует отсутствие любых списаний и зачислений по повтору независимо от статуса первого платежа.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": true,
+      "detail.status": "duplicate",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.balance_changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_status": "duplicate"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Корректный duplicate не изменил баланс, но другой duplicate списал деньги.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-dup-ok",
+       "seen_before": true,
+       "status": "duplicate",
+       "reason": null,
+       "original_status": "rejected",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-dup-bad",
+       "seen_before": true,
+       "status": "duplicate",
+       "reason": null,
+       "original_status": "done",
+       "balance_changed": true
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGED",
+      "detail": {
+       "payment_id": "p-dup-bad",
+       "account": "A",
+       "delta": -10.0,
+       "payment_status": "duplicate"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

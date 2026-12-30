@@ -1,0 +1,112 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Хрупкий товар весом не более limit всегда открывает новую эксклюзивную коробку и размещается в ней первым.",
+   "check": "test",
+   "why_check": "Для каждого размещения хрупкого товара APP.ITEM_PLACED обязан иметь openedNewBox = true, exclusiveBox = true и boxItemCountBefore = 0. Итоговый флаг дополнительно подтверждает выполнение правила для всех хрупких товаров.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.openedNewBox": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.exclusiveBox": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.boxItemCountBefore": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.fragileExclusiveAll": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.fragileExclusiveAll": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "В коробку, открытую для хрупкого товара, после него не помещается ни один другой товар; в ней остаётся ровно один товар.",
+   "check": "test",
+   "why_check": "Любое повторное размещение в эксклюзивной коробке дало бы boxItemCountBefore > 0 или boxItemCountAfter > 1. Закрытие такой коробки с количеством товаров, отличным от 1, запрещено; итоговый флаг подтверждает изоляцию.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.exclusiveBox": true,
+      "detail.boxItemCountBefore": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.exclusiveBox": true,
+      "detail.boxItemCountAfter": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX_CLOSED",
+      "detail.exclusiveBox": true,
+      "detail.itemCount": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.fragileBoxesStayAlone": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.fragileBoxesStayAlone": false
+     }
+    }
+   ]
+  }
+ ]
+}

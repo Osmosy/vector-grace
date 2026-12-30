@@ -1,0 +1,13 @@
+{
+ "model": "glm-5.3-flash",
+ "task": "booking",
+ "run": 3,
+ "arm": "none",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 434,
+  "completion_tokens": 310
+ },
+ "seconds": 6,
+ "problems": []
+}

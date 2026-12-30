@@ -1,0 +1,129 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Товар тяжелее limit не кладётся ни в какую коробку, а попадает в rejected",
+   "check": "test",
+   "why_check": "перегруженный товар логируется как APP.ITEM.REJECTED с overweight=true; любая попытка его уложить дала бы APP.ITEM.PLACED с over_limit=true (вес коробки превысил бы limit)",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.overweight": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.over_limit": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "перегруженный товар всё же уложили в коробку",
+    "log": [
+     {
+      "event": "APP.BOX.OPENED",
+      "detail": {
+       "box": 1,
+       "reason": "no_fit",
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "heavy",
+       "box": 1,
+       "weight": 12,
+       "box_weight_after": 12,
+       "over_limit": true,
+       "fragile": false,
+       "first_fit": true,
+       "into_locked": false
+      }
+     },
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item": "other",
+       "weight": 11,
+       "overweight": true,
+       "fragile": false,
+       "duplicate": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Хрупкий тяжёлый товар тоже отклоняется, а не получает отдельную коробку",
+   "check": "test",
+   "why_check": "отклонение логируется с fragile=true и overweight=true; если бы хрупкому открыли коробку, была бы запись APP.BOX.OPENED с reason=fragile и item_weight больше limit",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.overweight": true,
+      "detail.fragile": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.OPENED",
+      "detail.reason": "fragile",
+      "detail.item_weight": {
+       "gt": 10
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "хрупкому тяжёлому открыли коробку вместо отклонения",
+    "log": [
+     {
+      "event": "APP.BOX.OPENED",
+      "detail": {
+       "box": 1,
+       "reason": "fragile",
+       "limit": 10,
+       "item_weight": 12
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "fh",
+       "box": 1,
+       "weight": 12,
+       "box_weight_after": 12,
+       "over_limit": true,
+       "fragile": true,
+       "first_fit": true,
+       "into_locked": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

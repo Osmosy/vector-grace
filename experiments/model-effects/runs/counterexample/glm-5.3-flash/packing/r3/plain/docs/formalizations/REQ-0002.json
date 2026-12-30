@@ -1,0 +1,70 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Обычный товар кладётся в первую подходящую существующую коробку",
+   "check": "test",
+   "why_check": "товар c (вес 2) помещается в коробку 0 (4+4+2=10), поэтому событие открытия новой коробки для него отсутствует",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": false,
+      "detail.box_index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.OPEN",
+      "detail.reason": "no_fit",
+      "detail.for_item": "c"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Если обычный товар никуда не помещается, открывается новая коробка",
+   "check": "test",
+   "why_check": "в сценарии x1,x2,x3 при limit=10 товар x2 не помещается в коробку 0, открывается коробка 1, и x2 кладётся именно в неё",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.OPEN",
+      "detail.reason": "no_fit",
+      "detail.for_item": "x2",
+      "detail.box_index": 1
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.id": "x2",
+      "detail.box_index": 1
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

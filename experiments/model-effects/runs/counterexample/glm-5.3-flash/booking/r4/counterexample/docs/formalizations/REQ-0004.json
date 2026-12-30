@@ -1,0 +1,71 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Из свободных подходящих комнат выбирается комната с наименьшим числом мест",
+   "check": "test",
+   "why_check": "в логе видно событие выбора с числом кандидатов и забронирована именно меньшая комната; большая не забронирована",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ROOM.SELECTED",
+      "detail.request_id": "r",
+      "detail.candidates": 2
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BOOKED",
+      "detail.request_id": "r",
+      "detail.room": "small"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOKED",
+      "detail.request_id": "r",
+      "detail.room": "big"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "выбрана большая комната big вместо свободной меньшей small",
+    "log": [
+     {
+      "event": "APP.ROOM.SELECTED",
+      "detail": {
+       "request_id": "r",
+       "candidates": 2,
+       "room": "big"
+      }
+     },
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "request_id": "r",
+       "room": "big"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

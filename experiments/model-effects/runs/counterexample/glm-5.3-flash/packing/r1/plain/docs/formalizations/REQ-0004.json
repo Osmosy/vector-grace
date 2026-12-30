@@ -1,0 +1,81 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Товар тяжелее limit попадает в rejected с причиной over_limit и никуда не кладётся",
+   "check": "test",
+   "why_check": "ITEM.REJECTED с reason=over_limit обязан быть; у отклонённого товара нет ни ITEM.PLACED, ни BOX.OPENED, а превышение веса при укладке невозможно (см. C1)",
+   "expect": [
+    {
+     "match": {
+      "event": "ITEM.REJECTED",
+      "detail.reason": "over_limit"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "ITEM.REJECTED",
+      "detail.reason": {
+       "in": [
+        "fragile",
+        "unknown",
+        "none"
+       ]
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "ITEM.PLACED",
+      "detail.was_rejected": true
+     }
+    },
+    {
+     "none": {
+      "event": "BOX.OPENED",
+      "detail.for_item_rejected": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Хрупкость не спасает от отклонения: перегруженный хрупкий товар тоже получает ITEM.REJECTED, а не BOX.OPENED fragile_solo",
+   "check": "test",
+   "why_check": "в записи ITEM.REJECTED сохраняется флаг fragile; отклонённый товар не порождает BOX.OPENED с этим id товара",
+   "expect": [
+    {
+     "match": {
+      "event": "ITEM.REJECTED",
+      "detail.fragile": true,
+      "detail.reason": "over_limit"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "BOX.OPENED",
+      "detail.for_item_rejected": true
+     }
+    }
+   ]
+  }
+ ]
+}

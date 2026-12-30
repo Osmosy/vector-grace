@@ -1,0 +1,64 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "req_text_sha256": "eb8a775f41cc5b7ec35f1415344dea4cb7305e376297632835d2249014d60efa",
+ "tier": "algorithmic",
+ "statement": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Заявка, не вмещающаяся ни в одну комнату, отклоняется с причиной too_big и не размещается",
+   "check": "test",
+   "why_check": "лог содержит APP.REJECT с reason=too_big для этой заявки и не содержит APP.BOOK для неё",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.id": "r_big",
+      "detail.reason": "too_big"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOK",
+      "detail.id": "r_big"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "заявка на 10 человек размещена в комнате на 4 места",
+    "log": [
+     {
+      "event": "APP.REQUEST",
+      "detail": {
+       "id": "r_big",
+       "start": 9,
+       "end": 11,
+       "people": 10
+      }
+     },
+     {
+      "event": "APP.BOOK",
+      "detail": {
+       "id": "r_big",
+       "room": "small",
+       "seats": 4
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

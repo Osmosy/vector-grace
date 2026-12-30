@@ -1,0 +1,66 @@
+[
+  {
+    "accounts": {
+      "A": 100.0,
+      "B": 0.0
+    },
+    "payments": [
+      {
+        "id": "p-limit-first",
+        "from": "A",
+        "to": "B",
+        "amount": 1500
+      },
+      {
+        "id": "p-limit-first",
+        "from": "A",
+        "to": "B",
+        "amount": 10
+      },
+      {
+        "id": "p-no-from",
+        "from": "X",
+        "to": "B",
+        "amount": 10
+      },
+      {
+        "id": "p-no-to",
+        "from": "A",
+        "to": "Y",
+        "amount": 10
+      },
+      {
+        "id": "p-limit-priority",
+        "from": "A",
+        "to": "B",
+        "amount": 1500
+      },
+      {
+        "id": "p-funds",
+        "from": "A",
+        "to": "B",
+        "amount": 200
+      },
+      {
+        "id": "p-exact-100",
+        "from": "A",
+        "to": "B",
+        "amount": 100
+      }
+    ]
+  },
+  {
+    "accounts": {
+      "C": 1000.0,
+      "D": 0.0
+    },
+    "payments": [
+      {
+        "id": "p-exact-1000",
+        "from": "C",
+        "to": "D",
+        "amount": 1000
+      }
+    ]
+  }
+]

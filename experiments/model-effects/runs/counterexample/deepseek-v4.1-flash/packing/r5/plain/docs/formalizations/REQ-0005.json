@@ -1,0 +1,183 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Каждый исходный товар получает ровно один итог — размещение в одной коробке либо отклонение; пропусков, повторных размещений и двойных исходов нет.",
+   "check": "test",
+   "why_check": "APP.ITEM_FINALIZED фиксирует счётчики учёта и число исходов для товара; APP.ITEM_PLACED и APP.ITEM_REJECTED фиксируют накопленные счётчики размещений и отклонений. Запрещены любые значения, отличные от одного исхода, и ненулевые расхождения учёта в итоговой записи.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_FINALIZED",
+      "detail.accountingCountForItem": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_FINALIZED",
+      "detail.outcomeCount": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_FINALIZED",
+      "detail.dispositionValid": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.placementCountForItemAfter": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.rejectionCountForItemAfter": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.unaccountedCount": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.duplicateCount": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.multiOutcomeCount": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.accountingDelta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.outcomeDelta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.everyItemExactlyOnce": true,
+      "detail.accountingBalanced": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.everyItemExactlyOnce": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.accountingBalanced": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Коробки идут в порядке открытия, товары внутри каждой коробки — в порядке укладки, а rejected — в порядке исходных товаров.",
+   "check": "test",
+   "why_check": "События открытия, размещения и отклонения содержат признаки проверки требуемого порядка, а APP.RUN_COMPLETED агрегирует проверки порядка коробок, порядка товаров внутри коробок и порядка rejected. Запрещены любые отрицательные признаки и итоговые флаги.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.BOX_OPENED",
+      "detail.inOpenOrder": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.inRequiredOrder": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.inRequiredOrder": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.boxOrderMatchesOpenOrder": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.boxItemOrderMatchesPlacement": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.rejectedOrderMatchesInput": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.outputOrderPreserved": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.outputOrderPreserved": false
+     }
+    }
+   ]
+  }
+ ]
+}

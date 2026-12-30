@@ -1,0 +1,98 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — первая в списке",
+   "check": "test",
+   "why_check": "для каждой заявки лог содержит APP.CAND по каждой подходящей комнате с флагами free/chosen/beaten; chosen=true и beaten=false означает, что среди свободных подходящих нет комнаты с меньшим числом мест и нет равной по местам, но более ранней в списке",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CAND",
+      "detail.chosen": true,
+      "detail.free": true,
+      "detail.beaten": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CAND",
+      "detail.chosen": true,
+      "detail.beaten": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOOK",
+      "detail.not_min": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "выбрана большая комната big (10 мест), хотя свободная small (4 места) тоже подходила",
+    "log": [
+     {
+      "event": "APP.REQUEST",
+      "detail": {
+       "id": "r1",
+       "start": 9,
+       "end": 11,
+       "people": 3
+      }
+     },
+     {
+      "event": "APP.CAND",
+      "detail": {
+       "id": "r1",
+       "room": "small",
+       "seats": 4,
+       "free": true,
+       "chosen": false,
+       "beaten": false
+      }
+     },
+     {
+      "event": "APP.CAND",
+      "detail": {
+       "id": "r1",
+       "room": "big",
+       "seats": 10,
+       "free": true,
+       "chosen": true,
+       "beaten": true
+      }
+     },
+     {
+      "event": "APP.BOOK",
+      "detail": {
+       "id": "r1",
+       "room": "big",
+       "seats": 10,
+       "bad_time": false,
+       "overlap": false,
+       "not_min": true,
+       "people_gt_cap": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

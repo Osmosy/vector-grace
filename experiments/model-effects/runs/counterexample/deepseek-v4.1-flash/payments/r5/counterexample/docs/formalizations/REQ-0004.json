@@ -1,0 +1,174 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "При существующих счетах, сумме не больше 1000 и недостатке средств платёж отклоняется с reason=funds и не выполняется.",
+   "check": "test",
+   "why_check": "Запись APP.REJECTED связывает отказ с sufficient_funds=false и reason=funds; запрещены иной reason и выполнение платежа при недостатке средств.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.accounts_found": true,
+      "detail.sufficient_funds": false,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.reason": "funds",
+      "detail.status": "rejected"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.accounts_found": true,
+      "detail.sufficient_funds": false,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.reason": {
+       "ne": "funds"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DONE",
+      "detail.accounts_found": true,
+      "detail.sufficient_funds": false,
+      "detail.amount": {
+       "lte": 1000
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с правильным отказом по средствам есть выполненный платёж с insufficient funds.",
+    "log": [
+     {
+      "event": "APP.REJECTED",
+      "detail": {
+       "id": "p10",
+       "accounts_found": true,
+       "sufficient_funds": false,
+       "amount": 50.0,
+       "status": "rejected",
+       "reason": "funds",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.DONE",
+      "detail": {
+       "id": "p11",
+       "accounts_found": true,
+       "sufficient_funds": false,
+       "amount": 50.0,
+       "status": "done",
+       "reason": null
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C7",
+   "text": "Если сумма равна всему остатку, платёж разрешён и остаток счёта становится ровно нулём.",
+   "check": "test",
+   "why_check": "В логе есть выполнение платежа с amount_equals_balance=true и событие изменения баланса с from_after=0; запрещены отказ по средствам и ненулевой остаток для такого платежа.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DONE",
+      "detail.accounts_found": true,
+      "detail.sufficient_funds": true,
+      "detail.amount_equals_balance": true,
+      "detail.status": "done"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.CHANGED",
+      "detail.payment_status": "done",
+      "detail.amount_equals_balance": true,
+      "detail.from_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.accounts_found": true,
+      "detail.amount_equals_balance": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.reason": "funds"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CHANGED",
+      "detail.payment_status": "done",
+      "detail.amount_equals_balance": true,
+      "detail.from_after": {
+       "ne": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Правильное списание до нуля зафиксировано, но рядом показано списание суммы, равной остатку, с ненулевым итогом.",
+    "log": [
+     {
+      "event": "APP.DONE",
+      "detail": {
+       "id": "p12",
+       "accounts_found": true,
+       "sufficient_funds": true,
+       "amount_equals_balance": true,
+       "status": "done",
+       "reason": null
+      }
+     },
+     {
+      "event": "APP.CHANGED",
+      "detail": {
+       "id": "p12",
+       "payment_status": "done",
+       "amount_equals_balance": true,
+       "from_after": 0
+      }
+     },
+     {
+      "event": "APP.CHANGED",
+      "detail": {
+       "id": "p13",
+       "payment_status": "done",
+       "amount_equals_balance": true,
+       "from_after": 5.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

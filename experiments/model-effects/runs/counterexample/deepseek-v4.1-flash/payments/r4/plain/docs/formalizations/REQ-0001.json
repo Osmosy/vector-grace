@@ -1,0 +1,121 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный id получает статус duplicate с reason=null, в том числе если первоначальный платёж был отклонён",
+   "check": "test",
+   "why_check": "В записи результата повторного платежа видны статус duplicate, исходный статус rejected и исходная причина отказа; duplicate-записей с непустой или отсутствующей причиной нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.reason": null,
+      "detail.previous_status": "rejected",
+      "detail.previous_reason": {
+       "in": [
+        "no_account",
+        "limit",
+        "funds"
+       ]
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.reason": {
+       "ne": null
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.reason": {
+       "exists": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Повторный платёж не изменяет остатки",
+   "check": "test",
+   "why_check": "Для duplicate-платежа зафиксированы нулевые изменения обоих счетов, а событий изменения баланса с исходом duplicate нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.source_delta": 0,
+      "detail.target_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.source_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.target_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.source_delta": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.target_delta": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_outcome": "duplicate"
+     }
+    }
+   ]
+  }
+ ]
+}

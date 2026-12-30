@@ -1,0 +1,103 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C21",
+   "text": "Обычный товар кладётся в первую по порядку открытую коробку, в которую помещается.",
+   "check": "test",
+   "why_check": "Каждая укладка обычного товара содержит признаки first_fit_selected, skipped_fitting_box и chosen_is_earliest_fit. Запрещены пропуск подходящей коробки и выбор не самой ранней подходящей; итоговый счётчик нарушений равен нулю.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.POLICY",
+      "detail.first_fit_rule": "FIRST_FITTING_BOX"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.fragile": false,
+      "detail.first_fit_selected": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.fragile": false,
+      "detail.skipped_fitting_box": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.fragile": false,
+      "detail.chosen_is_earliest_fit": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.COMPLETE",
+      "detail.first_fit_violations": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C22",
+   "text": "Новая коробка обычному товару открывается только тогда, когда ни одна открытая коробка не подходит.",
+   "check": "test",
+   "why_check": "Для обычного товара APP.OPEN обязан иметь reason=NO_FITTING_BOX и no_fitting_box_exists=true. Укладка в новую коробку не может сопровождаться признаком had_fitting_box=true, а укладка в существующую — had_fitting_box=false.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OPEN",
+      "detail.trigger_fragile": false,
+      "detail.reason": {
+       "ne": "NO_FITTING_BOX"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OPEN",
+      "detail.trigger_fragile": false,
+      "detail.no_fitting_box_exists": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.fragile": false,
+      "detail.chosen_is_new_box": true,
+      "detail.had_fitting_box": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.fragile": false,
+      "detail.chosen_is_new_box": false,
+      "detail.had_fitting_box": false
+     }
+    }
+   ]
+  }
+ ]
+}

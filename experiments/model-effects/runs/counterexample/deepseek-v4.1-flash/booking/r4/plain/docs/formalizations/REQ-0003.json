@@ -1,0 +1,76 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Ни одна принятая заявка не пересекается по времени с другой заявкой в той же комнате.",
+   "check": "test",
+   "why_check": "Итоговый аудит расписаний по комнатам должен сообщить overlaps_found=0; также ни одно назначение не должно иметь overlap_count>0 и не должно быть аудита с положительным числом пересечений.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.AUDITED",
+      "detail.scope": "per_room_schedule",
+      "detail.overlaps_found": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ASSIGNED",
+      "detail.overlap_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.AUDITED",
+      "detail.overlaps_found": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Заявка, начинающаяся ровно в момент окончания предыдущей заявки в той же комнате, считается допустимой и получает комнату.",
+   "check": "test",
+   "why_check": "В сценарии touching_boundary должно быть назначение с тем же помещением, нулевым зазором на границе и без пересечения; отказ по этому сценарию недопустим.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ASSIGNED",
+      "detail.case": "touching_boundary",
+      "detail.same_room_as_previous": true,
+      "detail.boundary_gap_hours": 0,
+      "detail.overlap_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.case": "touching_boundary"
+     }
+    }
+   ]
+  }
+ ]
+}

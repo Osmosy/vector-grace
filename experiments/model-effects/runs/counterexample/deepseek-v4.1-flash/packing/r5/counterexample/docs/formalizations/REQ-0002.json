@@ -1,0 +1,178 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Товары обрабатываются в исходном порядке.",
+   "check": "test",
+   "why_check": "Каждое взятие товара в обработку отмечается в APP.ITEM_SEEN с порядковым индексом и флагом processed_in_order; счётчик нарушений и отсутствие записей с false доказывают соблюдение порядка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.order_violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_SEEN",
+      "detail.processed_in_order": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Товар с индексом 1 начали обрабатывать раньше товара с индексом 0.",
+    "log": [
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "order_violations": 0
+      }
+     },
+     {
+      "event": "APP.ITEM_SEEN",
+      "detail": {
+       "item_index": 1,
+       "item_id": "b",
+       "processed_in_order": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C4",
+   "text": "Обычный товар, для которого есть подходящая существующая коробка, помещается в первую по порядку такую коробку.",
+   "check": "test",
+   "why_check": "В APP.FIRST_FIT_DECISION фиксируются выбранная коробка, факт пропуска более ранней подходящей коробки и итоговый флаг корректности выбора. Отсутствие пропусков и некорректных решений вместе с нулевым счётчиком нарушений доказывает выбор первой подходящей коробки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.first_fit_violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.FIRST_FIT_DECISION",
+      "detail.ordinary": true,
+      "detail.skipped_earlier_fitting_box": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FIRST_FIT_DECISION",
+      "detail.first_fit_ok": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Обычный товар положили в коробку 2, пропустив подходящую коробку 0.",
+    "log": [
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "first_fit_violations": 0
+      }
+     },
+     {
+      "event": "APP.FIRST_FIT_DECISION",
+      "detail": {
+       "item_id": "a",
+       "ordinary": true,
+       "action": "PLACED_EXISTING",
+       "selected_box_index": 2,
+       "earlier_fitting_box_index": 0,
+       "skipped_earlier_fitting_box": true,
+       "first_fit_ok": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C5",
+   "text": "Если ни одна существующая коробка не подходит обычному товару, для него открывают новую коробку, а не отклоняют товар.",
+   "check": "test",
+   "why_check": "Решение APP.FIRST_FIT_DECISION содержит действие, признак отсутствия подходящих существующих коробок и флаг корректности. Отсутствие открытия новой коробки при наличии места и отсутствие отказа обычному товару, не превышающему limit, доказывают требуемое поведение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.first_fit_violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.FIRST_FIT_DECISION",
+      "detail.ordinary": true,
+      "detail.action": "OPENED_NEW",
+      "detail.all_existing_boxes_too_full": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FIRST_FIT_DECISION",
+      "detail.ordinary": true,
+      "detail.action": "REJECTED"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.ordinary": true,
+      "detail.is_over_limit": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Обычный товар отклонили вместо открытия новой коробки, хотя его вес не превышает limit.",
+    "log": [
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "first_fit_violations": 0
+      }
+     },
+     {
+      "event": "APP.FIRST_FIT_DECISION",
+      "detail": {
+       "item_id": "a",
+       "ordinary": true,
+       "action": "REJECTED",
+       "all_existing_boxes_too_full": true,
+       "first_fit_ok": false
+      }
+     },
+     {
+      "event": "APP.ITEM_REJECTED",
+      "detail": {
+       "item_id": "a",
+       "ordinary": true,
+       "is_over_limit": false,
+       "reason": "NO_BOX"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

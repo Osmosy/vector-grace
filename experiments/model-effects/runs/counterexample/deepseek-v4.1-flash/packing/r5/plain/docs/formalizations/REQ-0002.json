@@ -1,0 +1,103 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Обычный товар при наличии подходящей обычной коробки выбирает первую подходящую коробку в порядке открытия.",
+   "check": "test",
+   "why_check": "APP.FIRST_FIT_DECISION фиксирует firstFitSatisfied, а APP.FIT_CHECK — проверку кандидатов в порядке открытия. Запрещены пропуск порядка, проверка эксклюзивной коробки и выбор не по правилу first-fit; итоговый флаг обобщает результат для всех обычных товаров.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.FIRST_FIT_DECISION",
+      "detail.firstFitSatisfied": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FIT_CHECK",
+      "detail.checkedInOpenOrder": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FIT_CHECK",
+      "detail.boxExclusive": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": false,
+      "detail.placementRule": {
+       "ne": "FIRST_FIT_OR_NEW"
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.ordinaryFirstFitAll": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.ordinaryFirstFitAll": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Обычный товар открывает новую коробку только тогда, когда ни одна существующая доступная коробка не подходит; при отсутствии подходящей коробки новая коробка действительно открывается.",
+   "check": "test",
+   "why_check": "APP.FIRST_FIT_DECISION содержит hadFittingBox и openedNewBox. Запрещены обе противоречащие комбинации: открытие новой при наличии подходящей и отказ от открытия новой при отсутствии подходящей. Итоговый флаг подтверждает правило для всех обычных товаров.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.FIRST_FIT_DECISION",
+      "detail.hadFittingBox": true,
+      "detail.openedNewBox": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FIRST_FIT_DECISION",
+      "detail.hadFittingBox": false,
+      "detail.openedNewBox": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.ordinaryNewBoxOnlyWhenNoFit": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.ordinaryNewBoxOnlyWhenNoFit": false
+     }
+    }
+   ]
+  }
+ ]
+}

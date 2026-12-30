@@ -1,0 +1,35 @@
+[
+  {
+    "accounts": {"A": 100.0, "B": 0},
+    "payments": [
+      {"id": "p1", "from": "A", "to": "B", "amount": 200.0},
+      {"id": "p1", "from": "A", "to": "B", "amount": 200.0}
+    ]
+  },
+  {
+    "accounts": {"A": 100.0, "B": 0},
+    "payments": [
+      {"id": "p_no_funds", "from": "A", "to": "B", "amount": 200.0},
+      {"id": "p_no_funds", "from": "A", "to": "B", "amount": 200.0}
+    ]
+  },
+  {
+    "accounts": {"A": 100.0, "B": 0},
+    "payments": [
+      {"id": "p_missing_from", "from": "X", "to": "B", "amount": 5.0},
+      {"id": "p_missing_to", "from": "A", "to": "Y", "amount": 5.0}
+    ]
+  },
+  {
+    "accounts": {"A": 100.0, "B": 0},
+    "payments": [
+      {"id": "p_over_limit", "from": "A", "to": "B", "amount": 1500.0}
+    ]
+  },
+  {
+    "accounts": {"A": 1000.0, "B": 0},
+    "payments": [
+      {"id": "p_exact_1000", "from": "A", "to": "B", "amount": 1000.0}
+    ]
+  }
+]

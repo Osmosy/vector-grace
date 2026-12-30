@@ -1,0 +1,154 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "При недостатке денег платёж отклоняется по funds и не меняет остатки.",
+   "check": "test",
+   "why_check": "Для платежа на сумму больше доступного баланса в логе есть rejected/funds, нет изменения баланса и нет другой причины отказа.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-no-funds",
+      "detail.status": "rejected",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.id": "p-no-funds"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-no-funds",
+      "detail.reason": {
+       "ne": "funds"
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Платёж при недостатке средств выполнен и изменил остатки.",
+    "log": [
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 1,
+       "id": "p-no-funds",
+       "status": "done",
+       "reason": null
+      }
+     },
+     {
+      "event": "APP.BALANCE_CHANGED",
+      "detail": {
+       "index": 1,
+       "id": "p-no-funds",
+       "from": "A",
+       "to": "B",
+       "amount": 10.0,
+       "from_balance_after": -5.0,
+       "to_balance_after": 10.0
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 2,
+       "id": "p-nearby-rejected",
+       "status": "rejected",
+       "reason": "funds"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Списать весь остаток до нуля можно: платёж на весь баланс выполняется.",
+   "check": "test",
+   "why_check": "Платёж на сумму, равную балансу, получает done, а в событии изменения баланса остаток счёта-источника после операции равен нулю; отклонения нет.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-all-funds",
+      "detail.status": "done",
+      "detail.reason": null
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.id": "p-all-funds",
+      "detail.from_balance_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-all-funds",
+      "detail.status": "rejected"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Платёж на весь остаток ошибочно отклонён по funds.",
+    "log": [
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 1,
+       "id": "p-all-funds",
+       "status": "rejected",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 2,
+       "id": "p-nearby-done",
+       "status": "done",
+       "reason": null
+      }
+     },
+     {
+      "event": "APP.BALANCE_CHANGED",
+      "detail": {
+       "index": 2,
+       "id": "p-nearby-done",
+       "from": "A",
+       "to": "B",
+       "amount": 1.0,
+       "from_balance_after": 9.0,
+       "to_balance_after": 1.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

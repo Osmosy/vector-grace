@@ -1,0 +1,104 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Заявка, у которой конец не позже начала, отклоняется: `bad_time`.",
+ "req_text_sha256": "2ebcfd5b186cfc17b7dfe7d9eb7e16c431973ff7884af6d738d1029c6295eff4",
+ "tier": "algorithmic",
+ "statement": "Заявка, у которой конец не позже начала, отклоняется: `bad_time`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Заявка r5 (end <= start) отклонена с причиной bad_time и никакой другой",
+   "check": "test",
+   "why_check": "отказ фиксируется событием APP.REJECT; для заявки r5 должен быть отказ с reason=bad_time и не должно быть отказа с иной причиной",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.id": "r5",
+      "detail.reason": "bad_time"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECT",
+      "detail.id": "r5",
+      "detail.reason": {
+       "in": [
+        "too_big",
+        "no_room"
+       ]
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "заявка с end <= start отклонена как too_big вместо bad_time",
+    "log": [
+     {
+      "event": "APP.REQUEST",
+      "detail": {
+       "id": "r5",
+       "start": 12,
+       "end": 9,
+       "people": 2
+      }
+     },
+     {
+      "event": "APP.REJECT",
+      "detail": {
+       "id": "r5",
+       "reason": "too_big"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Заявка r5 (end <= start) не попадает в bookings",
+   "check": "test",
+   "why_check": "успешное бронирование фиксируется событием APP.BOOK; для r5 его быть не должно",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.BOOK",
+      "detail.id": "r5"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "заявка с end <= start была забронирована",
+    "log": [
+     {
+      "event": "APP.REQUEST",
+      "detail": {
+       "id": "r5",
+       "start": 12,
+       "end": 9,
+       "people": 2
+      }
+     },
+     {
+      "event": "APP.BOOK",
+      "detail": {
+       "id": "r5",
+       "room": "small"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

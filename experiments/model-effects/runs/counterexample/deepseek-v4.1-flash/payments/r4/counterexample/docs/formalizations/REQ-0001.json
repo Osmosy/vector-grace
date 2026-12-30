@@ -1,0 +1,102 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный id, в том числе после ранее отклонённого платежа, получает статус duplicate с reason null и не изменяет остатки.",
+   "check": "test",
+   "why_check": "В логе результата видны duplicate, reason=null и prior_status=rejected; каждое изменение остатка обязано иметь признак duplicate, поэтому запись об изменении с duplicate=true доказывает нарушение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.duplicate": true,
+      "detail.status": "duplicate",
+      "detail.reason": null,
+      "detail.prior_status": "rejected"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.duplicate": true,
+      "detail.status": {
+       "ne": "duplicate"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.duplicate": true,
+      "detail.reason": {
+       "ne": null
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.duplicate": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Первый платёж отклонён, повтор получил duplicate, но остатки всё равно изменились.",
+    "log": [
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "id": "d1",
+       "amount": 10,
+       "accounts_exist": true,
+       "duplicate": false,
+       "funds_enough": false,
+       "status": "rejected",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "id": "d1",
+       "amount": 10,
+       "accounts_exist": true,
+       "duplicate": true,
+       "funds_enough": true,
+       "status": "duplicate",
+       "reason": null,
+       "prior_status": "rejected"
+      }
+     },
+     {
+      "event": "APP.BALANCE_CHANGED",
+      "detail": {
+       "id": "d1",
+       "amount": 10,
+       "duplicate": true,
+       "payment_status": "duplicate",
+       "source_after": 90
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

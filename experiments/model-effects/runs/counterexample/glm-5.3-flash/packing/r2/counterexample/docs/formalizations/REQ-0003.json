@@ -1,0 +1,76 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Хрупкий товар открывает новую коробку и больше ничего в неё не кладётся",
+   "check": "test",
+   "why_check": "укладка хрупкого пишется с placement=new; любая последующая укладка в коробку, где лежит хрупкий, видна как box_shared_with_fragile=true",
+   "expect": [
+    {
+     "none": {
+      "event": "ITEM.PLACED",
+      "detail.fragile": true,
+      "detail.placement": "existing"
+     }
+    },
+    {
+     "none": {
+      "event": "ITEM.PLACED",
+      "detail.box_shared_with_fragile": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "хрупкий товар f открыл коробку 1, но туда же доложили обычный товар b",
+    "log": [
+     {
+      "event": "BOX.OPENED",
+      "detail": {
+       "box_index": 1,
+       "limit": 10
+      }
+     },
+     {
+      "event": "ITEM.PLACED",
+      "detail": {
+       "item_id": "f",
+       "weight": 3,
+       "box_index": 1,
+       "box_load_after": 3,
+       "placement": "new",
+       "fragile": true
+      }
+     },
+     {
+      "event": "ITEM.PLACED",
+      "detail": {
+       "item_id": "b",
+       "weight": 2,
+       "box_index": 1,
+       "box_load_after": 5,
+       "placement": "existing",
+       "fragile": false,
+       "box_shared_with_fragile": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

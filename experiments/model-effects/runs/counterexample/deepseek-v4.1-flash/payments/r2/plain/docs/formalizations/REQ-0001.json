@@ -1,0 +1,100 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Платёж с повторным id получает статус duplicate, reason равен null и не изменяет остатки.",
+   "check": "test",
+   "why_check": "Итог каждого платежа фиксируется событием APP.PAYMENT_OUTCOME с числом изменённых счетов, а фактические изменения — отдельными событиями APP.BALANCE_CHANGED. Поэтому отсутствие ненулевых изменений у duplicate и отсутствие связанных с ним BALANCE_CHANGED доказывают, что остатки не изменились.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.is_duplicate": true,
+      "detail.status": "duplicate",
+      "detail.reason": {
+       "eq": null
+      },
+      "detail.balance_changes": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.is_duplicate": true,
+      "detail.status": {
+       "ne": "duplicate"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "duplicate",
+      "detail.reason": {
+       "ne": null
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "duplicate",
+      "detail.balance_changes": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.payment_status": "duplicate"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Повтор id после ранее отклонённого платежа всё равно получает duplicate и не меняет остатки.",
+   "check": "test",
+   "why_check": "В записи duplicate виден статус первого платежа previous_status=rejected и balance_changes=0; одновременно запрещены события изменения баланса с payment_status=duplicate.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.is_duplicate": true,
+      "detail.status": "duplicate",
+      "detail.previous_status": "rejected",
+      "detail.reason": {
+       "eq": null
+      },
+      "detail.balance_changes": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.payment_status": "duplicate"
+     }
+    }
+   ]
+  }
+ ]
+}

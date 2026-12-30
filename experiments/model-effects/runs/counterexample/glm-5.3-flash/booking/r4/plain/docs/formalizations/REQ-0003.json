@@ -1,0 +1,56 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Пересекающиеся заявки не попадают в одну комнату; встык (end==start) разрешён",
+   "check": "test",
+   "why_check": "Лог содержит события APP.BOOK с полями room/start/end; проверяется, что для перекрывающихся заявок комната разная, а для заявок встык (end первой == start второй) комната одна",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOK",
+      "detail.request": "r_a",
+      "detail.room": "roomA"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BOOK",
+      "detail.request": "r_b"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOK",
+      "detail.request": "r_b",
+      "detail.room": "roomA",
+      "detail.start": {
+       "lt": 11
+      },
+      "detail.end": {
+       "gt": 9
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

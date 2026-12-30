@@ -1,0 +1,31 @@
+[
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [{"id": "bt1", "start": 11, "end": 9, "people": 3}]
+  },
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [{"id": "tb1", "start": 9, "end": 11, "people": 10}]
+  },
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [
+      {"id": "adj1", "start": 9, "end": 11, "people": 3},
+      {"id": "adj2", "start": 11, "end": 13, "people": 3}
+    ]
+  },
+  {
+    "rooms": [
+      {"id": "small", "seats": 4},
+      {"id": "large", "seats": 10}
+    ],
+    "requests": [{"id": "min1", "start": 9, "end": 11, "people": 3}]
+  },
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [
+      {"id": "ov1", "start": 9, "end": 11, "people": 3},
+      {"id": "ov2", "start": 10, "end": 12, "people": 3}
+    ]
+  }
+]

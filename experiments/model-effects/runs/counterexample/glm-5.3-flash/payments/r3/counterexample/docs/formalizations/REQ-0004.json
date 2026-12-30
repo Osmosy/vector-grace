@@ -1,0 +1,136 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Платёж, списывающий счёт ровно до нуля, проходит",
+   "check": "test",
+   "why_check": "событие проведения видно, баланс отправителя стал 0",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.DONE",
+      "detail.id": "p7a",
+      "detail.amount": 100.0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.account": "A7",
+      "detail.balance": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p7a"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "списание всего до нуля ошибочно отклонено как нехватка средств",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "p7a",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "A7",
+       "balance": 100.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C8",
+   "text": "Платёж при нехватке денег отклоняется с funds",
+   "check": "test",
+   "why_check": "событие отклонения с reason=funds видно, баланс отправителя не изменился",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p8a",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.account": "A8",
+      "detail.balance": 50.0
+     },
+     "min": 2
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.DONE",
+      "detail.id": "p8a"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE",
+      "detail.account": "A8",
+      "detail.balance": {
+       "lt": 50.0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "платёж на 100 при балансе 50 проведён, баланс ушёл в минус",
+    "log": [
+     {
+      "event": "APP.PAYMENT.DONE",
+      "detail": {
+       "id": "p8a",
+       "from": "A8",
+       "to": "B8",
+       "amount": 100
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "A8",
+       "balance": -50.0
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "B8",
+       "balance": 100.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

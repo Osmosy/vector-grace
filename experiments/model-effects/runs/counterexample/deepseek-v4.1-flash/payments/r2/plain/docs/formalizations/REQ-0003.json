@@ -1,0 +1,111 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "req_text_sha256": "7a39ed11147637d8ae5eff1fa4651b43106fd3c577475b26195198498b9beb9b",
+ "tier": "algorithmic",
+ "statement": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Платёж больше 1000 рублей отклоняется с reason=limit и не меняет остатки; платежи до 1000 включительно не отклоняются по limit.",
+   "check": "test",
+   "why_check": "События APP.PAYMENT_OUTCOME содержат сумму, флаг превышения лимита, итоговый reason и число изменений. Наличие отказа limit для суммы больше 1000 и отсутствие таких отказов для суммы <= 1000 доказывают границу лимита.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.limit_exceeded": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.balance_changes": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.amount": {
+       "lte": 1000
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "done",
+      "detail.amount": {
+       "gt": 1000
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Платёж ровно на 1000 рублей допустим по лимиту и может завершиться успешно.",
+   "check": "test",
+   "why_check": "Запись об успешном платеже с amount=1000 и limit_exceeded=false непосредственно показывает, что ровно 1000 не считается превышением; отсутствие limit_exceeded=true на этой границе подтверждает условие.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "done",
+      "detail.amount": 1000,
+      "detail.limit_exceeded": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.amount": 1000,
+      "detail.limit_exceeded": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "limit имеет приоритет над funds: при обоих нарушениях причина отказа — limit.",
+   "check": "test",
+   "why_check": "Запись с limit_exceeded=true и insufficient_funds=true должна иметь reason=limit; запрещены отказы funds при превышенном лимите.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.limit_exceeded": true,
+      "detail.insufficient_funds": true,
+      "detail.balance_changes": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.limit_exceeded": true
+     }
+    }
+   ]
+  }
+ ]
+}

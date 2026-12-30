@@ -1,0 +1,23 @@
+[
+  {
+    "limit": 10,
+    "items": [
+      {"id": "a", "weight": 10, "fragile": false},
+      {"id": "b", "weight": 4, "fragile": false},
+      {"id": "c", "weight": 3, "fragile": false},
+      {"id": "d", "weight": 2, "fragile": true},
+      {"id": "e", "weight": 1, "fragile": false},
+      {"id": "f", "weight": 7, "fragile": false},
+      {"id": "g", "weight": 11, "fragile": false},
+      {"id": "h", "weight": 12, "fragile": true}
+    ]
+  },
+  {
+    "limit": 10,
+    "items": [
+      {"id": "x", "weight": 6, "fragile": false},
+      {"id": "y", "weight": 5, "fragile": false},
+      {"id": "z", "weight": 3, "fragile": false}
+    ]
+  }
+]

@@ -1,0 +1,98 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "При нехватке денег платёж отклоняется с reason=funds и не меняет остатки; при достаточных деньгах отказ funds не выдаётся.",
+   "check": "test",
+   "why_check": "APP.PAYMENT_OUTCOME фиксирует insufficient_funds/funds_sufficient, reason и balance_changes. Наличие отказа funds только при недостатке и отсутствие успеха при недостатке доказывают проверку средств.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.insufficient_funds": true,
+      "detail.balance_changes": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.funds_sufficient": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "done",
+      "detail.funds_sufficient": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.limit_exceeded": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Денег достаточно для списания всей суммы до нуля, и отрицательный остаток не возникает.",
+   "check": "test",
+   "why_check": "Событие APP.BALANCE_CHANGED с направлением debit, balance_after=0 и spent_everything=true показывает допустимость списания до нуля. Отсутствие любых balance_after<0 доказывает, что средства не уходили в минус.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.payment_status": "done",
+      "detail.direction": "debit",
+      "detail.balance_after": 0,
+      "detail.spent_everything": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT_OUTCOME",
+      "detail.status": "done",
+      "detail.funds_sufficient": true,
+      "detail.balance_changes": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.balance_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,228 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Платёж с отсутствующим счётом списания отклоняется с reason=no_account.",
+   "check": "test",
+   "why_check": "В логе есть отклонение отсутствующего счёта списания с reason=no_account; нет записей, где такой платёж получил другую причину или изменил остаток.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.accounts_exist": false,
+      "detail.missing_role": "from",
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.missing_role": "from",
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.missing_role": "from",
+      "detail.balance_changed": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "При отсутствии счёта списания платёж отклонён с причиной limit вместо no_account.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-missing-from-ok",
+       "first_occurrence": true,
+       "accounts_exist": false,
+       "missing_role": "from",
+       "status": "rejected",
+       "reason": "no_account",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-missing-from-bad",
+       "first_occurrence": true,
+       "accounts_exist": false,
+       "missing_role": "from",
+       "status": "rejected",
+       "reason": "limit",
+       "balance_changed": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C4",
+   "text": "Платёж с отсутствующим счётом зачисления отклоняется с reason=no_account.",
+   "check": "test",
+   "why_check": "В логе есть отклонение отсутствующего счёта зачисления с reason=no_account; нет записей с другой причиной или изменением остатка для этого случая.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.accounts_exist": false,
+      "detail.missing_role": "to",
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.missing_role": "to",
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.missing_role": "to",
+      "detail.balance_changed": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "При отсутствии счёта зачисления платёж отклонён с причиной funds вместо no_account.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-missing-to-ok",
+       "first_occurrence": true,
+       "accounts_exist": false,
+       "missing_role": "to",
+       "status": "rejected",
+       "reason": "no_account",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-missing-to-bad",
+       "first_occurrence": true,
+       "accounts_exist": false,
+       "missing_role": "to",
+       "status": "rejected",
+       "reason": "funds",
+       "balance_changed": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C5",
+   "text": "При одновременном отсутствии счёта, превышении лимита и нехватке денег выбирается первая причина no_account.",
+   "check": "test",
+   "why_check": "В логе есть комбинированный случай с reason=no_account; отсутствуют такие же случаи с любой другой причиной или изменением остатка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.missing_account": true,
+      "detail.over_limit": true,
+      "detail.funds_relation": "short",
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.missing_account": true,
+      "detail.over_limit": true,
+      "detail.funds_relation": "short",
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.missing_account": true,
+      "detail.over_limit": true,
+      "detail.funds_relation": "short",
+      "detail.balance_changed": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "При отсутствии счёта и превышении лимита выбрана причина limit вместо no_account.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-priority-ok",
+       "first_occurrence": true,
+       "missing_account": true,
+       "over_limit": true,
+       "funds_relation": "short",
+       "status": "rejected",
+       "reason": "no_account",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-priority-bad",
+       "first_occurrence": true,
+       "missing_account": true,
+       "over_limit": true,
+       "funds_relation": "short",
+       "status": "rejected",
+       "reason": "limit",
+       "balance_changed": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

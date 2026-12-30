@@ -1,0 +1,112 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "req_text_sha256": "7a39ed11147637d8ae5eff1fa4651b43106fd3c577475b26195198498b9beb9b",
+ "tier": "algorithmic",
+ "statement": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Платёж больше 1000 рублей отклоняется с причиной limit и не применяется",
+   "check": "test",
+   "why_check": "в логе есть APP.PAYMENT.REJECTED с detail.reason = limit для платежа на 1500 рублей, и нет APP.PAYMENT.ACCEPTED для этого id",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "pBIG",
+      "detail.reason": "limit",
+      "detail.amount": 1500.0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail.id": "pBIG"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "платёж на 1500 рублей прошёл как обычный",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "pOTHER",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail": {
+       "id": "pBIG",
+       "amount": 1500.0
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "pBIG",
+       "account": "A",
+       "delta": -1500.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C5",
+   "text": "Ни один применённый платёж не превышает 1000 рублей, при этом ровно 1000 разрешено",
+   "check": "test",
+   "why_check": "среди событий APP.PAYMENT.ACCEPTED нет сумм больше 1000, а платёж ровно на 1000 присутствует со статусом done",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail.amount": {
+       "gt": 1000
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail.amount": 1000
+     },
+     "min": 1
+    }
+   ],
+   "counterexample": {
+    "text": "проверка пропускает платежи на 1000.01, считая их допустимыми",
+    "log": [
+     {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail": {
+       "id": "pMAX",
+       "amount": 1000
+      }
+     },
+     {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail": {
+       "id": "pOVER",
+       "amount": 1000.01
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

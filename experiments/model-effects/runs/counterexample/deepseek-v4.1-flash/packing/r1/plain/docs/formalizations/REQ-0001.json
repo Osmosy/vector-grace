@@ -1,0 +1,70 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "После каждого размещения товара остаток вместимости его коробки неотрицателен; нулевой остаток допустим.",
+   "check": "test",
+   "why_check": "remaining_capacity вычисляется как limit минус вес коробки после размещения. Условие gte 0 допускает ровно limit, а отсутствие отрицательных значений доказывает отсутствие перегруза.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.remaining_capacity": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.remaining_capacity": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Итоговый вес каждой закрытой коробки не больше limit.",
+   "check": "test",
+   "why_check": "При закрытии коробки логируется финальный остаток; неотрицательность остатка эквивалентна условию итоговый вес не больше limit.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.SEALED",
+      "detail.remaining_capacity": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.SEALED",
+      "detail.remaining_capacity": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

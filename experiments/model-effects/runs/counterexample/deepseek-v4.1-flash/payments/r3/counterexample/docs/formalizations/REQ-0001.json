@@ -1,0 +1,159 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повтор уже обработанного id получает статус duplicate и не изменяет остатки.",
+   "check": "test",
+   "why_check": "В логе есть результат второй операции с тем же id со статусом duplicate и reason=null, при этом для второй операции отсутствует событие изменения баланса.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-dup-done",
+      "detail.status": "duplicate",
+      "detail.reason": null
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.id": "p-dup-done",
+      "detail.index": 2
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Повторный платёж выполнен как обычный платёж и изменил остатки.",
+    "log": [
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 1,
+       "id": "p-dup-done",
+       "status": "done",
+       "reason": null
+      }
+     },
+     {
+      "event": "APP.BALANCE_CHANGED",
+      "detail": {
+       "index": 1,
+       "id": "p-dup-done",
+       "from": "A",
+       "to": "B",
+       "amount": 10.0,
+       "from_balance_after": 90.0,
+       "to_balance_after": 10.0
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 2,
+       "id": "p-dup-done",
+       "status": "done",
+       "reason": null
+      }
+     },
+     {
+      "event": "APP.BALANCE_CHANGED",
+      "detail": {
+       "index": 2,
+       "id": "p-dup-done",
+       "from": "A",
+       "to": "B",
+       "amount": 7.0,
+       "from_balance_after": 83.0,
+       "to_balance_after": 17.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Повтор id, первый платёж с которым был отклонён, всё равно получает статус duplicate и не изменяет остатки.",
+   "check": "test",
+   "why_check": "Первая операция имеет статус rejected, а вторая с тем же id — duplicate и reason=null; для второй операции нет ни отказа, ни изменения баланса.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-dup-rejected",
+      "detail.index": 1,
+      "detail.status": "rejected",
+      "detail.reason": "limit"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-dup-rejected",
+      "detail.index": 2,
+      "detail.status": "duplicate",
+      "detail.reason": null
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-dup-rejected",
+      "detail.index": 2,
+      "detail.status": {
+       "ne": "duplicate"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.id": "p-dup-rejected",
+      "detail.index": 2
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "После отклонённого первого платежа повтор с тем же id снова отклонён, а не помечен как duplicate.",
+    "log": [
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 1,
+       "id": "p-dup-rejected",
+       "status": "rejected",
+       "reason": "limit"
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 2,
+       "id": "p-dup-rejected",
+       "status": "rejected",
+       "reason": "limit"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

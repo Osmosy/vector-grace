@@ -1,0 +1,66 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Для каждого хрупкого товара открывается отдельная коробка с пометкой 'fragile'",
+   "check": "test",
+   "why_check": "открытие коробки под хрупкий товар логгируется APP.BOX.OPEN с detail.reason='fragile' и detail.fragile=true",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.OPEN",
+      "detail.reason": "fragile",
+      "detail.fragile": true
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "В коробку, открытую под хрупкий товар, больше ничего не кладут",
+   "check": "test",
+   "why_check": "каждая укладка помечается detail.box_fragile (признак коробки); укладок обычных товаров в хрупкую коробку быть не должно, а хрупкий товар лежит в коробке один",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PLACE",
+      "detail.fragile": true,
+      "detail.alone": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PLACE",
+      "detail.box_fragile": true,
+      "detail.fragile": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACE",
+      "detail.fragile": true,
+      "detail.alone": false
+     }
+    }
+   ]
+  }
+ ]
+}

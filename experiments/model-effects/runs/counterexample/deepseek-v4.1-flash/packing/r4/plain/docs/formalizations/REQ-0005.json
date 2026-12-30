@@ -1,0 +1,105 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C8",
+   "text": "Каждый входной товар получает ровно один терминальный исход: PACKED или REJECTED.",
+   "check": "test",
+   "why_check": "Для каждого товара ровно один раз пишется APP.ITEM_HANDLED с itemId, disposition и singleDisposition=true. Повторная обработка отмечается duplicateDisposition=true; недопустимый или отсутствующий исход — dispositionAllowed=false/отсутствием поля. Сводный флаг exactlyOneDispositionOk проверяет количество исходов по itemId.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINALIZED",
+      "detail.exactlyOneDispositionOk": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_HANDLED",
+      "detail.singleDisposition": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_HANDLED",
+      "detail.duplicateDisposition": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_HANDLED",
+      "detail.dispositionAllowed": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_HANDLED",
+      "detail.itemId": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_HANDLED",
+      "detail.disposition": {
+       "exists": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Товар не попадает одновременно в коробку и в rejected и не размещается повторно.",
+   "check": "test",
+   "why_check": "APP.ITEM_PLACED и APP.ITEM_REJECTED пишут duplicateDisposition=true при попытке второго исхода для уже обработанного itemId. У размещения всегда есть boxId, у отклонения — itemId и причина; сводный флаг exactlyOneDispositionOk подтверждает единственность исхода.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.duplicateDisposition": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.duplicateDisposition": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.boxId": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.itemId": {
+       "exists": false
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

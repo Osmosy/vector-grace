@@ -1,0 +1,131 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "Каждый принятый товар получает ровно одну итоговую судьбу: одну коробку или отклонение.",
+   "check": "test",
+   "why_check": "Итог по каждому товару содержит disposition_count и outcome_valid, а RUN_COMPLETED содержит unaccounted_items и multiple_disposition_items. Ноль неучтённых и повторно учтённых товаров вместе с disposition_count = 1 доказывает взаимно однозначное распределение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.completed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.unaccounted_items": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.multiple_disposition_items": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_ACCOUNTED",
+      "detail.disposition_count": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_ACCOUNTED",
+      "detail.outcome_valid": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один товар учтён правильно, другой получил две судьбы, а итог сообщает о неучтённом товаре.",
+    "log": [
+     {
+      "event": "APP.ITEM_ACCOUNTED",
+      "detail": {
+       "item_id": "a",
+       "disposition_count": 1,
+       "outcome_valid": true
+      }
+     },
+     {
+      "event": "APP.ITEM_ACCOUNTED",
+      "detail": {
+       "item_id": "b",
+       "disposition_count": 2,
+       "outcome_valid": false
+      }
+     },
+     {
+      "event": "APP.RUN_COMPLETED",
+      "detail": {
+       "completed": true,
+       "unaccounted_items": 1,
+       "multiple_disposition_items": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C11",
+   "text": "Ни один товар не попадает в коробки более одного раза.",
+   "check": "test",
+   "why_check": "Каждая укладка пишет box_occurrence_index — номер появления этого товара среди укладок в коробки. Вторая укладка даёт индекс больше 1.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.box_occurrence_index": {
+       "gt": 1
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с единственной допустимой укладкой товар уложили в коробки второй раз.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "a",
+       "box_id": "b1",
+       "box_occurrence_index": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "a",
+       "box_id": "b2",
+       "box_occurrence_index": 2
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

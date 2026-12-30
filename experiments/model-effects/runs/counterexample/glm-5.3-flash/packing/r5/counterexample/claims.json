@@ -1,0 +1,169 @@
+{
+  "REQ-0001": [
+    {
+      "id": "C1",
+      "text": "Суммарный вес каждой коробки не превышает limit",
+      "check": "test",
+      "why_check": "после каждой укладки логируется вес коробки; вход y1 даёт веса 10 и 4, а условие none ловит любой вес больше limit",
+      "expect": [
+        {"match": {"event": "APP.BOX.WEIGHT", "detail.item": "y1"}, "min": 1},
+        {"none": {"event": "APP.BOX.WEIGHT", "detail.weight": {"gt": 10}}}
+      ],
+      "counterexample": {
+        "text": "в коробку положили больше, чем limit: вес стал 14 при limit 10",
+        "log": [
+          {"event": "APP.BOX.OPEN", "detail": {"box": 1}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "a", "box": 1}},
+          {"event": "APP.BOX.WEIGHT", "detail": {"box": 1, "weight": 14, "limit": 10, "item": "a"}}
+        ]
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Коробка с весом ровно limit допустима (граничный случай не отклоняется)",
+      "check": "test",
+      "why_check": "товар x2 весом ровно limit укладывается; лог показывает его размещение и отсутствие его отклонения",
+      "expect": [
+        {"match": {"event": "APP.ITEM.PLACED", "detail.item": "x2"}, "min": 1},
+        {"none": {"event": "APP.ITEM.REJECTED", "detail.item": "x2"}}
+      ],
+      "counterexample": {
+        "text": "проверка использует строгое неравенство, и товар x2 весом ровно limit отклонён",
+        "log": [
+          {"event": "APP.ITEM.REJECTED", "detail": {"item": "x2", "reason": "OVER_LIMIT", "weight": 10, "limit": 10}}
+        ]
+      }
+    }
+  ],
+  "REQ-0002": [
+    {
+      "id": "C3",
+      "text": "Обычный товар кладётся в первую существующую коробку, куда помещается",
+      "check": "test",
+      "why_check": "в тесте для товара b3 первая коробка (вес 4) вмещает b3 (4); лог показывает, что b3 оказался в коробке 1, а не в более поздней",
+      "expect": [
+        {"match": {"event": "APP.ITEM.PLACED", "detail.item": "b3", "detail.box": 1}, "min": 1},
+        {"none": {"event": "APP.ITEM.PLACED", "detail.item": "b3", "detail.box": {"gt": 1}}}
+      ],
+      "counterexample": {
+        "text": "обычный товар b3 положили во вторую коробку, хотя он помещался в первую",
+        "log": [
+          {"event": "APP.BOX.OPEN", "detail": {"box": 1}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "a3", "box": 1}},
+          {"event": "APP.BOX.OPEN", "detail": {"box": 2, "reason": "NO_FIT"}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "b3", "box": 2}},
+          {"event": "APP.BOX.WEIGHT", "detail": {"box": 1, "weight": 4, "limit": 10, "item": "a3"}},
+          {"event": "APP.BOX.WEIGHT", "detail": {"box": 2, "weight": 4, "limit": 10, "item": "b3"}}
+        ]
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Если обычный товар никуда не помещается, открывается новая коробка с причиной NO_FIT",
+      "check": "test",
+      "why_check": "товар c4 (вес 5) не помещается в коробку с весом 9; лог фиксирует открытие новой коробки с причиной NO_FIT для c4 и его укладку, и запрещает его отклонение",
+      "expect": [
+        {"match": {"event": "APP.BOX.OPEN", "detail.reason": "NO_FIT", "detail.for_item": "c4"}, "min": 1},
+        {"match": {"event": "APP.ITEM.PLACED", "detail.item": "c4"}, "min": 1},
+        {"none": {"event": "APP.ITEM.REJECTED", "detail.item": "c4"}}
+      ],
+      "counterexample": {
+        "text": "товар c4, не помещающийся ни в одну коробку, отклонён вместо открытия новой коробки",
+        "log": [
+          {"event": "APP.BOX.OPEN", "detail": {"box": 1}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "a4", "box": 1}},
+          {"event": "APP.BOX.WEIGHT", "detail": {"box": 1, "weight": 9, "limit": 10, "item": "a4"}},
+          {"event": "APP.ITEM.REJECTED", "detail": {"item": "c4", "reason": "OVER_LIMIT", "weight": 5, "limit": 10}}
+        ]
+      }
+    }
+  ],
+  "REQ-0003": [
+    {
+      "id": "C5",
+      "text": "Хрупкий товар открывает новую коробку и едет один",
+      "check": "test",
+      "why_check": "лог фиксирует открытие коробки 2 с причиной FRAGILE для f5 и укладку f5 в неё; условие none запрещает укладку любого другого товара в коробку 2",
+      "expect": [
+        {"match": {"event": "APP.BOX.OPEN", "detail.reason": "FRAGILE", "detail.for_item": "f5", "detail.box": 2}, "min": 1},
+        {"match": {"event": "APP.ITEM.PLACED", "detail.item": "f5", "detail.fragile": true, "detail.box": 2}, "min": 1},
+        {"none": {"event": "APP.ITEM.PLACED", "detail.fragile": false, "detail.box": 2}}
+      ],
+      "counterexample": {
+        "text": "в коробку 2 с хрупким товаром f5 положили ещё обычный товар b5",
+        "log": [
+          {"event": "APP.BOX.OPEN", "detail": {"box": 1}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "a5", "box": 1}},
+          {"event": "APP.BOX.OPEN", "detail": {"box": 2, "reason": "FRAGILE", "for_item": "f5"}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "f5", "box": 2, "fragile": true}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "b5", "box": 2, "fragile": false}},
+          {"event": "APP.BOX.WEIGHT", "detail": {"box": 2, "weight": 9, "limit": 10, "item": "b5"}}
+        ]
+      }
+    }
+  ],
+  "REQ-0004": [
+    {
+      "id": "C6",
+      "text": "Товар тяжелее limit попадает в rejected с причиной OVER_LIMIT",
+      "check": "test",
+      "why_check": "тест подаёт товар heavy6 весом 12 при limit 10; лог содержит его отклонение с причиной OVER_LIMIT и не содержит его укладки",
+      "expect": [
+        {"match": {"event": "APP.ITEM.REJECTED", "detail.item": "heavy6", "detail.reason": "OVER_LIMIT"}, "min": 1},
+        {"none": {"event": "APP.ITEM.PLACED", "detail.item": "heavy6"}}
+      ],
+      "counterexample": {
+        "text": "перегруженный товар heavy6 уложен в коробку вместо отклонения",
+        "log": [
+          {"event": "APP.BOX.OPEN", "detail": {"box": 1, "reason": "NO_FIT", "for_item": "heavy6"}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "heavy6", "box": 1}},
+          {"event": "APP.BOX.WEIGHT", "detail": {"box": 1, "weight": 12, "limit": 10, "item": "heavy6"}}
+        ]
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Хрупкий тяжелее limit тоже отклоняется (fragile не отменяет проверку веса)",
+      "check": "test",
+      "why_check": "тест подаёт хрупкий товар heavyf7 весом 12 при limit 10; лог показывает его отклонение и запрещает открытие FRAGILE-коробки для него",
+      "expect": [
+        {"match": {"event": "APP.ITEM.REJECTED", "detail.item": "heavyf7", "detail.reason": "OVER_LIMIT"}, "min": 1},
+        {"none": {"event": "APP.ITEM.PLACED", "detail.item": "heavyf7"}},
+        {"none": {"event": "APP.BOX.OPEN", "detail.reason": "FRAGILE", "detail.for_item": "heavyf7"}}
+      ],
+      "counterexample": {
+        "text": "хрупкий перегруз heavyf7 уложен в отдельную коробку, несмотря на вес",
+        "log": [
+          {"event": "APP.BOX.OPEN", "detail": {"box": 1, "reason": "FRAGILE", "for_item": "heavyf7"}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "heavyf7", "box": 1, "fragile": true, "weight": 12}},
+          {"event": "APP.BOX.WEIGHT", "detail": {"box": 1, "weight": 12, "limit": 10, "item": "heavyf7"}}
+        ]
+      }
+    }
+  ],
+  "REQ-0005": [
+    {
+      "id": "C8",
+      "text": "Каждый товар оказывается ровно в одной коробке или в rejected",
+      "check": "test",
+      "why_check": "тест прогоняет набор a8, b8, f8, heavy8; лог показывает по одному событию на товар и запрещает отклонение уложенных товаров",
+      "expect": [
+        {"match": {"event": "APP.ITEM.PLACED", "detail.item": {"in": ["a8", "b8", "f8"]}}, "min": 3},
+        {"match": {"event": "APP.ITEM.REJECTED", "detail.item": "heavy8", "detail.reason": "OVER_LIMIT"}, "min": 1},
+        {"none": {"event": "APP.ITEM.REJECTED", "detail.item": {"in": ["a8", "b8", "f8"]}}}
+      ],
+      "counterexample": {
+        "text": "товар b8 уложен и после этого отклонён (оказался в двух местах)",
+        "log": [
+          {"event": "APP.BOX.OPEN", "detail": {"box": 1}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "a8", "box": 1}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "b8", "box": 1}},
+          {"event": "APP.ITEM.PLACED", "detail": {"item": "f8", "box": 2, "fragile": true}},
+          {"event": "APP.ITEM.REJECTED", "detail": {"item": "b8", "reason": "OVER_LIMIT"}},
+          {"event": "APP.ITEM.REJECTED", "detail": {"item": "heavy8", "reason": "OVER_LIMIT"}},
+          {"event": "APP.BOX.WEIGHT", "detail": {"box": 1, "weight": 8, "limit": 10, "item": "b8"}}
+        ]
+      }
+    }
+  ]
+}

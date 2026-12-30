@@ -1,0 +1,82 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Отклонённый платёж не меняет остатки.",
+ "req_text_sha256": "6765b27be91e61e405a29719443495d26a4f6364a8e55ecefb348454b8df6c3a",
+ "tier": "algorithmic",
+ "statement": "Отклонённый платёж не меняет остатки.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Ни один отклонённый платёж не меняет остатки",
+   "check": "test",
+   "why_check": "Для каждого отклонённого платежа (p3, p4, p5, p6, p8) в логе нет ни одного APP.BALANCE.CHANGE с его payment_id",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.reason": {
+       "in": [
+        "no_account",
+        "limit",
+        "funds"
+       ]
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGE",
+      "detail.payment_id": {
+       "in": [
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p8"
+       ]
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Отклонённый по funds платёж p8 всё же списал деньги со счёта",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "payment_id": "p8",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "p8",
+       "account": "B",
+       "delta": -500
+      }
+     },
+     {
+      "event": "APP.BALANCE.SNAPSHOT",
+      "detail": {
+       "account": "B",
+       "balance": -450.5
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

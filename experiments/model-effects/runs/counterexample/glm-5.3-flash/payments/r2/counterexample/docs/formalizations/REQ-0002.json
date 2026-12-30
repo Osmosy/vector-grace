@@ -1,0 +1,106 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Платёж с несуществующим счётом отправителя отклоняется с reason=no_account и не применяется",
+   "check": "test",
+   "why_check": "В логе видна запись REJECTED с reason=no_account и отсутствие APPLIED для этого id",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "pX",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail.id": "pX"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Платёж с неизвестного счёта применён вместо отклонения",
+    "log": [
+     {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail": {
+       "id": "pX",
+       "attempt": 1,
+       "amount": 10.5
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "payment": "pX",
+       "account": "B",
+       "balance": 10.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C4",
+   "text": "Платёж на несуществующий счёт получателя отклоняется с reason=no_account",
+   "check": "test",
+   "why_check": "Есть REJECTED с reason=no_account для платежа на отсутствующий счёт; нет ни применений этого платежа, ни отклонений с другой причиной",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "pY",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail.id": "pY"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "pY",
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Платёж на неизвестный счёт отклонён с неверной причиной (funds), из-за чего проверка no_account не срабатывает",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "pY",
+       "reason": "funds"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,183 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "При недостатке денег после проверки существования счетов и лимита платёж отклоняется с reason funds.",
+   "check": "test",
+   "why_check": "APP.PAYMENT.RESULT содержит amount, funds_ok, status и reason. Запись rejected/funds при accounts_exist=true, amount<=1000 и funds_ok=false подтверждает требуемый отказ; запрет другого reason или не-rejected статуса при тех же условиях исключает неверное выполнение или подмену причины.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.funds_ok": false,
+      "detail.status": "rejected",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.funds_ok": false,
+      "detail.reason": {
+       "ne": "funds"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.funds_ok": false,
+      "detail.status": {
+       "ne": "rejected"
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Корректный отказ funds присутствует, но другой платёж при недостатке средств отклонён по limit.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-funds-ok",
+       "seen_before": false,
+       "accounts_exist": true,
+       "amount": 500.0,
+       "funds_ok": false,
+       "status": "rejected",
+       "reason": "funds",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-funds-bad",
+       "seen_before": false,
+       "accounts_exist": true,
+       "amount": 500.0,
+       "funds_ok": false,
+       "status": "rejected",
+       "reason": "limit",
+       "balance_changed": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C8",
+   "text": "Если денег ровно столько, сколько нужно для платежа, платёж выполняется и допускает списание баланса до нуля.",
+   "check": "test",
+   "why_check": "В APP.PAYMENT.RESULT поле exact_funds=true означает, что баланс счёта-источника до платежа был равен сумме. Запись done при exact_funds=true подтверждает допустимость списания до нуля; запрет любого не-done статуса или непустого reason при этих условиях ловит ошибочный отказ funds из-за строгого сравнения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.exact_funds": true,
+      "detail.status": "done"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.exact_funds": true,
+      "detail.status": {
+       "ne": "done"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.seen_before": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.exact_funds": true,
+      "detail.reason": {
+       "ne": null
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один платёж со списанием всего баланса прошёл, но другой такой же платёж отклонён как funds.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-exact-ok",
+       "seen_before": false,
+       "accounts_exist": true,
+       "amount": 50.0,
+       "exact_funds": true,
+       "funds_ok": true,
+       "status": "done",
+       "reason": null,
+       "balance_changed": true
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-exact-bad",
+       "seen_before": false,
+       "accounts_exist": true,
+       "amount": 50.0,
+       "exact_funds": true,
+       "funds_ok": false,
+       "status": "rejected",
+       "reason": "funds",
+       "balance_changed": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

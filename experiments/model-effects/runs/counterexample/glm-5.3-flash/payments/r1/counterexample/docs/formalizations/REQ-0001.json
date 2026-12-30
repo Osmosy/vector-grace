@@ -1,0 +1,165 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный платёж с уже встречавшимся id помечается как duplicate и не меняет остатки",
+   "check": "test",
+   "why_check": "Повтор платежа с id=p1 виден в логе как APP.PAYMENT.DUPLICATE, повторно не принят, а итоговый снапшот счёта A равен 89.5 (списание 10.5 только один раз)",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.payment_id": "p1"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.payment_id": "p1"
+     }
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE.SNAPSHOT",
+      "detail.account": "A",
+      "detail.balance": 89.5
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.SNAPSHOT",
+      "detail.account": "A",
+      "detail.balance": 79.0
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Повторный платёж p1 применён второй раз: A списан дважды, снапшот показывает 79.0 вместо 89.5",
+    "log": [
+     {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail": {
+       "payment_id": "p1",
+       "amount": 10.5
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "p1",
+       "account": "A",
+       "delta": -10.5
+      }
+     },
+     {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail": {
+       "payment_id": "p1"
+      }
+     },
+     {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail": {
+       "payment_id": "p1",
+       "amount": 10.5
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "p1",
+       "account": "A",
+       "delta": -10.5
+      }
+     },
+     {
+      "event": "APP.BALANCE.SNAPSHOT",
+      "detail": {
+       "account": "A",
+       "balance": 79.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Duplicate-статус ставится даже если первая попытка была отклонена",
+   "check": "test",
+   "why_check": "Первый платёж p3 отклонён (REJECTED), повтор p3 всё равно DUPLICATE; при этом p3 ни разу не принят и не менял остатки",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.payment_id": "p3"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.payment_id": "p3"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail.payment_id": "p3"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGE",
+      "detail.payment_id": "p3"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Повтор отклонённого платежа применён: p3 принят и изменил остатки вместо duplicate",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "payment_id": "p3",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail": {
+       "payment_id": "p3",
+       "amount": 500.0
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "p3",
+       "account": "B",
+       "delta": -500.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

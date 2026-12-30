@@ -1,0 +1,156 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Каждый уложенный хрупкий товар помещается в только что открытую пустую коробку: нет записей fragile=true с created_new_box=false или box_was_empty=false.",
+   "check": "test",
+   "why_check": "APP.ITEM_PLACED фиксирует, была ли коробка создана для этого размещения и была ли она пуста. Оба запрета исключают укладку хрупкого товара в уже существующую или непустую коробку; итоговый счётчик подтверждает отсутствие нарушений.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.fragile_without_new_box_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.created_new_box": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.box_was_empty": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.fragile_without_new_box_count": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один хрупкий товар уложен правильно в новую коробку, а второй хрупкий товар положен в уже существующую непустую коробку.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "a",
+       "fragile": true,
+       "box": 0,
+       "created_new_box": true,
+       "box_was_empty": true,
+       "box_had_fragile_before": false,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "b",
+       "fragile": true,
+       "box": 1,
+       "created_new_box": false,
+       "box_was_empty": false,
+       "box_had_fragile_before": false,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "fragile_without_new_box_count": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C6",
+   "text": "После размещения хрупкого товара в его коробку больше ничего не кладут: нет ни одной записи APP.ITEM_PLACED с detail.box_had_fragile_before=true.",
+   "check": "test",
+   "why_check": "При каждом размещении фиксируется, содержала ли выбранная коробка до этого момента хрупкий товар. Любая попытка положить туда ещё один товар даёт box_had_fragile_before=true и нарушает условие none.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.item_added_to_fragile_box_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.box_had_fragile_before": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.item_added_to_fragile_box_count": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "После правильной укладки хрупкого товара в его коробку добавляют обычный товар.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "fragile-a",
+       "fragile": true,
+       "box": 0,
+       "created_new_box": true,
+       "box_was_empty": true,
+       "box_had_fragile_before": false,
+       "box_item_count_after": 1,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "normal-b",
+       "fragile": false,
+       "box": 0,
+       "box_had_fragile_before": true,
+       "box_item_count_after": 2,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "item_added_to_fragile_box_count": 1
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

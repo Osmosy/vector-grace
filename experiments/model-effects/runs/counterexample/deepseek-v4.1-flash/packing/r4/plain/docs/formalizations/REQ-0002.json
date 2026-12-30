@@ -1,0 +1,84 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Обычный товар выбирает первую по порядку коробку, в которую помещается; более ранняя подходящая коробка не пропускается.",
+   "check": "test",
+   "why_check": "Для каждого размещения обычного товара пишется firstFitRuleSatisfied и earlierFitSkipped. Первый равен true только тогда, когда выбранная коробка является первой подходящей при последовательном просмотре; второй равен true только при пропуске более ранней подходящей коробки. Сводный флаг firstFitOk проверяет то же условие по всем решениям.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINALIZED",
+      "detail.firstFitOk": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": false,
+      "detail.firstFitRuleSatisfied": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": false,
+      "detail.earlierFitSkipped": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": false,
+      "detail.firstFitRuleSatisfied": {
+       "exists": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Если ни одна существующая коробка не подходит обычному товару, открывается новая коробка.",
+   "check": "test",
+   "why_check": "APP.ITEM_PLACED содержит openedNewBox и noFittingExistingBox. Запись с openedNewBox=true для обычного товара обязана иметь noFittingExistingBox=true; обратный случай означал бы открытие коробки при наличии подходящей.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": false,
+      "detail.openedNewBox": true,
+      "detail.noFittingExistingBox": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": false,
+      "detail.openedNewBox": true,
+      "detail.noFittingExistingBox": {
+       "exists": false
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

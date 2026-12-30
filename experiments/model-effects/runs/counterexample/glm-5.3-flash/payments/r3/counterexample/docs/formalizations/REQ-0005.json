@@ -1,0 +1,212 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Отклонённый платёж не меняет остатки.",
+ "req_text_sha256": "6765b27be91e61e405a29719443495d26a4f6364a8e55ecefb348454b8df6c3a",
+ "tier": "algorithmic",
+ "statement": "Отклонённый платёж не меняет остатки.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Отклонённый платёж не меняет ни один остаток",
+   "check": "test",
+   "why_check": "события балансов до и после отклонённого платежа показывают одинаковые значения для всех счетов; любое списание или зачисление проявилось бы как баланс вне исходных значений",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p9a",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.account": "A9",
+      "detail.balance": 50.0
+     },
+     "min": 2
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.account": "B9",
+      "detail.balance": 0
+     },
+     "min": 2
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.DONE",
+      "detail.id": "p9a"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE",
+      "detail.account": "A9",
+      "detail.balance": {
+       "ne": 50.0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE",
+      "detail.account": "B9",
+      "detail.balance": {
+       "ne": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "при отклонении частично списана сумма с отправителя",
+    "log": [
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "A9",
+       "balance": 50.0
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "B9",
+       "balance": 0
+      }
+     },
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "p9a",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "A9",
+       "balance": 30.0
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "B9",
+       "balance": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C10",
+   "text": "Отклонённый платёж не зачисляет деньги получателю",
+   "check": "test",
+   "why_check": "баланс получателя до и после отклонённого платежа равен 0, событие проведения отсутствует; любое зачисление проявилось бы как баланс получателя больше 0",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p10a",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.account": "A10",
+      "detail.balance": 100.0
+     },
+     "min": 2
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.account": "B10",
+      "detail.balance": 0
+     },
+     "min": 2
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.DONE",
+      "detail.id": "p10a"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE",
+      "detail.account": "B10",
+      "detail.balance": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE",
+      "detail.account": "A10",
+      "detail.balance": {
+       "lt": 100.0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "при отклонении по no_account получателю ошибочно зачислена сумма",
+    "log": [
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "A10",
+       "balance": 100.0
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "B10",
+       "balance": 0
+      }
+     },
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "p10a",
+       "reason": "no_account"
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "A10",
+       "balance": 100.0
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "B10",
+       "balance": 10.5
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

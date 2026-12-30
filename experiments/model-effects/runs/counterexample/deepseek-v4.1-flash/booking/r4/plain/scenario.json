@@ -1,0 +1,60 @@
+[
+  {
+    "rooms": [
+      {"id": "small", "seats": 4}
+    ],
+    "requests": [
+      {"id": "end_lt_start", "start": 11, "end": 9, "people": 2},
+      {"id": "end_eq_start", "start": 10, "end": 10, "people": 2},
+      {"id": "bad_time_over_too_big", "start": 12, "end": 10, "people": 100}
+    ]
+  },
+  {
+    "rooms": [
+      {"id": "small", "seats": 4}
+    ],
+    "requests": [
+      {"id": "too_big_simple", "start": 9, "end": 10, "people": 5},
+      {"id": "too_big_valid_time", "start": 11, "end": 12, "people": 9}
+    ]
+  },
+  {
+    "rooms": [
+      {"id": "only", "seats": 4}
+    ],
+    "requests": [
+      {"id": "touch_first", "start": 9, "end": 11, "people": 2},
+      {"id": "touching_boundary", "start": 11, "end": 13, "people": 2}
+    ]
+  },
+  {
+    "rooms": [
+      {"id": "large", "seats": 10},
+      {"id": "medium", "seats": 6},
+      {"id": "small", "seats": 4}
+    ],
+    "requests": [
+      {"id": "smallest_free_room", "start": 9, "end": 10, "people": 3}
+    ]
+  },
+  {
+    "rooms": [
+      {"id": "roomA", "seats": 8},
+      {"id": "roomB", "seats": 5},
+      {"id": "roomC", "seats": 5},
+      {"id": "roomD", "seats": 8}
+    ],
+    "requests": [
+      {"id": "seat_tie", "start": 9, "end": 10, "people": 4}
+    ]
+  },
+  {
+    "rooms": [
+      {"id": "only", "seats": 4}
+    ],
+    "requests": [
+      {"id": "occupy", "start": 9, "end": 11, "people": 2},
+      {"id": "all_suitable_busy", "start": 10, "end": 12, "people": 3}
+    ]
+  }
+]

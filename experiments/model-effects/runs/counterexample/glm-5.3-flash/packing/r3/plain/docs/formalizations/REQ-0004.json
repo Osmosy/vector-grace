@@ -1,0 +1,64 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Товар тяжелее limit попадает в rejected",
+   "check": "test",
+   "why_check": "лог содержит событие отклонения с причиной over_limit и без последующего размещения",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.reason": "over_limit"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.id": "heavy"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Хрупкий товар тяжелее limit тоже отклоняется, а не укладывается",
+   "check": "test",
+   "why_check": "для перегруженного хрупкого товара нет события открытия коробки с причиной fragile",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.reason": "over_limit",
+      "detail.fragile": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.OPEN",
+      "detail.reason": "fragile",
+      "detail.for_item": "hfrag"
+     }
+    }
+   ]
+  }
+ ]
+}

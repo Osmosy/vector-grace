@@ -1,0 +1,76 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "req_text_sha256": "eb8a775f41cc5b7ec35f1415344dea4cb7305e376297632835d2249014d60efa",
+ "tier": "algorithmic",
+ "statement": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Если время корректно, но число людей не вмещает ни одна комната, заявка получает отказ с причиной too_big и не бронируется.",
+   "check": "test",
+   "why_check": "detail.too_big фиксирует, что людей больше, чем мест в любой комнате. match требует отказ too_big для корректной по времени заявки, а none запрещают бронирование такой заявки и любую другую причину отказа для неё.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.too_big": true,
+      "detail.bad_time": false,
+      "detail.reason": "too_big"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOKED",
+      "detail.too_big": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.too_big": true,
+      "detail.bad_time": false,
+      "detail.reason": {
+       "ne": "too_big"
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Одна слишком большая заявка отклонена правильно, а другая слишком большая заявка ошибочно отклонена с причиной no_room.",
+    "log": [
+     {
+      "event": "APP.REJECTED",
+      "detail": {
+       "id": "r-big-ok",
+       "bad_time": false,
+       "too_big": true,
+       "reason": "too_big"
+      }
+     },
+     {
+      "event": "APP.REJECTED",
+      "detail": {
+       "id": "r-big-wrong",
+       "bad_time": false,
+       "too_big": true,
+       "reason": "no_room"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

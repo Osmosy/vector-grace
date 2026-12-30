@@ -1,0 +1,76 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Вес коробки после каждой укладки не превышает limit",
+   "check": "test",
+   "why_check": "каждая укладка пишет суммарный вес коробки; условие lte limit на всех записях укладки доказывает REQ-0001",
+   "expect": [
+    {
+     "match": {
+      "event": "BOX.PUT",
+      "detail.box_total": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "BOX.PUT",
+      "detail.box_total": {
+       "gt": {
+        "ref": "limit"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Коробка с весом ровно limit разрешена (не отклоняется)",
+   "check": "test",
+   "why_check": "если коробка заполнена ровно до limit, укладка фиксируется как успешная, а товар не попадает в rejected",
+   "expect": [
+    {
+     "match": {
+      "event": "BOX.PUT",
+      "detail.box_total": {
+       "eq": {
+        "ref": "limit"
+       }
+      }
+     },
+     "min": 0
+    },
+    {
+     "none": {
+      "event": "ITEM.REJECT",
+      "detail.reason": {
+       "in": [
+        "box_full_at_limit"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

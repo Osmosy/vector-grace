@@ -1,0 +1,56 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Платёж, списывающий счёт ровно до нуля, проходит",
+   "check": "test",
+   "why_check": "Лог фиксирует успешное проведение платежа, после которого остаток источника равен 0",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.DONE",
+      "detail.from_balance_after": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Платёж при нехватке средств отклоняется с причиной funds и не меняет остатки",
+   "check": "test",
+   "why_check": "Лог содержит отклонение с detail.reason=funds; изменение баланса из-за этого платежа отсутствует",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.due_to": "p_no_funds"
+     }
+    }
+   ]
+  }
+ ]
+}

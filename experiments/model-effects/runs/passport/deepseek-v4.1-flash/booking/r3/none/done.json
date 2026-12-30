@@ -1,0 +1,13 @@
+{
+ "model": "deepseek-v4.1-flash",
+ "task": "booking",
+ "run": 3,
+ "arm": "none",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 480,
+  "completion_tokens": 652
+ },
+ "seconds": 6,
+ "problems": []
+}

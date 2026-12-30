@@ -1,0 +1,72 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Каждый товар оказывается ровно в одной коробке или в rejected",
+   "check": "test",
+   "why_check": "каждый товар даёт ровно одну завершающую запись: APP.BOX.PUT (detail.item) или APP.ITEM.REJECT (detail.item); флаг duplicate_item у APP.BOX.PUT означает двойную укладку — таких быть не должно",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.PUT",
+      "detail.item": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.PUT",
+      "detail.duplicate_item": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "товар a уложен дважды",
+    "log": [
+     {
+      "event": "APP.BOX.PUT",
+      "detail": {
+       "box": 0,
+       "item": "a",
+       "weight": 2,
+       "fragile": false,
+       "box_total": 2,
+       "limit": 10,
+       "duplicate_item": false
+      }
+     },
+     {
+      "event": "APP.BOX.PUT",
+      "detail": {
+       "box": 0,
+       "item": "a",
+       "weight": 2,
+       "fragile": false,
+       "box_total": 4,
+       "limit": 10,
+       "duplicate_item": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

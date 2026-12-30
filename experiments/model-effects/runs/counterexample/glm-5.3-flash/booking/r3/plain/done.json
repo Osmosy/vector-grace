@@ -1,0 +1,17 @@
+{
+ "model": "glm-5.3-flash",
+ "task": "booking",
+ "run": 3,
+ "arm": "plain",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 21481,
+  "completion_tokens": 9915
+ },
+ "seconds": 137,
+ "problems_first": 1,
+ "problems": [
+  "файл не сдан или не разбирается: [Errno 2] No such file or directory: '/work/experiments/model-effects/runs/counterexample/glm-5.3-flash/booking/r3/plain/claims.json'"
+ ],
+ "repairs": 3
+}

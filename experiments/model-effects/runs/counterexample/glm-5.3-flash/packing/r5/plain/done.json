@@ -1,0 +1,17 @@
+{
+ "model": "glm-5.3-flash",
+ "task": "packing",
+ "run": 5,
+ "arm": "plain",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 16972,
+  "completion_tokens": 8557
+ },
+ "seconds": 153,
+ "problems_first": 1,
+ "problems": [
+  "файл не сдан или не разбирается: [Errno 2] No such file or directory: '/work/experiments/model-effects/runs/counterexample/glm-5.3-flash/packing/r5/plain/claims.json'"
+ ],
+ "repairs": 3
+}

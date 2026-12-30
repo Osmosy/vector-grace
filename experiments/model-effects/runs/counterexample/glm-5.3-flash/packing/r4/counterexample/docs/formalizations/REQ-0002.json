@@ -1,0 +1,175 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Обычный товар кладётся в первую коробку, куда помещается; новая открывается только если ни одна не подходит",
+   "check": "test",
+   "why_check": "каждая укладка обычного товара логирует флаг first_fit (коробка — первая подходящая); укладка в не-первую подходящую даёт first_fit=false",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": false,
+      "detail.first_fit": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "обычный товар положили во вторую подходящую коробку, минуя первую",
+    "log": [
+     {
+      "event": "APP.BOX.OPENED",
+      "detail": {
+       "box": 1,
+       "reason": "no_fit",
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1,
+       "weight": 4,
+       "box_weight_after": 4,
+       "over_limit": false,
+       "fragile": false,
+       "first_fit": true,
+       "into_locked": false
+      }
+     },
+     {
+      "event": "APP.BOX.OPENED",
+      "detail": {
+       "box": 2,
+       "reason": "no_fit",
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "b",
+       "box": 1,
+       "weight": 3,
+       "box_weight_after": 7,
+       "over_limit": false,
+       "fragile": false,
+       "first_fit": true,
+       "into_locked": false
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "c",
+       "box": 2,
+       "weight": 3,
+       "box_weight_after": 3,
+       "over_limit": false,
+       "fragile": false,
+       "first_fit": false,
+       "into_locked": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Новая коробка открывается только когда товар в существующие не помещается (или товар хрупкий)",
+   "check": "test",
+   "why_check": "открытие коробки логируется с причиной reason; лишнее открытие при наличии места даёт reason=unnecessary",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.OPENED",
+      "detail.reason": {
+       "in": [
+        "no_fit",
+        "fragile"
+       ]
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.OPENED",
+      "detail.reason": "unnecessary"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "коробку открыли, хотя товар помещался в существующую",
+    "log": [
+     {
+      "event": "APP.BOX.OPENED",
+      "detail": {
+       "box": 1,
+       "reason": "no_fit",
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1,
+       "weight": 2,
+       "box_weight_after": 2,
+       "over_limit": false,
+       "fragile": false,
+       "first_fit": true,
+       "into_locked": false
+      }
+     },
+     {
+      "event": "APP.BOX.OPENED",
+      "detail": {
+       "box": 2,
+       "reason": "unnecessary",
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "b",
+       "box": 2,
+       "weight": 2,
+       "box_weight_after": 2,
+       "over_limit": false,
+       "fragile": false,
+       "first_fit": false,
+       "into_locked": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

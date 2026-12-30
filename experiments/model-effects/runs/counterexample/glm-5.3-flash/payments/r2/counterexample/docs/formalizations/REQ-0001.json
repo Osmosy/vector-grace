@@ -1,0 +1,137 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный платёж с тем же id помечается как duplicate и не применяется второй раз",
+   "check": "test",
+   "why_check": "В логе видно каждое применение платежа с номером попытки; для повторного id есть запись DUPLICATE и нет второй записи APPLIED с attempt=2",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.id": "p1"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail.id": "p1",
+      "detail.attempt": 2
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Платёж с повторным id применён второй раз: остатки изменились дважды",
+    "log": [
+     {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail": {
+       "id": "p1",
+       "attempt": 1,
+       "amount": 10.5
+      }
+     },
+     {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail": {
+       "id": "p1",
+       "attempt": 2,
+       "amount": 10.5
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "payment": "p1",
+       "account": "A",
+       "balance": 79.0
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "payment": "p1",
+       "account": "B",
+       "balance": 21.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Повтор отклонённого платежа тоже не меняет остатки",
+   "check": "test",
+   "why_check": "Первый платёж отклонён (reason=funds), повтор помечен duplicate, и нет записей APPLIED или изменения остатков от повторной попытки",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p1",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.id": "p1"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail.id": "p1",
+      "detail.attempt": 2
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Повтор отклонённого платежа всё же списал деньги",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "p1",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail": {
+       "id": "p1",
+       "attempt": 2,
+       "amount": 10.5
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "payment": "p1",
+       "account": "A",
+       "balance": 89.5
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,104 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Хрупкий товар открывает новую коробку и едет один",
+   "check": "test",
+   "why_check": "лог фиксирует открытие коробки 2 с причиной FRAGILE для f5 и укладку f5 в неё; условие none запрещает укладку любого другого товара в коробку 2",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.OPEN",
+      "detail.reason": "FRAGILE",
+      "detail.for_item": "f5",
+      "detail.box": 2
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.item": "f5",
+      "detail.fragile": true,
+      "detail.box": 2
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": false,
+      "detail.box": 2
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "в коробку 2 с хрупким товаром f5 положили ещё обычный товар b5",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a5",
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 2,
+       "reason": "FRAGILE",
+       "for_item": "f5"
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "f5",
+       "box": 2,
+       "fragile": true
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "b5",
+       "box": 2,
+       "fragile": false
+      }
+     },
+     {
+      "event": "APP.BOX.WEIGHT",
+      "detail": {
+       "box": 2,
+       "weight": 9,
+       "limit": 10,
+       "item": "b5"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

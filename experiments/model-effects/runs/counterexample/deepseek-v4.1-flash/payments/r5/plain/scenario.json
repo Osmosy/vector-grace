@@ -1,0 +1,66 @@
+[
+  {
+    "accounts": {
+      "A": 2000.0,
+      "B": 0.0,
+      "C": 50.0,
+      "D": 100.0
+    },
+    "payments": [
+      {
+        "id": "dup-rejected-1",
+        "from": "A",
+        "to": "Z",
+        "amount": 10
+      },
+      {
+        "id": "dup-rejected-1",
+        "from": "A",
+        "to": "B",
+        "amount": 5
+      },
+      {
+        "id": "missing-from",
+        "from": "Z",
+        "to": "B",
+        "amount": 10
+      },
+      {
+        "id": "missing-to",
+        "from": "A",
+        "to": "Z",
+        "amount": 10
+      },
+      {
+        "id": "priority-no-account",
+        "from": "C",
+        "to": "Z",
+        "amount": 1500
+      },
+      {
+        "id": "limit-insufficient",
+        "from": "C",
+        "to": "B",
+        "amount": 1200
+      },
+      {
+        "id": "exact-limit-ok",
+        "from": "A",
+        "to": "B",
+        "amount": 1000
+      },
+      {
+        "id": "exhaust-balance",
+        "from": "D",
+        "to": "B",
+        "amount": 100
+      },
+      {
+        "id": "funds-reject",
+        "from": "C",
+        "to": "B",
+        "amount": 80
+      }
+    ]
+  }
+]

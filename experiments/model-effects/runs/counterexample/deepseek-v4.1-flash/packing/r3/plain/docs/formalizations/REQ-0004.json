@@ -1,0 +1,113 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C41",
+   "text": "Товар тяжелее limit не кладётся ни в одну коробку и не становится причиной открытия коробки.",
+   "check": "test",
+   "why_check": "Политика фиксирует REJECT_ALL для сверхлимитных товаров. Запрещены укладки с over_limit=true или within_limit=false, открытия коробок по сверхлимитному товару; итоговый счётчик таких размещений равен нулю.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.POLICY",
+      "detail.overweight_rule": "REJECT_ALL"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.over_limit": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.within_limit": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OPEN",
+      "detail.trigger_over_limit": true
+     }
+    },
+    {
+     "match": {
+      "event": "APP.COMPLETE",
+      "detail.overweight_placed": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C42",
+   "text": "Каждый товар тяжелее limit, включая хрупкий, получает итог REJECTED с причиной OVER_LIMIT.",
+   "check": "test",
+   "why_check": "Для сверхлимитного товара запрещена любая финальная классификация, кроме REJECTED, включая случай fragile=true. Все записи APP.REJECTED обязаны иметь over_limit=true и reason=OVER_LIMIT; итоговый счётчик неотклонённых сверхлимитных товаров равен нулю.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COMPLETE",
+      "detail.overweight_not_rejected": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.FINAL",
+      "detail.over_limit": true,
+      "detail.classification": {
+       "ne": "REJECTED"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FINAL",
+      "detail.fragile": true,
+      "detail.over_limit": true,
+      "detail.classification": "BOX"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.over_limit": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.reason": {
+       "ne": "OVER_LIMIT"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.fragile": true,
+      "detail.over_limit": true
+     }
+    }
+   ]
+  }
+ ]
+}

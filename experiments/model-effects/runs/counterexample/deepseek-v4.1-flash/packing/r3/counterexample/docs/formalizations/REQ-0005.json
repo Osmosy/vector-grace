@@ -1,0 +1,93 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Каждый исходный товар учтён ровно один раз: либо в помещённых, либо в отклонённых; нет ни пропущенных товаров, ни товаров с несколькими исходами.",
+   "check": "test",
+   "why_check": "APP.ITEM.OUTCOME_CHECK содержит outcome_count — число исходов товара в PLACED и REJECTED. Запрет outcome_count != 1 ловит как ноль, так и несколько исходов у проверенного товара. События UNACCOUNTED и MULTI_DISPOSITION и итоговые счётчики позволяют обнаружить пропуск или дублирование даже без отдельной проверки товара.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.COMPLETE",
+      "detail.unaccounted_item_count": 0,
+      "detail.multiple_outcome_item_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.OUTCOME_CHECK",
+      "detail.outcome_count": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.UNACCOUNTED"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.MULTI_DISPOSITION"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Товар a корректно учтён один раз, а товар b не попал ни в коробку, ни в отклонённые.",
+    "log": [
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item_id": "a",
+       "box": "B1"
+      }
+     },
+     {
+      "event": "APP.ITEM.OUTCOME_CHECK",
+      "detail": {
+       "item_id": "a",
+       "outcome_count": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.OUTCOME_CHECK",
+      "detail": {
+       "item_id": "b",
+       "outcome_count": 0
+      }
+     },
+     {
+      "event": "APP.ITEM.UNACCOUNTED",
+      "detail": {
+       "item_id": "b"
+      }
+     },
+     {
+      "event": "APP.RUN.COMPLETE",
+      "detail": {
+       "unaccounted_item_count": 1,
+       "multiple_outcome_item_count": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

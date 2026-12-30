@@ -1,0 +1,277 @@
+{
+  "REQ-0001": [
+    {
+      "id": "C1",
+      "text": "Заявка с концом не позже начала отклоняется с причиной bad_time и не получает комнату.",
+      "check": "test",
+      "why_check": "Событие APP.DECISION содержит вычисленный признак корректности времени, итог и причину; наличие bad_time при time_valid=false и отсутствие иных исходов для таких заявок доказывают выполнение требования.",
+      "expect": [
+        {
+          "match": {
+            "event": "APP.DECISION",
+            "detail.time_valid": false,
+            "detail.outcome": "rejected",
+            "detail.reason": "bad_time"
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "APP.DECISION",
+            "detail.time_valid": false,
+            "detail.outcome": "assigned"
+          }
+        },
+        {
+          "none": {
+            "event": "APP.DECISION",
+            "detail.time_valid": false,
+            "detail.reason": {
+              "ne": "bad_time"
+            }
+          }
+        },
+        {
+          "none": {
+            "event": "APP.DECISION",
+            "detail.time_valid": true,
+            "detail.reason": "bad_time"
+          }
+        }
+      ]
+    }
+  ],
+  "REQ-0002": [
+    {
+      "id": "C2",
+      "text": "Заявка с корректным временем, которую не вмещает ни одна комната, отклоняется с причиной too_big; при достаточной вместимости too_big не применяется.",
+      "check": "test",
+      "why_check": "APP.DECISION фиксирует вычисленный признак достаточности вместимости; наличие too_big только при capacity_sufficient=false доказывает правило и его приоритет после bad_time.",
+      "expect": [
+        {
+          "match": {
+            "event": "APP.DECISION",
+            "detail.time_valid": true,
+            "detail.capacity_sufficient": false,
+            "detail.outcome": "rejected",
+            "detail.reason": "too_big"
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "APP.DECISION",
+            "detail.time_valid": true,
+            "detail.capacity_sufficient": false,
+            "detail.reason": {
+              "ne": "too_big"
+            }
+          }
+        },
+        {
+          "none": {
+            "event": "APP.DECISION",
+            "detail.time_valid": true,
+            "detail.capacity_sufficient": false,
+            "detail.outcome": "assigned"
+          }
+        },
+        {
+          "none": {
+            "event": "APP.DECISION",
+            "detail.time_valid": true,
+            "detail.capacity_sufficient": true,
+            "detail.reason": "too_big"
+          }
+        }
+      ]
+    }
+  ],
+  "REQ-0003": [
+    {
+      "id": "C3",
+      "text": "Ни одно назначение комнаты не создаёт пересечения с уже имеющимися назначениями в этой комнате.",
+      "check": "test",
+      "why_check": "APP.ASSIGNMENT содержит вычисленное число пересечений с существующими занятиями выбранной комнаты; нулевые значения и отсутствие положительных доказывают отсутствие пересечений.",
+      "expect": [
+        {
+          "match": {
+            "event": "APP.ASSIGNMENT",
+            "detail.overlap_count": 0
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "APP.ASSIGNMENT",
+            "detail.overlap_count": {
+              "gt": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "C4",
+      "text": "Касание границ интервалов разрешено: интервал, начинающийся ровно в момент окончания другого, совместим и может быть назначен без пересечения.",
+      "check": "test",
+      "why_check": "APP.INTERVAL фиксирует признаки граничного касания, пересечения и совместимости, а APP.ASSIGNMENT показывает фактическое назначение с касанием и нулевым числом пересечений.",
+      "expect": [
+        {
+          "match": {
+            "event": "APP.INTERVAL",
+            "detail.boundary_touch": true,
+            "detail.overlap": false,
+            "detail.compatible": true
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "APP.INTERVAL",
+            "detail.boundary_touch": true,
+            "detail.overlap": true
+          }
+        },
+        {
+          "none": {
+            "event": "APP.INTERVAL",
+            "detail.boundary_touch": true,
+            "detail.compatible": false
+          }
+        },
+        {
+          "match": {
+            "event": "APP.ASSIGNMENT",
+            "detail.touches_existing": true,
+            "detail.overlap_count": 0
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "APP.ASSIGNMENT",
+            "detail.touches_existing": true,
+            "detail.overlap_count": {
+              "gt": 0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "REQ-0004": [
+    {
+      "id": "C5",
+      "text": "Среди свободных подходящих комнат выбирается комната с наименьшим числом мест.",
+      "check": "test",
+      "why_check": "APP.CHOICE содержит вычисленные признаки выбора минимальной вместимости и наличия меньшей доступной комнаты; подтверждение выбора и отсутствие меньшей доступной доказывают правило.",
+      "expect": [
+        {
+          "match": {
+            "event": "APP.CHOICE",
+            "detail.chosen_is_min": true,
+            "detail.has_smaller_available": false
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "APP.CHOICE",
+            "detail.has_smaller_available": true
+          }
+        },
+        {
+          "none": {
+            "event": "APP.CHOICE",
+            "detail.chosen_is_min": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "C6",
+      "text": "При равенстве числа мест выбирается комната, стоящая раньше в списке.",
+      "check": "test",
+      "why_check": "APP.CHOICE фиксирует наличие равных минимальных кандидатов и правильность выбора по порядку; наличие такого случая и отсутствие неверного выбора доказывают правило.",
+      "expect": [
+        {
+          "match": {
+            "event": "APP.CHOICE",
+            "detail.tie_available": true,
+            "detail.tie_break_correct": true
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "APP.CHOICE",
+            "detail.tie_available": true,
+            "detail.tie_break_correct": false
+          }
+        }
+      ]
+    }
+  ],
+  "REQ-0005": [
+    {
+      "id": "C7",
+      "text": "Если подходящие по вместимости комнаты есть, но все они заняты в требуемое время, заявка отклоняется с причиной no_room.",
+      "check": "test",
+      "why_check": "APP.DECISION содержит число свободных подходящих комнат; наличие no_room только при available_count=0 и отсутствие no_room при available_count>0 доказывают правило.",
+      "expect": [
+        {
+          "match": {
+            "event": "APP.DECISION",
+            "detail.time_valid": true,
+            "detail.capacity_sufficient": true,
+            "detail.outcome": "rejected",
+            "detail.reason": "no_room",
+            "detail.available_count": 0
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "APP.DECISION",
+            "detail.time_valid": true,
+            "detail.capacity_sufficient": true,
+            "detail.reason": "no_room",
+            "detail.available_count": {
+              "gt": 0
+            }
+          }
+        },
+        {
+          "none": {
+            "event": "APP.DECISION",
+            "detail.time_valid": true,
+            "detail.capacity_sufficient": true,
+            "detail.available_count": 0,
+            "detail.outcome": "assigned"
+          }
+        },
+        {
+          "match": {
+            "event": "APP.DECISION",
+            "detail.time_valid": true,
+            "detail.capacity_sufficient": true,
+            "detail.available_count": {
+              "gt": 0
+            },
+            "detail.outcome": "assigned"
+          },
+          "min": 1
+        },
+        {
+          "none": {
+            "event": "APP.DECISION",
+            "detail.time_valid": true,
+            "detail.capacity_sufficient": false,
+            "detail.reason": "no_room"
+          }
+        }
+      ]
+    }
+  ]
+}

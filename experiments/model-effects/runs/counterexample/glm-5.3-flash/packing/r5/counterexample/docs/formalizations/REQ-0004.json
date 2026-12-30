@@ -1,0 +1,131 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Товар тяжелее limit попадает в rejected с причиной OVER_LIMIT",
+   "check": "test",
+   "why_check": "тест подаёт товар heavy6 весом 12 при limit 10; лог содержит его отклонение с причиной OVER_LIMIT и не содержит его укладки",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.item": "heavy6",
+      "detail.reason": "OVER_LIMIT"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.item": "heavy6"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "перегруженный товар heavy6 уложен в коробку вместо отклонения",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1,
+       "reason": "NO_FIT",
+       "for_item": "heavy6"
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "heavy6",
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.BOX.WEIGHT",
+      "detail": {
+       "box": 1,
+       "weight": 12,
+       "limit": 10,
+       "item": "heavy6"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C7",
+   "text": "Хрупкий тяжелее limit тоже отклоняется (fragile не отменяет проверку веса)",
+   "check": "test",
+   "why_check": "тест подаёт хрупкий товар heavyf7 весом 12 при limit 10; лог показывает его отклонение и запрещает открытие FRAGILE-коробки для него",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.item": "heavyf7",
+      "detail.reason": "OVER_LIMIT"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.item": "heavyf7"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX.OPEN",
+      "detail.reason": "FRAGILE",
+      "detail.for_item": "heavyf7"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "хрупкий перегруз heavyf7 уложен в отдельную коробку, несмотря на вес",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1,
+       "reason": "FRAGILE",
+       "for_item": "heavyf7"
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "heavyf7",
+       "box": 1,
+       "fragile": true,
+       "weight": 12
+      }
+     },
+     {
+      "event": "APP.BOX.WEIGHT",
+      "detail": {
+       "box": 1,
+       "weight": 12,
+       "limit": 10,
+       "item": "heavyf7"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,123 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Если подходящие комнаты есть, но все заняты в это время, заявка отклоняется: `no_room`.",
+ "req_text_sha256": "06ed22c6eaf0600325e3cfdc8ba5483deb6ef752f581e7a40265b3ca703530a5",
+ "tier": "algorithmic",
+ "statement": "Если подходящие комнаты есть, но все заняты в это время, заявка отклоняется: `no_room`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Если время корректно, вместимость существует, но все подходящие комнаты заняты, заявка отклоняется с причиной no_room и не бронируется.",
+   "check": "test",
+   "why_check": "detail.all_suitable_busy=true означает, что подходящие по вместимости комнаты есть, но ни одна не свободна. match требует отказа no_room, а none запрещают бронирование и другую причину отказа в этой ситуации.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.all_suitable_busy": true,
+      "detail.bad_time": false,
+      "detail.too_big": false,
+      "detail.reason": "no_room"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.all_suitable_busy": true,
+      "detail.bad_time": false,
+      "detail.too_big": false,
+      "detail.reason": {
+       "ne": "no_room"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOOKED",
+      "detail.all_suitable_busy": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Одна заявка при полностью занятых подходящих комнатах отклонена правильно, а другая такая же заявка ошибочно забронирована.",
+    "log": [
+     {
+      "event": "APP.REJECTED",
+      "detail": {
+       "id": "r-no-room-ok",
+       "bad_time": false,
+       "too_big": false,
+       "all_suitable_busy": true,
+       "reason": "no_room"
+      }
+     },
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "id": "r-no-room-bad",
+       "room": "small",
+       "bad_time": false,
+       "too_big": false,
+       "all_suitable_busy": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C8",
+   "text": "Если существует хотя бы одна свободная подходящая комната, заявка не отклоняется с причиной no_room.",
+   "check": "test",
+   "why_check": "detail.free_suitable_exists=true фиксирует наличие свободной подходящей комнаты. match подтверждает, что заявка забронирована в такой ситуации, а none запрещает отказ no_room при наличии свободного подходящего варианта.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOKED",
+      "detail.free_suitable_exists": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.free_suitable_exists": true,
+      "detail.reason": "no_room"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Одна заявка при наличии свободной подходящей комнаты забронирована правильно, а другая такая же заявка ошибочно отклонена как no_room.",
+    "log": [
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "id": "r-free-ok",
+       "room": "small",
+       "free_suitable_exists": true
+      }
+     },
+     {
+      "event": "APP.REJECTED",
+      "detail": {
+       "id": "r-free-bad",
+       "free_suitable_exists": true,
+       "reason": "no_room"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,121 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "После каждого размещения и при закрытии каждой коробки её вес не превышает limit; равенство limit допустимо.",
+   "check": "test",
+   "why_check": "В ITEM_PLACED фиксируется фактический вес коробки после размещения и флаг capacity_ok, а в BOX_CLOSED — итоговый вес и флаг within_limit. Отсутствие записей с нарушением вместе с итоговым счётчиком нарушений доказывает соблюдение верхней границы для всех коробок.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.capacity_violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.capacity_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX_CLOSED",
+      "detail.within_limit": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Коробку переполнили: после размещения её вес 12 при limit 10.",
+    "log": [
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "capacity_violations": 0
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "a",
+       "box_index": 0,
+       "box_weight_before": 8,
+       "weight": 4,
+       "box_weight_after": 12,
+       "limit": 10,
+       "capacity_ok": false
+      }
+     },
+     {
+      "event": "APP.BOX_CLOSED",
+      "detail": {
+       "box_index": 0,
+       "total_weight": 12,
+       "limit": 10,
+       "within_limit": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Товар весом не больше limit не отклоняется как не поместившийся; в частности, заполнение коробки ровно до limit не является причиной отказа.",
+   "check": "test",
+   "why_check": "В ITEM_REJECTED отражается, превышал ли товар limit и фактическая причина отказа. Итоговый счётчик ложных отказов по вместимости и отсутствие отказов для не превышающих limit товаров доказывают, что равенство limit не блокирует укладку.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.false_capacity_rejections": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.is_over_limit": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Товар весом 2 отклонили из-за вместимости, хотя он не тяжелее limit.",
+    "log": [
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "false_capacity_rejections": 0
+      }
+     },
+     {
+      "event": "APP.ITEM_REJECTED",
+      "detail": {
+       "item_id": "b",
+       "weight": 2,
+       "limit": 10,
+       "is_over_limit": false,
+       "reason": "BOX_LIMIT"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

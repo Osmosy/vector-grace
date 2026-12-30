@@ -1,0 +1,110 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Платёж при недостатке средств отклоняется с причиной funds, а при достатке средств не отклоняется по funds",
+   "check": "test",
+   "why_check": "У отказа funds зафиксирован положительный дефицит и недостаток средств; отказов funds с достатком средств или неположительным дефицитом нет; недостаток средств не приводит к done",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.accounts_exist": true,
+      "detail.funds_sufficient": false,
+      "detail.shortfall": {
+       "gt": 0
+      },
+      "detail.amount": {
+       "lte": 1000
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.funds_sufficient": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.shortfall": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.shortfall": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "done",
+      "detail.funds_sufficient": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Списание всего остатка до нуля разрешено, если суммы на счёте ровно хватает",
+   "check": "test",
+   "why_check": "В логе есть успешный платёж с точным совпадением суммы и остатка, после которого остаток источника равен нулю; отказов funds для точного совпадения нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "done",
+      "detail.reason": null,
+      "detail.accounts_exist": true,
+      "detail.funds_sufficient": true,
+      "detail.exact_balance": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.source_balance_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.exact_balance": true
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C8",
+   "text": "Каждый полученный товар имеет ровно одно терминальное назначение: коробка или rejected.",
+   "check": "test",
+   "why_check": "Каждая запись решения содержит счётчик терминальных назначений 1 и допустимый исход; сводка завершения показывает отсутствие неучтённых, дублированных и некорректных назначений.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.DECIDED",
+      "detail.terminal_assignment_count": 1,
+      "detail.outcome": {
+       "in": [
+        "PLACED",
+        "REJECTED"
+       ]
+      },
+      "detail.valid_outcome": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.DECIDED",
+      "detail.terminal_assignment_count": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.DECIDED",
+      "detail.valid_outcome": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "После завершения прогона не осталось неучтённых или назначенных более одного раза товаров.",
+   "check": "test",
+   "why_check": "Сводные счётчики вычисляются по всем входным товарам и их терминальным назначениям; нулевые значения доказывают полноту и отсутствие дублирования.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.COMPLETED",
+      "detail.received_count": {
+       "gte": 1
+      },
+      "detail.unaccounted_count": 0,
+      "detail.duplicate_count": 0,
+      "detail.invalid_terminal_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN.COMPLETED",
+      "detail.unaccounted_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN.COMPLETED",
+      "detail.duplicate_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN.COMPLETED",
+      "detail.invalid_terminal_count": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

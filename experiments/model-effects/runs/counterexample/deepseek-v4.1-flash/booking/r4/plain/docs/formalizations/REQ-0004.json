@@ -1,0 +1,87 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Среди свободных подходящих комнат выбирается комната с наименьшим числом мест.",
+   "check": "test",
+   "why_check": "В сценарии smallest_free_room должно быть назначение по политике min_seats_then_index при наличии более крупных свободных кандидатов, с нулевым превышением минимальной вместимости; назначений с лишними местами быть не должно.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ASSIGNED",
+      "detail.case": "smallest_free_room",
+      "detail.selection_policy": "min_seats_then_index",
+      "detail.chosen_is_smallest": true,
+      "detail.larger_free_candidates": {
+       "gt": 0
+      },
+      "detail.excess_seats_over_minimum": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ASSIGNED",
+      "detail.case": "smallest_free_room",
+      "detail.excess_seats_over_minimum": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "При одинаковом минимальном числе мест выбирается комната, которая раньше стоит в списке.",
+   "check": "test",
+   "why_check": "В сценарии seat_tie должно быть несколько равных минимальных кандидатов и назначение самой ранней из них: selected_earliest_tie=true и index_gap_from_earliest=0; выбор более поздней комнаты запрещён.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ASSIGNED",
+      "detail.case": "seat_tie",
+      "detail.selection_policy": "min_seats_then_index",
+      "detail.tie_count": {
+       "gt": 1
+      },
+      "detail.selected_earliest_tie": true,
+      "detail.index_gap_from_earliest": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ASSIGNED",
+      "detail.case": "seat_tie",
+      "detail.selected_earliest_tie": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ASSIGNED",
+      "detail.case": "seat_tie",
+      "detail.index_gap_from_earliest": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,104 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Выбранная комната не имеет меньшей свободной альтернативы: better_exists=false",
+   "check": "test",
+   "why_check": "APP.PICK фиксирует результат выбора с флагом better_exists — существовала ли среди свободных подходящих комната, лучшая по правилу (меньше мест, при равенстве раньше в списке); флаг обязан быть false",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PICK",
+      "detail.better_exists": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PICK",
+      "detail.better_exists": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "выбрана большая комната, хотя свободна меньшая подходящая",
+    "log": [
+     {
+      "event": "APP.PICK",
+      "detail": {
+       "id": "r1",
+       "room": "large",
+       "seats": 10,
+       "better_exists": true
+      }
+     },
+     {
+      "event": "APP.BOOK",
+      "detail": {
+       "id": "r1",
+       "room": "large"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C7",
+   "text": "Бронирование не происходит в комнату вне списка (проверка выбора по правилу)",
+   "check": "test",
+   "why_check": "APP.PICK предшествует каждому APP.BOOK и фиксирует выбор; бронирование комнаты, отсутствующей во входных данных, означало бы выбор вне правила",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PICK"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOK",
+      "detail.room": "large"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "бронирование без события выбора: комната взята произвольно, не из списка",
+    "log": [
+     {
+      "event": "APP.REQUEST",
+      "detail": {
+       "id": "r1",
+       "start": 9,
+       "end": 11,
+       "people": 3
+      }
+     },
+     {
+      "event": "APP.BOOK",
+      "detail": {
+       "id": "r1",
+       "room": "large",
+       "seats": 10
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

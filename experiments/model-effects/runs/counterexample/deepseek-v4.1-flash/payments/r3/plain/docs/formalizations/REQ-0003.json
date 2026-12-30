@@ -1,0 +1,129 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "req_text_sha256": "7a39ed11147637d8ae5eff1fa4651b43106fd3c577475b26195198498b9beb9b",
+ "tier": "algorithmic",
+ "statement": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Платёж больше 1000 рублей отклоняется с причиной limit и не применяется, даже если денег недостаточно.",
+   "check": "test",
+   "why_check": "Событие результата содержит сумму, состояние счетов и причину, а событие изменения остатков — сумму платежа. Проверка требует отказ limit для суммы больше 1000 при существующих счетах и запрещает иной исход, иную причину или применение такой суммы.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.outcome": "rejected",
+      "detail.reason": "limit",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.outcome": {
+       "ne": "rejected"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.reason": {
+       "ne": "limit"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.reason": "funds"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_APPLIED",
+      "detail.amount": {
+       "gt": 1000
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Платёж ровно на 1000 рублей не отклоняется по лимиту и может быть выполнен.",
+   "check": "test",
+   "why_check": "Проверка требует успешный результат для валидного платежа на 1000 рублей при достатке средств и запрещает причину limit для сумм не больше 1000.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": 1000,
+      "detail.sufficient_funds": true,
+      "detail.outcome": "done"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.reason": "limit"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": 1000,
+      "detail.sufficient_funds": true,
+      "detail.outcome": {
+       "ne": "done"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

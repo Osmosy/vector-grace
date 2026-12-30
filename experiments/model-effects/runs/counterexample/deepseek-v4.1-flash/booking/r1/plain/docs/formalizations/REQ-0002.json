@@ -1,0 +1,74 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "req_text_sha256": "eb8a775f41cc5b7ec35f1415344dea4cb7305e376297632835d2249014d60efa",
+ "tier": "algorithmic",
+ "statement": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Заявка, в которой людей больше вместимости всех комнат, отклоняется с причиной too_big.",
+   "check": "test",
+   "why_check": "В логе фиксируется over_capacity=true и отказ с reason=too_big и rule=REQ-0002.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REQUEST.REJECTED",
+      "detail.rule": "REQ-0002",
+      "detail.reason": "too_big",
+      "detail.over_capacity": true,
+      "detail.end_lte_start": false
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Заявка с over_capacity=true никогда не получает назначение переговорной.",
+   "check": "test",
+   "why_check": "Назначение с over_capacity=true доказало бы, что неподходящая по числу мест заявка была принята.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.BOOKING.ASSIGNED",
+      "detail.over_capacity": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "too_big используется только при недостаточной вместимости и имеет приоритет перед no_room.",
+   "check": "test",
+   "why_check": "В логе не должно быть too_big при over_capacity=false и no_room при over_capacity=true.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.REQUEST.REJECTED",
+      "detail.reason": "too_big",
+      "detail.over_capacity": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST.REJECTED",
+      "detail.reason": "no_room",
+      "detail.over_capacity": true
+     }
+    }
+   ]
+  }
+ ]
+}

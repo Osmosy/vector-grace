@@ -1,0 +1,71 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Среди свободных подходящих комнат выбирается комната с наименьшим числом мест.",
+   "check": "test",
+   "why_check": "APP.CHOICE содержит вычисленные признаки выбора минимальной вместимости и наличия меньшей доступной комнаты; подтверждение выбора и отсутствие меньшей доступной доказывают правило.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CHOICE",
+      "detail.chosen_is_min": true,
+      "detail.has_smaller_available": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CHOICE",
+      "detail.has_smaller_available": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CHOICE",
+      "detail.chosen_is_min": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "При равенстве числа мест выбирается комната, стоящая раньше в списке.",
+   "check": "test",
+   "why_check": "APP.CHOICE фиксирует наличие равных минимальных кандидатов и правильность выбора по порядку; наличие такого случая и отсутствие неверного выбора доказывают правило.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CHOICE",
+      "detail.tie_available": true,
+      "detail.tie_break_correct": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CHOICE",
+      "detail.tie_available": true,
+      "detail.tie_break_correct": false
+     }
+    }
+   ]
+  }
+ ]
+}

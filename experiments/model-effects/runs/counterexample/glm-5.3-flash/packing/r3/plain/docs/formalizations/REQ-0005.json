@@ -1,0 +1,56 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Каждый товар либо размещён, либо отклонён, ровно один раз",
+   "check": "test",
+   "why_check": "в сценарии из 5 товаров в сводке placed_plus_rejected равно items_count (5), дубликатов нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUMMARY",
+      "detail.placed_plus_rejected": {
+       "eq": 5
+      },
+      "detail.items_count": {
+       "eq": 5
+      },
+      "detail.duplicate_ids": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Отклонённый товар не появляется ни в одной коробке",
+   "check": "test",
+   "why_check": "итоговая сводка фиксирует, что множества размещённых и отклонённых id не пересекаются",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUMMARY",
+      "detail.intersection_placed_rejected": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

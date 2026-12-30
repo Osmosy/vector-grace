@@ -1,0 +1,77 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Суммарный вес коробки не превышает limit (=10 во всех сценариях): нет укладки, после которой вес коробки больше 10",
+   "check": "test",
+   "why_check": "каждое размещение пишет detail.box_total — вес коробки после укладки; нарушение видно как box_total > 10",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.box_total": {
+       "lte": 10
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.box_total": {
+       "gt": 10
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "в коробку с limit=10 положили товар 4 кг, когда там уже было 8 кг: box_total стал 12",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1,
+       "weight": 8,
+       "box_total": 8,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "b",
+       "box": 1,
+       "weight": 4,
+       "box_total": 12,
+       "limit": 10
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

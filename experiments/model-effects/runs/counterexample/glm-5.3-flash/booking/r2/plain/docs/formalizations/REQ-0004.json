@@ -1,0 +1,68 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Из свободных подходящих комнат выбирается комната с наименьшим числом мест",
+   "check": "test",
+   "why_check": "Перед выбором логируются APP.ROOM.CANDIDATE для каждого подходящего свободного варианта (с seats), затем APP.ROOM.SELECTED; флаг better_exists=false фиксирует, что свободной комнаты с меньшим числом мест не было",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ROOM.SELECTED",
+      "detail.better_exists": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM.SELECTED",
+      "detail.better_exists": true
+     }
+    },
+    {
+     "match": {
+      "event": "APP.ROOM.CANDIDATE"
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "При равенстве мест выбирается комната, идущая раньше в списке",
+   "check": "test",
+   "why_check": "APP.ROOM.SELECTED содержит detail.room_index и флаг earlier_tie_exists; выбранный индекс должен быть наименьшим среди комнат с тем же числом мест",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ROOM.SELECTED",
+      "detail.earlier_tie_exists": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM.SELECTED",
+      "detail.earlier_tie_exists": true
+     }
+    }
+   ]
+  }
+ ]
+}

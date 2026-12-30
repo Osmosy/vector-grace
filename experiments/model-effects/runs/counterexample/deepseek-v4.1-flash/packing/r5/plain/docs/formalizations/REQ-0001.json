@@ -1,0 +1,98 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Вес каждой коробки после любого размещения и после закрытия не превышает limit.",
+   "check": "test",
+   "why_check": "В APP.ITEM_PLACED и APP.BOX_CLOSED записывается remainingCapacity = limit - вес коробки. Запрещённые записи с отрицательным остатком доказывают отсутствие переполнения, а итоговый флаг подтверждает проверку всех коробок.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.remainingCapacity": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX_CLOSED",
+      "detail.remainingCapacity": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.allBoxesWithinLimit": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.allBoxesWithinLimit": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Вес коробки, ровно равный limit, считается допустимым: такая коробка или размещение не отклоняются как не помещающиеся.",
+   "check": "test",
+   "why_check": "APP.FIT_CHECK с remainingAfter = 0 обязан иметь fits = true; отклонение с excessOverLimit = 0 запрещено; итоговый флаг отдельно фиксирует, что граница равенства обработана как помещающаяся.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.FIT_CHECK",
+      "detail.remainingAfter": 0,
+      "detail.fits": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.excessOverLimit": 0
+     }
+    },
+    {
+     "none": {
+      "event": "APP.WEIGHT_CHECK",
+      "detail.overLimit": false,
+      "detail.action": "REJECT"
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.equalityNeverRejected": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.equalityNeverRejected": false
+     }
+    }
+   ]
+  }
+ ]
+}

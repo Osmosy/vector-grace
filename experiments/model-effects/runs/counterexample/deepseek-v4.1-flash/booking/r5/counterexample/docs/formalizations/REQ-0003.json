@@ -1,0 +1,137 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Ни одна успешная бронь не имеет пересечения с прежней бронью в той же комнате.",
+   "check": "test",
+   "why_check": "Перед каждым решением фиксируется признак overlap_before для выбранной комнаты. Успешная бронь с overlap_before=false и отсутствие успешной брони с overlap_before=true показывают, что пересечения исключены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.overlap_before": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.overlap_before": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Одна заявка была забронирована в комнату с пересекающейся бронью, хотя рядом есть правильная бронь без пересечения.",
+    "log": [
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request": "r_no_overlap",
+       "outcome": "booked",
+       "reason": null,
+       "overlap_before": false,
+       "adjacent_existing": false,
+       "selected_free_capacity": true
+      }
+     },
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request": "r_overlapping",
+       "outcome": "booked",
+       "reason": null,
+       "overlap_before": true,
+       "adjacent_existing": false,
+       "selected_free_capacity": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Брони, стыкующиеся по границе времени, считаются совместимыми: стыковая бронь может быть принята, не помечается как пересечение и не приводит к отказу no_room при наличии такого свободного кандидата.",
+   "check": "test",
+   "why_check": "Признаки adjacent_existing и adjacent_candidate_exists фиксируют случай равенства конца и начала, а overlap_before — признак строгого пересечения. Успешная стыковая бронь без overlap и запрет no_room при существующем стыковом кандидате доказывают, что граница не считается пересечением.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.adjacent_existing": true,
+      "detail.overlap_before": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.adjacent_existing": true,
+      "detail.overlap_before": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "rejected",
+      "detail.reason": "no_room",
+      "detail.bad_time": false,
+      "detail.fits_any_room": true,
+      "detail.adjacent_candidate_exists": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Стыковая бронь была принята, но рядом с ней другая корректная заявка получила no_room, хотя существовал стыковый свободный кандидат.",
+    "log": [
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request": "r_adjacent_booked",
+       "outcome": "booked",
+       "reason": null,
+       "bad_time": false,
+       "fits_any_room": true,
+       "adjacent_existing": true,
+       "overlap_before": false,
+       "adjacent_candidate_exists": false
+      }
+     },
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request": "r_adjacent_falsely_rejected",
+       "outcome": "rejected",
+       "reason": "no_room",
+       "bad_time": false,
+       "fits_any_room": true,
+       "adjacent_existing": false,
+       "overlap_before": false,
+       "adjacent_candidate_exists": true,
+       "free_fitting_count": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

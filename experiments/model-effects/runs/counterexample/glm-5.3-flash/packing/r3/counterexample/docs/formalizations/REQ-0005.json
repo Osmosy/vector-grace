@@ -1,0 +1,85 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Каждый товар учтён ровно один раз: ни один товар не появляется в двух коробках и не кладётся после отклонения",
+   "check": "test",
+   "why_check": "каждая запись APP.ITEM.PLACED и APP.ITEM.REJECTED несёт detail.item_seen_before — встречался ли этот id раньше в прогоне; двойной учёт виден как item_seen_before=true",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.SETTLED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.item_seen_before": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.item_seen_before": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "товар 'a' положили в две коробки",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1,
+       "weight": 4,
+       "box_total": 4,
+       "item_seen_before": false
+      }
+     },
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 2,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 2,
+       "weight": 4,
+       "box_total": 4,
+       "item_seen_before": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

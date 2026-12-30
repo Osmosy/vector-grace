@@ -1,0 +1,77 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Ни одна запись об укладке или о завершении коробки не фиксирует превышение limit; при этом в логе есть успешная укладка, для которой превышения нет.",
+   "check": "test",
+   "why_check": "Для каждой укладки и каждой итоговой коробки пишется булев признак within_limit. Положительная запись показывает, что укладка проверялась, а отсутствие записей со значением false доказывает, что вес ни одной коробки не превысил limit.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM_PLACED",
+      "detail.within_limit": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.within_limit": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.BOX_FINALIZED",
+      "detail.within_limit": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX_FINALIZED",
+      "detail.within_limit": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Товар, после укладки которого вес коробки стал ровно равен limit, принят и находится в коробке.",
+   "check": "test",
+   "why_check": "Запись APP.ITEM_PLACED с at_limit=true создаётся только при успешной укладке, когда итоговый вес коробки равен limit. Её наличие доказывает, что граничное значение разрешено, а не отклоняется.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM_PLACED",
+      "detail.at_limit": true,
+      "detail.within_limit": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.at_limit": true,
+      "detail.within_limit": false
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,123 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Товар тяжелее limit никогда не размещается в коробке и не остаётся неотклонённым, в том числе если он хрупкий.",
+   "check": "test",
+   "why_check": "Каждая запись о размещении или отклонении содержит вычисленный признак heavier_than_limit. Запись APP.ITEM.PLACED с heavier_than_limit=true прямо показывает укладку слишком тяжёлого товара. Поле APP.RUN.FINISHED.detail.oversized_unrejected считает товары тяжелее limit, для которых нет отклонения; оно обязано быть нулевым.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.FINISHED",
+      "detail.oversized_unrejected": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.heavier_than_limit": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN.FINISHED",
+      "detail.oversized_unrejected": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один слишком тяжёлый хрупкий товар корректно отклонён, а другой слишком тяжёлый хрупкий товар положен в коробку.",
+    "log": [
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item": "heavy-ok",
+       "weight": 11,
+       "fragile": true,
+       "heavier_than_limit": true,
+       "reason": "over_limit",
+       "disposition_number_for_item": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "heavy-bad",
+       "box": 1,
+       "weight": 12,
+       "fragile": true,
+       "heavier_than_limit": true,
+       "disposition_number_for_item": 1
+      }
+     },
+     {
+      "event": "APP.RUN.FINISHED",
+      "detail": {
+       "oversized_unrejected": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Товар, вес которого не превышает limit (включая равный limit), не отклоняется как слишком тяжёлый.",
+   "check": "test",
+   "why_check": "В APP.ITEM.REJECTED поле heavier_than_limit=true означает weight>limit, а false — что товар поместился бы по весу. Отсутствие отклонений с heavier_than_limit=false доказывает, что лёгкие, равные limit и хрупкие допустимого веса товары не отклоняются под видом перевеса.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.heavier_than_limit": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с корректным отклонением действительно тяжёлого товара отклонён хрупкий товар, вес которого не превышает limit.",
+    "log": [
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item": "heavy",
+       "weight": 11,
+       "fragile": false,
+       "heavier_than_limit": true,
+       "reason": "over_limit",
+       "disposition_number_for_item": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item": "equal-weight-fragile",
+       "weight": 10,
+       "fragile": true,
+       "heavier_than_limit": false,
+       "reason": "over_limit",
+       "disposition_number_for_item": 1
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

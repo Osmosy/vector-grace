@@ -1,0 +1,134 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C8",
+   "text": "Товар тяжелее limit не кладут в коробку и не открывают для него коробку, включая хрупкий товар.",
+   "check": "test",
+   "why_check": "При укладке пишется item_limit_excess = вес товара − limit, при открытии под него — trigger_item_limit_excess. Положительные значения означают нарушение.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.item_limit_excess": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX_OPENED",
+      "detail.trigger_item_limit_excess": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с допустимыми операциями слишком тяжёлый товар всё же уложили и открыли для него коробку.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "a",
+       "item_limit_excess": -1
+      }
+     },
+     {
+      "event": "APP.BOX_OPENED",
+      "detail": {
+       "box_id": "b1",
+       "trigger_item_limit_excess": -1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "heavy",
+       "item_limit_excess": 1
+      }
+     },
+     {
+      "event": "APP.BOX_OPENED",
+      "detail": {
+       "box_id": "b2",
+       "trigger_item_limit_excess": 3
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C9",
+   "text": "Каждый товар тяжелее limit, даже хрупкий, получает отклонение.",
+   "check": "test",
+   "why_check": "В итоговой записи о товаре видны item_limit_excess и outcome. Для item_limit_excess > 0 outcome обязан быть REJECTED; итоговая сводка также пишет число неотклонённых тяжёлых товаров.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_ACCOUNTED",
+      "detail.item_limit_excess": {
+       "gt": 0
+      },
+      "detail.outcome": {
+       "ne": "REJECTED"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.unrejected_overweight_items": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один слишком тяжёлый товар отклонён правильно, а хрупкий слишком тяжёлый товар получил другую судьбу.",
+    "log": [
+     {
+      "event": "APP.ITEM_ACCOUNTED",
+      "detail": {
+       "item_id": "heavy_ok",
+       "fragile": false,
+       "item_limit_excess": 2,
+       "outcome": "REJECTED"
+      }
+     },
+     {
+      "event": "APP.ITEM_ACCOUNTED",
+      "detail": {
+       "item_id": "heavy_fragile",
+       "fragile": true,
+       "item_limit_excess": 3,
+       "outcome": "PLACED"
+      }
+     },
+     {
+      "event": "APP.RUN_COMPLETED",
+      "detail": {
+       "completed": true,
+       "unrejected_overweight_items": 1
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

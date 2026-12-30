@@ -1,0 +1,125 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Хрупкий товар, который помещается по весу, помещается только в новую пустую коробку.",
+   "check": "test",
+   "why_check": "В APP.FRAGILE_PACKED фиксируется, что коробка открыта специально для товара и до него была пуста. Счётчик нарушений и отсутствие записей с признаками повторного использования или непустой коробки доказывают открытие новой коробки для каждого размещённого хрупкого товара.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.fragile_new_box_violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.FRAGILE_PACKED",
+      "detail.opened_new_box": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FRAGILE_PACKED",
+      "detail.box_was_empty_before": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Хрупкий товар положили в уже использованную коробку.",
+    "log": [
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "fragile_new_box_violations": 0
+      }
+     },
+     {
+      "event": "APP.FRAGILE_PACKED",
+      "detail": {
+       "item_id": "f",
+       "box_index": 0,
+       "opened_new_box": false,
+       "box_was_empty_before": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C7",
+   "text": "В коробку с хрупким товаром больше ничего не кладут: она остаётся с одним товаром и блокируется для дальнейшей загрузки.",
+   "check": "test",
+   "why_check": "В ITEM_PLACED отмечается состояние блокировки коробки до размещения, а в BOX_CLOSED — наличие хрупкого товара и количество товаров. Отсутствие попыток положить что-либо в заблокированную коробку и коробок с хрупким товаром и более чем одним товаром доказывает изоляцию.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.fragile_isolation_violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.box_locked_before": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX_CLOSED",
+      "detail.contains_fragile": true,
+      "detail.item_count": {
+       "gt": 1
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "После хрупкого товара в его коробку добавили обычный товар.",
+    "log": [
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "fragile_isolation_violations": 0
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "b",
+       "fragile": false,
+       "box_index": 0,
+       "box_locked_before": true
+      }
+     },
+     {
+      "event": "APP.BOX_CLOSED",
+      "detail": {
+       "box_index": 0,
+       "contains_fragile": true,
+       "item_count": 2
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

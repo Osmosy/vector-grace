@@ -1,0 +1,41 @@
+[
+  {
+    "accounts": {
+      "A": 1000,
+      "B": 0,
+      "Z": 0
+    },
+    "payments": [
+      {
+        "id": "p1",
+        "from": "Z",
+        "to": "B",
+        "amount": 10
+      },
+      {
+        "id": "p1",
+        "from": "A",
+        "to": "B",
+        "amount": 10
+      },
+      {
+        "id": "p2",
+        "from": "MISSING",
+        "to": "B",
+        "amount": 2000
+      },
+      {
+        "id": "p3",
+        "from": "A",
+        "to": "B",
+        "amount": 1500
+      },
+      {
+        "id": "p4",
+        "from": "A",
+        "to": "B",
+        "amount": 1000
+      }
+    ]
+  }
+]

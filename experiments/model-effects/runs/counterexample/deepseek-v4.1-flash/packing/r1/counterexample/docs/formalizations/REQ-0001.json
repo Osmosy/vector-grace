@@ -1,0 +1,170 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "После каждого размещения вес коробки не превышает limit; в логе нет размещения с detail.within_limit=false, а итоговая проверка сообщает 0 превышений.",
+   "check": "test",
+   "why_check": "Запись APP.ITEM_PLACED содержит результат проверки веса коробки после размещения. Условие none исключает любое превышение, а итоговая запись APP.RUN_FINISHED подтверждает отсутствие превышений на всём прогоне.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.over_limit_box_placement_count": 0,
+      "detail.all_boxes_within_limit": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.within_limit": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.over_limit_box_placement_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.all_boxes_within_limit": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "После правильного размещения в коробку кладут ещё товар и получают вес 11 при limit=10.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "a",
+       "item_index": 0,
+       "weight_kg": 4,
+       "fragile": false,
+       "box": 0,
+       "box_weight_after_kg": 4,
+       "limit_kg": 10,
+       "within_limit": true,
+       "over_limit": false,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "b",
+       "item_index": 1,
+       "weight_kg": 7,
+       "fragile": false,
+       "box": 0,
+       "box_weight_after_kg": 11,
+       "limit_kg": 10,
+       "within_limit": false,
+       "over_limit": false,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "over_limit_box_placement_count": 1,
+       "all_boxes_within_limit": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Проверка вместимости считает вес, равный limit, допустимым: нет записи APP.CAPACITY_CHECKED с detail.equals_limit=true и detail.fits=false.",
+   "check": "test",
+   "why_check": "APP.CAPACITY_CHECKED фиксирует отношение предложенного веса коробки к limit и результат проверки. Запрет сочетания equals_limit=true и fits=false доказывает, что граница включительна; итоговый счётчик ловит такие ошибки и при отсутствии отдельных записей.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.capacity_rule_error_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CAPACITY_CHECKED",
+      "detail.equals_limit": true,
+      "detail.fits": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CAPACITY_CHECKED",
+      "detail.over_limit": true,
+      "detail.fits": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.capacity_rule_error_count": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Коробка после добавления товара весила бы ровно 10 при limit=10, но проверка ошибочно считает её неподходящей.",
+    "log": [
+     {
+      "event": "APP.CAPACITY_CHECKED",
+      "detail": {
+       "item": "a",
+       "box": 0,
+       "proposed_weight_kg": 4,
+       "limit_kg": 10,
+       "equals_limit": false,
+       "over_limit": false,
+       "fits": true
+      }
+     },
+     {
+      "event": "APP.CAPACITY_CHECKED",
+      "detail": {
+       "item": "b",
+       "box": 0,
+       "proposed_weight_kg": 10,
+       "limit_kg": 10,
+       "equals_limit": true,
+       "over_limit": false,
+       "fits": false
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "capacity_rule_error_count": 1
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

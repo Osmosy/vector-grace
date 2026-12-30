@@ -1,0 +1,126 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Принятые брони одной комнаты не имеют пересечения по времени.",
+   "check": "test",
+   "why_check": "У каждой принятой брони фиксируется результат проверки overlap_free. Запись со значением false или событие APP.CONFLICT означают нарушение запрета пересечений.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOKED",
+      "detail.overlap_free": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOKED",
+      "detail.overlap_free": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CONFLICT"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "В той же комнате принята пересекающаяся бронь, причём рядом залогирована корректная свободная бронь.",
+    "log": [
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "request": "r_correct",
+       "room": "small",
+       "start": 9,
+       "end": 10,
+       "overlap_free": true
+      }
+     },
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "request": "r_overlap_bug",
+       "room": "small",
+       "start": 9,
+       "end": 11,
+       "overlap_free": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Интервалы, стыкующиеся в одной точке, разрешены и не приводят к конфликту или отказу по занятости.",
+   "check": "test",
+   "why_check": "APP.BOOKED с touching_previous=true и overlap_free=true фиксирует успешную стыкующуюся бронь. Запреты ловят трактовку касания как конфликта или как причины отказа.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOKED",
+      "detail.touching_previous": true,
+      "detail.overlap_free": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CONFLICT",
+      "detail.touching": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.touching_only_conflict": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Стыкующаяся заявка отклонена как конфликтная, хотя рядом есть корректно принятая стыкующаяся бронь.",
+    "log": [
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "request": "r_touch_correct",
+       "room": "small",
+       "start": 11,
+       "end": 12,
+       "touching_previous": true,
+       "overlap_free": true
+      }
+     },
+     {
+      "event": "APP.REJECTED",
+      "detail": {
+       "request": "r_touch_bug",
+       "time_valid": true,
+       "fits_any_room": true,
+       "has_free_suitable": true,
+       "touching_only_conflict": true,
+       "reason": "no_room"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

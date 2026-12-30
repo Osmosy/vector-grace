@@ -1,0 +1,85 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Из свободных подходящих комнат принимается комната с минимальным числом мест.",
+   "check": "test",
+   "why_check": "selected_seats_is_min вычисляется по всем свободным подходящим комнатам, free_suitable_count подтверждает их наличие, а choice_ok собирает правило выбора; запреты исключают выбор не по правилу.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ACCEPTED",
+      "detail.free_suitable_count": {
+       "gte": 1
+      },
+      "detail.selected_seats_is_min": true,
+      "detail.choice_ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ACCEPTED",
+      "detail.selected_seats_is_min": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ACCEPTED",
+      "detail.choice_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ACCEPTED",
+      "detail.free_suitable_count": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "При равном минимальном числе мест выбирается комната, которая раньше находится в списке комнат.",
+   "check": "test",
+   "why_check": "tie_count>=2 фиксирует наличие реальной ничьей среди свободных минимальных комнат; selected_is_first_min_index=true доказывает выбор первой по списку, а запрет false исключает иной выбор при ничьей.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ACCEPTED",
+      "detail.tie_count": {
+       "gte": 2
+      },
+      "detail.selected_is_first_min_index": true,
+      "detail.choice_ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ACCEPTED",
+      "detail.tie_count": {
+       "gte": 2
+      },
+      "detail.selected_is_first_min_index": false
+     }
+    }
+   ]
+  }
+ ]
+}

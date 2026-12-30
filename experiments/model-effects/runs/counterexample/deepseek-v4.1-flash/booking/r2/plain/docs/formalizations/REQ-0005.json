@@ -1,0 +1,78 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Если подходящие комнаты есть, но все заняты в это время, заявка отклоняется: `no_room`.",
+ "req_text_sha256": "06ed22c6eaf0600325e3cfdc8ba5483deb6ef752f581e7a40265b3ca703530a5",
+ "tier": "algorithmic",
+ "statement": "Если подходящие комнаты есть, но все заняты в это время, заявка отклоняется: `no_room`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Если подходящие комнаты существуют, но все заняты в запрошенное время, заявка отклоняется с reason=no_room и не бронируется.",
+   "check": "test",
+   "why_check": "В записи об отказе видны detail.suitable_room_count и detail.free_suitable_count. Отказ no_room при suitable_room_count>=1 и free_suitable_count=0 подтверждает случай; запрет no_room при наличии свободной подходящей комнаты, при отсутствии подходящих комнат или при невалидном времени доказывает правильность условия и приоритетов, а запрет бронирования при free_suitable_before<=0 — что занятая комната не бронируется.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REQUEST_REJECTED",
+      "detail.reason": "no_room",
+      "detail.time_valid": true,
+      "detail.any_room_fits": true,
+      "detail.suitable_room_count": {
+       "gte": 1
+      },
+      "detail.free_suitable_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_REJECTED",
+      "detail.reason": "no_room",
+      "detail.free_suitable_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_REJECTED",
+      "detail.reason": "no_room",
+      "detail.any_room_fits": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_REJECTED",
+      "detail.reason": "no_room",
+      "detail.time_valid": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.free_suitable_before": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.suitable_room_count": 0
+     }
+    }
+   ]
+  }
+ ]
+}

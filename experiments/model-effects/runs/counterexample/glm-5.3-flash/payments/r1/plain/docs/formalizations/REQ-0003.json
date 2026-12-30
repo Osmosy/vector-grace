@@ -1,0 +1,72 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "req_text_sha256": "7a39ed11147637d8ae5eff1fa4651b43106fd3c577475b26195198498b9beb9b",
+ "tier": "algorithmic",
+ "statement": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Платёж больше 1000 рублей отклоняется с причиной limit",
+   "check": "test",
+   "why_check": "Статус rejected с reason=limit виден в логе, остатки не меняются",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.STATUS",
+      "detail.id": "p5",
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.amount": {
+       "gt": 1000
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_id": "p5"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Платёж ровно на 1000 рублей проходит",
+   "check": "test",
+   "why_check": "В логе виден статус done для платежа с amount=1000 и списание ровно 1000 со счёта отправителя",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.STATUS",
+      "detail.id": "p6",
+      "detail.status": "done",
+      "detail.amount": 1000
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_id": "p6",
+      "detail.account": "A",
+      "detail.delta": -1000
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

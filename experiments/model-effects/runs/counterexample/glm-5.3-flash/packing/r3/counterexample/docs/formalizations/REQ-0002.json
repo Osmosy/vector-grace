@@ -1,0 +1,133 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Обычный товар не отклоняется из-за нехватки места: помещающийся товар всегда находит коробку",
+   "check": "test",
+   "why_check": "размещение обычного товара видно как APP.ITEM.PLACED с fragile=false; отклонение помещающегося товара видно как APP.ITEM.REJECTED с reason=no_space при weight <= 10",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.reason": "no_space"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.weight": {
+       "lte": 10
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "обычный товар 4 кг при limit=10 отклонён, хотя место было",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item": "a",
+       "weight": 4,
+       "reason": "no_space",
+       "limit": 10
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C3",
+   "text": "Обычный товар кладут в существующую коробку, если она помещает, а не открывают новую: укладка в новую коробку при наличии места в старой видна как reused_box=false при earlier_box_had_room=true",
+   "check": "test",
+   "why_check": "каждое размещение пишет detail.reused_box (кладём в уже открытую) и detail.earlier_box_had_room (в ранее открытой обычной коробке было место для этого товара); нарушение видно как reused_box=false при earlier_box_had_room=true",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.reused_box": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.reused_box": false,
+      "detail.earlier_box_had_room": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "в коробке 1 оставалось 6 кг места, но для товара 4 кг открыли коробку 2",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "x",
+       "box": 1,
+       "weight": 4,
+       "box_total": 4,
+       "reused_box": false,
+       "earlier_box_had_room": false
+      }
+     },
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 2,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 2,
+       "weight": 4,
+       "box_total": 4,
+       "reused_box": false,
+       "earlier_box_had_room": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

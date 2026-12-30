@@ -1,0 +1,114 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Платёж с несуществующим счётом-отправителем или получателем отклоняется с причиной no_account и не применяется",
+   "check": "test",
+   "why_check": "в логе есть APP.PAYMENT.REJECTED с detail.reason = no_account для платежа с неизвестным счётом, и нет APP.PAYMENT.ACCEPTED для этого id",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "pX",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail.id": "pX"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "платёж на несуществующий счёт прошёл как обычный",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "pOTHER",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail": {
+       "id": "pX",
+       "from": "A",
+       "to": "GHOST",
+       "amount": 10.0
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "pX",
+       "account": "A",
+       "delta": -10.0
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "pX",
+       "account": "GHOST",
+       "delta": 10.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C3",
+   "text": "Платёж с неизвестным счётом не был применён (нет ACCEPTED для него)",
+   "check": "test",
+   "why_check": "отсутствие APP.PAYMENT.ACCEPTED для этого id показывает, что платёж не прошёл",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail.id": "pX"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "платёж с неизвестным счётом получил статус done",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "pOTHER",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail": {
+       "id": "pX",
+       "from": "A",
+       "to": "GHOST",
+       "amount": 10.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

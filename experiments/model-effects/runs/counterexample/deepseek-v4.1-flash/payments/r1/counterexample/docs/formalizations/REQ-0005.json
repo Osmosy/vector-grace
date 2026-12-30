@@ -1,0 +1,88 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Отклонённый платёж не меняет остатки.",
+ "req_text_sha256": "6765b27be91e61e405a29719443495d26a4f6364a8e55ecefb348454b8df6c3a",
+ "tier": "algorithmic",
+ "statement": "Отклонённый платёж не меняет остатки.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C12",
+   "text": "Любой отклонённый платёж не изменяет остаток.",
+   "check": "test",
+   "why_check": "В логе есть отклонённые платежи с balance_changed=false; отсутствуют отклонённые платежи с balance_changed=true и записи об изменении баланса с outcome rejected.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.balance_changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_outcome": "rejected"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с правильным отклонением другой отклонённый платёж всё же изменил остаток.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-reject-ok",
+       "status": "rejected",
+       "reason": "funds",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGED",
+      "detail": {
+       "id": "p-done-other",
+       "payment_outcome": "done",
+       "amount": 100
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-reject-bad",
+       "status": "rejected",
+       "reason": "funds",
+       "balance_changed": true
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGED",
+      "detail": {
+       "id": "p-reject-bad",
+       "payment_outcome": "rejected",
+       "amount": 100
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,97 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Платёж с отсутствующим счётом-источником или счётом-получателем отклоняется с причиной no_account",
+   "check": "test",
+   "why_check": "В логе есть отказы no_account для отсутствующей стороны from и для отсутствующей стороны to; отсутствующие счета не приводят к done",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.accounts_exist": false,
+      "detail.missing_side": {
+       "in": [
+        "from",
+        "both"
+       ]
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.accounts_exist": false,
+      "detail.missing_side": {
+       "in": [
+        "to",
+        "both"
+       ]
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "done",
+      "detail.accounts_exist": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.accounts_exist": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Причина no_account имеет приоритет над limit и funds",
+   "check": "test",
+   "why_check": "При отсутствующих счетах в логе нет отказов с причинами limit или funds, поэтому эти проверки не подменяют no_account",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.accounts_exist": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.accounts_exist": false
+     }
+    }
+   ]
+  }
+ ]
+}

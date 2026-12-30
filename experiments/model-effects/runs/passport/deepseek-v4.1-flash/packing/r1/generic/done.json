@@ -1,0 +1,13 @@
+{
+ "model": "deepseek-v4.1-flash",
+ "task": "packing",
+ "run": 1,
+ "arm": "generic",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 443,
+  "completion_tokens": 3213
+ },
+ "seconds": 25,
+ "problems": []
+}

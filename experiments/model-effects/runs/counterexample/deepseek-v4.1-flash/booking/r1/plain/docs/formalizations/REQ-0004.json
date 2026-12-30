@@ -1,0 +1,63 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "При выборе свободной подходящей комнаты не пропускается комната с меньшим числом мест.",
+   "check": "test",
+   "why_check": "Событие выбора содержит признак наличия меньшей свободной подходящей комнаты; true при сделанном выборе означало бы нарушение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ROOM.SELECTED",
+      "detail.smaller_free_fitting_exists": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM.SELECTED",
+      "detail.smaller_free_fitting_exists": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "text": "При одинаковом числе мест выбирается комната, стоящая раньше в списке.",
+   "check": "test",
+   "why_check": "В тесте с равной вместимостью лог фиксирует наличие равной альтернативы и отсутствие более ранней свободной равной комнаты.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ROOM.SELECTED",
+      "detail.equal_capacity_free_exists": true,
+      "detail.earlier_equal_capacity_free_exists": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM.SELECTED",
+      "detail.earlier_equal_capacity_free_exists": true
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Для каждого размещённого хрупкого товара открыта новая отдельная коробка.",
+   "check": "test",
+   "why_check": "События открытия и размещения показывают, что коробка создана именно как одиночная для хрупкого товара, а признак новой одиночной коробки у размещения истинен.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.OPENED",
+      "detail.reason": "FRAGILE",
+      "detail.solo": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.OPENED",
+      "detail.reason": "FRAGILE",
+      "detail.solo": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": true,
+      "detail.new_solo_box": true,
+      "detail.solo_box": true,
+      "detail.box_item_count_after": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": true,
+      "detail.new_solo_box": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": true,
+      "detail.solo_box": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": true,
+      "detail.box_item_count_after": {
+       "ne": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "В коробку хрупкого товара не добавляется никакой другой товар, и она закрывается ровно с одним товаром.",
+   "check": "test",
+   "why_check": "Любое размещение в хрупкой коробке должно относиться к хрупкому товару и оставлять в ней ровно один товар; финальная запись закрытия подтверждает, что больше ничего не было добавлено.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": false,
+      "detail.box_kind": "FRAGILE"
+     }
+    },
+    {
+     "match": {
+      "event": "APP.BOX.SEALED",
+      "detail.box_kind": "FRAGILE",
+      "detail.item_count": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.SEALED",
+      "detail.box_kind": "FRAGILE",
+      "detail.item_count": {
+       "ne": 1
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

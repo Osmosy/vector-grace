@@ -1,0 +1,111 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Товар тяжелее limit никогда не размещается в коробке, в том числе если он хрупкий.",
+   "check": "test",
+   "why_check": "excessOverLimit > 0 означает вес товара больше limit. Запрещены записи о размещении такого товара, а проверка веса обязана для него выбрать действие REJECT. Итоговый флаг подтверждает отсутствие переполненных размещений.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.excessOverLimit": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.WEIGHT_CHECK",
+      "detail.overLimit": true,
+      "detail.action": {
+       "ne": "REJECT"
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.overweightNeverPacked": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.overweightNeverPacked": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Каждый товар тяжелее limit попадает в rejected независимо от хрупкости, а товары весом не более limit не отклоняются.",
+   "check": "test",
+   "why_check": "APP.WEIGHT_CHECK для overLimit = true обязан иметь action = REJECT, а для overLimit = false — не REJECT. Любой APP.ITEM_REJECTED обязан иметь excessOverLimit > 0 и причину OVER_LIMIT. Итоговый флаг связывает вес и отклонение.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.WEIGHT_CHECK",
+      "detail.overLimit": true,
+      "detail.action": {
+       "ne": "REJECT"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.WEIGHT_CHECK",
+      "detail.overLimit": false,
+      "detail.action": "REJECT"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.excessOverLimit": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.reason": {
+       "ne": "OVER_LIMIT"
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.overweightAllRejected": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.overweightAllRejected": false
+     }
+    }
+   ]
+  }
+ ]
+}

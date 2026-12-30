@@ -1,0 +1,83 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный платёж с тем же id помечается как duplicate и не меняет остатки",
+   "check": "test",
+   "why_check": "Логирует duplicate для p1 и дважды фиксирует один и тот же баланс A (до и после повтора), применённых платежей с повторным id нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.id": "p1",
+      "detail.attempt": 2
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.id": "p1",
+      "detail.account": "A",
+      "detail.balance": 1989.5
+     },
+     "min": 2
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail.attempt": {
+       "gt": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Повтор отклонённого платежа тоже не меняет остатки",
+   "check": "test",
+   "why_check": "Первый p8 отклонён (attempt 1), повтор — duplicate (attempt 2), применений p8 нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p8",
+      "detail.attempt": 1
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.id": "p8",
+      "detail.attempt": 2
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail.id": "p8"
+     }
+    }
+   ]
+  }
+ ]
+}

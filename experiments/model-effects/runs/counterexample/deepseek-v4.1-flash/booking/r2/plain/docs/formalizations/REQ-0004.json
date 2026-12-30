@@ -1,0 +1,78 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "При бронировании выбирается свободная подходящая комната с наименьшим числом мест; при равенстве мест выбирается комната с меньшим индексом в списке.",
+   "check": "test",
+   "why_check": "Запись о бронировании содержит detail.selection_rule_ok, detail.smaller_seats_free_suitable_exists и detail.earlier_rank_same_min_seats_exists. Отсутствие нарушений этих признаков доказывает выбор по минимальному количеству мест и порядку списка; наличие успешной записи подтверждает применение правила.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.selection_rule_ok": true,
+      "detail.smaller_seats_free_suitable_exists": false,
+      "detail.earlier_rank_same_min_seats_exists": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.selection_rule_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.smaller_seats_free_suitable_exists": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.earlier_rank_same_min_seats_exists": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "При наличии нескольких свободных подходящих комнат с одинаковым минимальным числом мест выбирается первая по списку.",
+   "check": "test",
+   "why_check": "Признак detail.min_seats_tie_exists=true показывает, что был выбор между равными по местам комнатами, а detail.selected_first_in_tie=true фиксирует выбор более ранней комнаты. Запрет записей с selected_first_in_tie=false при наличии равенства доказывает правило разрешения ничьей.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.min_seats_tie_exists": true,
+      "detail.selected_first_in_tie": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.min_seats_tie_exists": true,
+      "detail.selected_first_in_tie": false
+     }
+    }
+   ]
+  }
+ ]
+}

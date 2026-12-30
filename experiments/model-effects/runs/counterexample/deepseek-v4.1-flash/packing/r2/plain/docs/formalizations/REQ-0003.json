@@ -1,0 +1,109 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Каждый принятый хрупкий товар уложен в новую коробку, зарезервированную за ним; эта коробка открыта с причиной FRAGILE.",
+   "check": "test",
+   "why_check": "Укладка хрупкого товара сопровождается new_box=true и fragile_owner=true, а открытие его коробки — reason=FRAGILE и fragile_reserved=true. Запрещённые записи ловят укладку принятого хрупкого товара не в новую коробку.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.new_box": true,
+      "detail.fragile_owner": true,
+      "detail.into_fragile_reserved_box": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BOX_OPENED",
+      "detail.reason": "FRAGILE",
+      "detail.fragile_reserved": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.new_box": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX_OPENED",
+      "detail.reason": "FRAGILE",
+      "detail.fragile_reserved": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "В коробку, зарезервированную для хрупкого товара, не уложен никакой другой товар.",
+   "check": "test",
+   "why_check": "При каждой укладке в зарезервированную коробку пишется is_fragile_owner. Запись into_fragile_reserved_box=true с is_fragile_owner=false означала бы добавление второго товара в хрупкую коробку; таких записей нет.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.into_fragile_reserved_box": true,
+      "detail.is_fragile_owner": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Каждая завершённая коробка, зарезервированная для хрупкого товара, содержит ровно один товар.",
+   "check": "test",
+   "why_check": "При закрытии коробки логируется итоговое item_count. Наличие коробки с fragile_reserved=true и item_count=1 вместе с запретом item_count меньше или больше 1 доказывает, что хрупкий товар действительно ехал один.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX_FINALIZED",
+      "detail.fragile_reserved": true,
+      "detail.item_count": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX_FINALIZED",
+      "detail.fragile_reserved": true,
+      "detail.item_count": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX_FINALIZED",
+      "detail.fragile_reserved": true,
+      "detail.item_count": {
+       "lt": 1
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

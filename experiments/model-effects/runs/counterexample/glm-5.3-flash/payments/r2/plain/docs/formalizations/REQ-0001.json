@@ -1,0 +1,65 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный платёж с уже встречавшимся id получает статус duplicate и не меняет остатки",
+   "check": "test",
+   "why_check": "В логе видно событие APP.PAYMENT.DUPLICATE и отсутствие списаний/зачислений по этому платежу",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.id": "p1"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGE",
+      "detail.payment_id": "p1",
+      "detail.payment_status": "duplicate"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Даже если первый платёж был отклонён, повтор с тем же id считается duplicate",
+   "check": "test",
+   "why_check": "Повтор отклонённого платежа помечается APP.PAYMENT.DUPLICATE, а не APP.PAYMENT.REJECTED",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p1",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.id": "p1"
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

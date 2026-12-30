@@ -1,0 +1,5 @@
+{"req_id": "REQ-0001", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Заявка, у которой конец не позже начала, отклоняется: `bad_time`."}
+{"req_id": "REQ-0002", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`."}
+{"req_id": "REQ-0003", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11."}
+{"req_id": "REQ-0004", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке."}
+{"req_id": "REQ-0005", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Если подходящие комнаты есть, но все заняты в это время, заявка отклоняется: `no_room`."}

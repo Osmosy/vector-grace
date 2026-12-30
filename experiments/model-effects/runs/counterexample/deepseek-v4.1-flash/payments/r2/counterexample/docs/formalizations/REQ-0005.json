@@ -1,0 +1,83 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Отклонённый платёж не меняет остатки.",
+ "req_text_sha256": "6765b27be91e61e405a29719443495d26a4f6364a8e55ecefb348454b8df6c3a",
+ "tier": "algorithmic",
+ "statement": "Отклонённый платёж не меняет остатки.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Любой отклонённый платёж не изменяет остатки: balance_changed=false и отсутствует событие изменения баланса с payment_status=rejected.",
+   "check": "test",
+   "why_check": "APP.PAYMENT.RESULT фиксирует итог отклонённого платежа и флаг изменения баланса, а APP.BALANCE.CHANGED — фактические операции по счетам. Требование выполнено, если у rejected-результата balance_changed=false и нет APPLY-событий с payment_status=rejected; наличие любого такого события или true-флага прямо показывает нарушение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.balance_changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_status": "rejected"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с корректным отклонённым платежом другой отклонённый платёж изменил баланс.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-rejected-ok",
+       "seen_before": false,
+       "status": "rejected",
+       "reason": "funds",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "payment_id": "p-rejected-bad",
+       "seen_before": false,
+       "status": "rejected",
+       "reason": "limit",
+       "balance_changed": true
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGED",
+      "detail": {
+       "payment_id": "p-rejected-bad",
+       "account": "A",
+       "delta": -10.0,
+       "payment_status": "rejected"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

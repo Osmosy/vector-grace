@@ -1,0 +1,172 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешная бронь всегда выбирает свободную комнату, вмещающую заявку.",
+   "check": "test",
+   "why_check": "Признак selected_free_capacity=true одновременно означает, что выбранная комната подходит по местам и свободна во время заявки. Его наличие у броней и отсутствие броней с false показывают, что выбираются только свободные подходящие комнаты.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.selected_free_capacity": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.selected_free_capacity": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Заявка была забронирована в неподходящую или занятую комнату, хотя рядом есть правильная бронь в свободную подходящую комнату.",
+    "log": [
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request": "r_good_room",
+       "outcome": "booked",
+       "reason": null,
+       "selected_free_capacity": true,
+       "smaller_free_room_exists": false,
+       "earlier_same_seats_room_exists": false
+      }
+     },
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request": "r_bad_room",
+       "outcome": "booked",
+       "reason": null,
+       "selected_free_capacity": false,
+       "smaller_free_room_exists": false,
+       "earlier_same_seats_room_exists": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Среди свободных подходящих комнат выбирается комната с наименьшим числом мест.",
+   "check": "test",
+   "why_check": "В решении о бронировании фиксируется smaller_free_room_exists: имеется ли свободная подходящая комната с меньшим числом мест, чем выбранная. Для правильного выбора этот признак всегда false, а любая бронь с true была бы нарушением.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.selected_free_capacity": true,
+      "detail.smaller_free_room_exists": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.smaller_free_room_exists": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Выбрана комната большей вместимости, хотя была свободная подходящая комната с меньшим числом мест; рядом есть правильный выбор.",
+    "log": [
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request": "r_smallest_good",
+       "outcome": "booked",
+       "reason": null,
+       "selected_free_capacity": true,
+       "smaller_free_room_exists": false,
+       "earlier_same_seats_room_exists": false
+      }
+     },
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request": "r_smallest_bad",
+       "outcome": "booked",
+       "reason": null,
+       "selected_free_capacity": true,
+       "smaller_free_room_exists": true,
+       "earlier_same_seats_room_exists": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C3",
+   "text": "При равном числе мест из свободных подходящих комнат выбирается комната, расположенная раньше в списке.",
+   "check": "test",
+   "why_check": "В решении фиксируется earlier_same_seats_room_exists: была ли свободная подходящая комната с тем же числом мест, но раньше в списке. При соблюдении REQ-0004 этот признак всегда false, а true свидетельствует о нарушении порядка при равенстве.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.selected_free_capacity": true,
+      "detail.earlier_same_seats_room_exists": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.earlier_same_seats_room_exists": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "При одинаковой вместимости выбрана более поздняя в списке комната, хотя была свободная более ранняя; рядом есть правильная бронь.",
+    "log": [
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request": "r_tie_good",
+       "outcome": "booked",
+       "reason": null,
+       "selected_free_capacity": true,
+       "smaller_free_room_exists": false,
+       "earlier_same_seats_room_exists": false
+      }
+     },
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request": "r_tie_bad",
+       "outcome": "booked",
+       "reason": null,
+       "selected_free_capacity": true,
+       "smaller_free_room_exists": false,
+       "earlier_same_seats_room_exists": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+[
+  {
+    "accounts": {"A1": 100.0, "B1": 0},
+    "payments": [
+      {"id": "p1a", "from": "A1", "to": "B1", "amount": 10.5},
+      {"id": "p1a", "from": "A1", "to": "B1", "amount": 10.5}
+    ]
+  },
+  {
+    "accounts": {"A2": 5.0, "B2": 0},
+    "payments": [
+      {"id": "p2a", "from": "A2", "to": "B2", "amount": 10.0},
+      {"id": "p2a", "from": "A2", "to": "B2", "amount": 10.0}
+    ]
+  },
+  {
+    "accounts": {"A3": 100.0, "B3": 0},
+    "payments": [
+      {"id": "p3a", "from": "X", "to": "B3", "amount": 10.0}
+    ]
+  },
+  {
+    "accounts": {"A4": 100.0, "B4": 0},
+    "payments": [
+      {"id": "p4a", "from": "A4", "to": "X", "amount": 10.0}
+    ]
+  },
+  {
+    "accounts": {"A5": 2000.0, "B5": 0},
+    "payments": [
+      {"id": "p5a", "from": "A5", "to": "B5", "amount": 1000}
+    ]
+  },
+  {
+    "accounts": {"A6": 2000.0, "B6": 0},
+    "payments": [
+      {"id": "p6a", "from": "A6", "to": "B6", "amount": 1500}
+    ]
+  },
+  {
+    "accounts": {"A7": 100.0, "B7": 0},
+    "payments": [
+      {"id": "p7a", "from": "A7", "to": "B7", "amount": 100.0}
+    ]
+  },
+  {
+    "accounts": {"A8": 50.0, "B8": 0},
+    "payments": [
+      {"id": "p8a", "from": "A8", "to": "B8", "amount": 100.0}
+    ]
+  },
+  {
+    "accounts": {"A9": 50.0, "B9": 0},
+    "payments": [
+      {"id": "p9a", "from": "A9", "to": "B9", "amount": 100.0}
+    ]
+  },
+  {
+    "accounts": {"A10": 100.0, "B10": 0},
+    "payments": [
+      {"id": "p10a", "from": "A10", "to": "X", "amount": 10.0}
+    ]
+  }
+]

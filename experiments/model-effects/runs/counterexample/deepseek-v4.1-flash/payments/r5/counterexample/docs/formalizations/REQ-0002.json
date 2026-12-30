@@ -1,0 +1,84 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Если отсутствует счёт отправителя или получателя, платёж отклоняется с reason=no_account и не изменяет балансы.",
+   "check": "test",
+   "why_check": "Признак accounts_found=false в обязательной записи APP.REJECTED связывает отказ именно с отсутствием счёта; запрещены иной reason при accounts_found=false, выполнение такого платежа и изменение баланса.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.accounts_found": false,
+      "detail.reason": "no_account",
+      "detail.status": "rejected"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.accounts_found": false,
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DONE",
+      "detail.accounts_found": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CHANGED",
+      "detail.accounts_found": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с правильным отказом no_account есть платёж без счёта, отклонённый по другой причине, хотя no_account имеет более высокий приоритет.",
+    "log": [
+     {
+      "event": "APP.REJECTED",
+      "detail": {
+       "id": "p4",
+       "accounts_found": false,
+       "status": "rejected",
+       "reason": "no_account",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.REJECTED",
+      "detail": {
+       "id": "p5",
+       "accounts_found": false,
+       "amount": 1500.0,
+       "status": "rejected",
+       "reason": "limit",
+       "balance_changed": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

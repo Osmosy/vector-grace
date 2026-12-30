@@ -1,0 +1,66 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Платёж с несуществующего счёта отклоняется с причиной no_account",
+   "check": "test",
+   "why_check": "Статус платежа с причиной no_account виден в логе, и нет изменений остатков по этому платежу",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.STATUS",
+      "detail.id": "p3",
+      "detail.status": "rejected",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_id": "p3"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Платёж на несуществующий счёт отклоняется с причиной no_account",
+   "check": "test",
+   "why_check": "Статус платежа с причиной no_account виден в логе, и нет изменений остатков по этому платежу",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.STATUS",
+      "detail.id": "p4",
+      "detail.status": "rejected",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_id": "p4"
+     }
+    }
+   ]
+  }
+ ]
+}

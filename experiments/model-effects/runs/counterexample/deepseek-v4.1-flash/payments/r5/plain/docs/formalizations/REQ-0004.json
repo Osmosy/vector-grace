@@ -1,0 +1,97 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "При достаточных деньгах платёж выполняется, в том числе если списание оставляет ровно ноль; отрицательный остаток не возникает.",
+   "check": "test",
+   "why_check": "APP.PAYMENT.RESULT фиксирует funds_sufficient, exhausts_balance и остаток источника после операции; APP.BALANCE.CHANGED отдельно фиксирует фактическое изменение до нуля и отсутствие отрицательных остатков.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.status": "done",
+      "detail.funds_sufficient": true,
+      "detail.exhausts_balance": true,
+      "detail.source_balance_after": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_status": "done",
+      "detail.account_role": "from",
+      "detail.after_balance": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.after_balance": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "При недостатке денег платёж отклоняется с причиной funds и не выполняется.",
+   "check": "test",
+   "why_check": "В результате платежа видны account_exists, limit_exceeded и funds_sufficient; при отсутствии более приоритетных причин нехватка средств даёт только reason=funds.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.account_exists": true,
+      "detail.limit_exceeded": false,
+      "detail.funds_sufficient": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.status": "done",
+      "detail.funds_sufficient": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.account_exists": true,
+      "detail.limit_exceeded": false,
+      "detail.funds_sufficient": false,
+      "detail.status": "rejected",
+      "detail.reason": {
+       "ne": "funds"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

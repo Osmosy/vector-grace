@@ -1,0 +1,102 @@
+{
+  "REQ-0001": [
+    {
+      "id": "C1",
+      "text": "Повторный платёж с тем же id помечается как duplicate и не меняет остатки",
+      "check": "test",
+      "why_check": "Логирует duplicate для p1 и дважды фиксирует один и тот же баланс A (до и после повтора), применённых платежей с повторным id нет",
+      "expect": [
+        {"match": {"event": "APP.PAYMENT.DUPLICATE", "detail.id": "p1", "detail.attempt": 2}, "min": 1},
+        {"match": {"event": "APP.BALANCE", "detail.id": "p1", "detail.account": "A", "detail.balance": 1989.5}, "min": 2},
+        {"none": {"event": "APP.PAYMENT.APPLIED", "detail.attempt": {"gt": 1}}}
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "Повтор отклонённого платежа тоже не меняет остатки",
+      "check": "test",
+      "why_check": "Первый p8 отклонён (attempt 1), повтор — duplicate (attempt 2), применений p8 нет",
+      "expect": [
+        {"match": {"event": "APP.PAYMENT.REJECTED", "detail.id": "p8", "detail.attempt": 1}, "min": 1},
+        {"match": {"event": "APP.PAYMENT.DUPLICATE", "detail.id": "p8", "detail.attempt": 2}, "min": 1},
+        {"none": {"event": "APP.PAYMENT.APPLIED", "detail.id": "p8"}}
+      ]
+    }
+  ],
+  "REQ-0002": [
+    {
+      "id": "C3",
+      "text": "Платёж с несуществующего счёта отклоняется с причиной no_account",
+      "check": "test",
+      "why_check": "В логе есть rejected с reason=no_account и from=X, применённых платежей со счёта X нет",
+      "expect": [
+        {"match": {"event": "APP.PAYMENT.REJECTED", "detail.reason": "no_account", "detail.from": "X"}, "min": 1},
+        {"none": {"event": "APP.PAYMENT.APPLIED", "detail.from": "X"}}
+      ]
+    },
+    {
+      "id": "C4",
+      "text": "Платёж на несуществующий счёт отклоняется с причиной no_account",
+      "check": "test",
+      "why_check": "В логе есть rejected с reason=no_account и to=X, применённых платежей на счёт X нет",
+      "expect": [
+        {"match": {"event": "APP.PAYMENT.REJECTED", "detail.reason": "no_account", "detail.to": "X"}, "min": 1},
+        {"none": {"event": "APP.PAYMENT.APPLIED", "detail.to": "X"}}
+      ]
+    }
+  ],
+  "REQ-0003": [
+    {
+      "id": "C5",
+      "text": "Платёж ровно на 1000 рублей проходит",
+      "check": "test",
+      "why_check": "В логе есть applied с amount=1000 (p4)",
+      "expect": [
+        {"match": {"event": "APP.PAYMENT.APPLIED", "detail.id": "p4", "detail.amount": 1000}, "min": 1}
+      ]
+    },
+    {
+      "id": "C6",
+      "text": "Платёж больше 1000 рублей отклоняется с причиной limit",
+      "check": "test",
+      "why_check": "В логе есть rejected с reason=limit и amount=1001, применённых платежей больше 1000 нет",
+      "expect": [
+        {"match": {"event": "APP.PAYMENT.REJECTED", "detail.reason": "limit", "detail.amount": 1001}, "min": 1},
+        {"none": {"event": "APP.PAYMENT.APPLIED", "detail.amount": {"gt": 1000}}}
+      ]
+    }
+  ],
+  "REQ-0004": [
+    {
+      "id": "C7",
+      "text": "Списание всей суммы до нуля возможно",
+      "check": "test",
+      "why_check": "Платёж q1 списывает у B ровно все 100 рублей до нуля и в логе есть applied с from_balance=0",
+      "expect": [
+        {"match": {"event": "APP.PAYMENT.APPLIED", "detail.id": "q1", "detail.from_balance": 0}, "min": 1}
+      ]
+    },
+    {
+      "id": "C8",
+      "text": "При нехватке средств платёж отклоняется с причиной funds",
+      "check": "test",
+      "why_check": "Платёж p6 требует 1000 при балансе B=10.5; в логе есть rejected с reason=funds, from_balance=10.5 и amount=1000",
+      "expect": [
+        {"match": {"event": "APP.PAYMENT.REJECTED", "detail.reason": "funds", "detail.amount": 1000, "detail.from_balance": 10.5}, "min": 1},
+        {"none": {"event": "APP.PAYMENT.APPLIED", "detail.id": "p6"}}
+      ]
+    }
+  ],
+  "REQ-0005": [
+    {
+      "id": "C9",
+      "text": "Отклонённый платёж не меняет остатки счетов",
+      "check": "test",
+      "why_check": "Отклонённый p6 фиксирует балансы после (10.5 и 1989.5), равные балансам до отклонения; применений p6 нет",
+      "expect": [
+        {"match": {"event": "APP.PAYMENT.REJECTED", "detail.id": "p6", "detail.stage": "after", "detail.from_balance": 10.5, "detail.to_balance": 1989.5}, "min": 1},
+        {"none": {"event": "APP.PAYMENT.APPLIED", "detail.id": "p6"}}
+      ]
+    }
+  ]
+}

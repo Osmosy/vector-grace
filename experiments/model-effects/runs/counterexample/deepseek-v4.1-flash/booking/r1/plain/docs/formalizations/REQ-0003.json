@@ -1,0 +1,67 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Ни одно назначение не производится при наличии пересечения с уже занятым интервалом той же комнаты.",
+   "check": "test",
+   "why_check": "Перед назначением в лог пишется overlap_count по выбранной комнате; назначение с overlap_count>0 означало бы пересечение.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.BOOKING.ASSIGNED",
+      "detail.overlap_count": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Успешные назначения выполняются только с нулевым числом пересечений.",
+   "check": "test",
+   "why_check": "Наличие назначения с overlap_count=0 подтверждает, что проверка пересечений реально записывается в лог.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOKING.ASSIGNED",
+      "detail.overlap_count": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Интервалы, соприкасающиеся границами, разрешены в одной комнате.",
+   "check": "test",
+   "why_check": "В тесте со стыкующимися интервалами в логе фиксируется принятое назначение с touching_same_room=true и overlap_count=0.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOKING.ASSIGNED",
+      "detail.touching_same_room": true,
+      "detail.overlap_count": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

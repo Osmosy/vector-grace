@@ -1,0 +1,41 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Выбирается свободная подходящая комната с наименьшим числом мест; лучшей альтернативы не существует",
+   "check": "test",
+   "why_check": "Факт выбора виден как APP.ROOM_PICKED; для каждого кандидата лог вычисляет detail.better_exists (есть ли свободный подходящий с меньшим seats или равным, но раньше в списке); none запрещает выбор, у которого была лучшая альтернатива",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ROOM_PICKED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM_CANDIDATE",
+      "detail.picked": true,
+      "detail.better_exists": true
+     }
+    }
+   ]
+  }
+ ]
+}

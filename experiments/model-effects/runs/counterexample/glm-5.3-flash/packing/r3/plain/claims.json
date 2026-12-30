@@ -1,0 +1,110 @@
+{
+  "REQ-0001": [
+    {
+      "id": "C1",
+      "text": "Вес каждой коробки не превышает limit",
+      "check": "test",
+      "why_check": "при каждом размещении логируется суммарный вес коробки; отсутствие записей с весом больше 10 (limit во всех сценариях) доказывает соблюдение лимита",
+      "expect": [
+        {"match": {"event": "APP.ITEM.PLACED", "detail.box_total": {"exists": true}}, "min": 1},
+        {"none": {"event": "APP.ITEM.PLACED", "detail.box_total": {"gt": 10}}}
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "Коробка с весом ровно limit допустима",
+      "check": "test",
+      "why_check": "в сценарии с limit=10 товар веса 10 размещается, а не отклоняется: лог содержит размещение с суммарным весом ровно 10",
+      "expect": [
+        {"match": {"event": "APP.ITEM.PLACED", "detail.box_total": {"eq": 10}, "detail.id": "exact"}, "min": 1}
+      ]
+    }
+  ],
+  "REQ-0002": [
+    {
+      "id": "C3",
+      "text": "Обычный товар кладётся в первую подходящую существующую коробку",
+      "check": "test",
+      "why_check": "товар c (вес 2) помещается в коробку 0 (4+4+2=10), поэтому событие открытия новой коробки для него отсутствует",
+      "expect": [
+        {"match": {"event": "APP.ITEM.PLACED", "detail.fragile": false, "detail.box_index": {"gte": 0}}, "min": 1},
+        {"none": {"event": "APP.BOX.OPEN", "detail.reason": "no_fit", "detail.for_item": "c"}}
+      ]
+    },
+    {
+      "id": "C4",
+      "text": "Если обычный товар никуда не помещается, открывается новая коробка",
+      "check": "test",
+      "why_check": "в сценарии x1,x2,x3 при limit=10 товар x2 не помещается в коробку 0, открывается коробка 1, и x2 кладётся именно в неё",
+      "expect": [
+        {"match": {"event": "APP.BOX.OPEN", "detail.reason": "no_fit", "detail.for_item": "x2", "detail.box_index": 1}, "min": 1},
+        {"match": {"event": "APP.ITEM.PLACED", "detail.id": "x2", "detail.box_index": 1}, "min": 1}
+      ]
+    }
+  ],
+  "REQ-0003": [
+    {
+      "id": "C5",
+      "text": "Хрупкий товар едет в отдельной новой коробке",
+      "check": "test",
+      "why_check": "лог содержит открытие коробки с причиной fragile и размещение хрупкого товара в неё",
+      "expect": [
+        {"match": {"event": "APP.BOX.OPEN", "detail.reason": "fragile"}, "min": 1},
+        {"match": {"event": "APP.ITEM.PLACED", "detail.fragile": true}, "min": 1}
+      ]
+    },
+    {
+      "id": "C6",
+      "text": "В коробку с хрупким товаром больше ничего не кладут",
+      "check": "test",
+      "why_check": "в сценарии p1..p5,frag хрупкий товар попадает в коробку 5, и ни один обычный товар ни в одном сценарии не размещается в коробке 5; коробка с хрупким товаром закрывается сразу",
+      "expect": [
+        {"match": {"event": "APP.BOX.OPEN", "detail.reason": "fragile", "detail.for_item": "frag", "detail.box_index": 5}, "min": 1},
+        {"match": {"event": "APP.BOX.CLOSED", "detail.reason": "fragile", "detail.box_index": 5}, "min": 1},
+        {"none": {"event": "APP.ITEM.PLACED", "detail.box_index": 5, "detail.fragile": false}}
+      ]
+    }
+  ],
+  "REQ-0004": [
+    {
+      "id": "C7",
+      "text": "Товар тяжелее limit попадает в rejected",
+      "check": "test",
+      "why_check": "лог содержит событие отклонения с причиной over_limit и без последующего размещения",
+      "expect": [
+        {"match": {"event": "APP.ITEM.REJECTED", "detail.reason": "over_limit"}, "min": 1},
+        {"none": {"event": "APP.ITEM.PLACED", "detail.id": "heavy"}}
+      ]
+    },
+    {
+      "id": "C8",
+      "text": "Хрупкий товар тяжелее limit тоже отклоняется, а не укладывается",
+      "check": "test",
+      "why_check": "для перегруженного хрупкого товара нет события открытия коробки с причиной fragile",
+      "expect": [
+        {"match": {"event": "APP.ITEM.REJECTED", "detail.reason": "over_limit", "detail.fragile": true}, "min": 1},
+        {"none": {"event": "APP.BOX.OPEN", "detail.reason": "fragile", "detail.for_item": "hfrag"}}
+      ]
+    }
+  ],
+  "REQ-0005": [
+    {
+      "id": "C9",
+      "text": "Каждый товар либо размещён, либо отклонён, ровно один раз",
+      "check": "test",
+      "why_check": "в сценарии из 5 товаров в сводке placed_plus_rejected равно items_count (5), дубликатов нет",
+      "expect": [
+        {"match": {"event": "APP.SUMMARY", "detail.placed_plus_rejected": {"eq": 5}, "detail.items_count": {"eq": 5}, "detail.duplicate_ids": 0}, "min": 1}
+      ]
+    },
+    {
+      "id": "C10",
+      "text": "Отклонённый товар не появляется ни в одной коробке",
+      "check": "test",
+      "why_check": "итоговая сводка фиксирует, что множества размещённых и отклонённых id не пересекаются",
+      "expect": [
+        {"match": {"event": "APP.SUMMARY", "detail.intersection_placed_rejected": 0}, "min": 1}
+      ]
+    }
+  ]
+}

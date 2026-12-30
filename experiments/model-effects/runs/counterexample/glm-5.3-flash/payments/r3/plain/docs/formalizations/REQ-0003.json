@@ -1,0 +1,59 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "req_text_sha256": "7a39ed11147637d8ae5eff1fa4651b43106fd3c577475b26195198498b9beb9b",
+ "tier": "algorithmic",
+ "statement": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Платёж ровно на 1000 рублей проходит",
+   "check": "test",
+   "why_check": "Лог фиксирует успешное проведение платежа с detail.amount=1000",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.DONE",
+      "detail.amount": 1000
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Платёж больше 1000 рублей отклоняется с причиной limit и не меняет остатки",
+   "check": "test",
+   "why_check": "Лог содержит отклонение с detail.reason=limit и detail.amount>1000; изменение баланса из-за этого платежа отсутствует",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.reason": "limit",
+      "detail.amount": {
+       "gt": 1000
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.due_to": "p_over_limit"
+     }
+    }
+   ]
+  }
+ ]
+}

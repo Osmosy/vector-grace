@@ -1,0 +1,110 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Первый платёж с отсутствующим счётом списания или зачисления отклоняется с причиной no_account.",
+   "check": "test",
+   "why_check": "APP.PAYMENT.RESULT содержит флаги missing_from и missing_to, статус rejected и итоговую причину no_account.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.missing_from": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.missing_to": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.missing_from": true,
+      "detail.status": {
+       "ne": "rejected"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.missing_to": true,
+      "detail.status": {
+       "ne": "rejected"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.missing_from": true,
+      "detail.status": "rejected",
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.missing_to": true,
+      "detail.status": "rejected",
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "При одновременном отсутствии счёта, превышении лимита и нехватке денег выбирается no_account.",
+   "check": "test",
+   "why_check": "Запись показывает, что условия limit_exceeded и нехватки средств присутствовали, но итоговая reason равна no_account.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.missing_to": true,
+      "detail.limit_exceeded": true,
+      "detail.funds_sufficient": false
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}
