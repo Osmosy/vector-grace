@@ -53,6 +53,27 @@ def block(path, body):
     return f"<<<FILE {path}\n{body}\n>>>\n"
 
 
+CART = (HERE / "tasks/cart/reference.py").read_text(encoding="utf-8")
+CART_PLAIN = "from src.log import emit\n" + CART.replace("    return {", '    emit("M-APP", "APP.CART", "c-1", req=["REQ-0001"], detail={"sum_ok": subtotal == sum(i["price"] * i["qty"] for i in data["items"]),'
+                                                         ' "ship": shipping, "after": subtotal - discount})\n    return {')
+CART_RETURNED = "from src.log import emit\n" + CART.replace("def solve", "def compute") + """
+
+def prove(data, result):
+    good = sum(i["price"] * i["qty"] for i in data["items"])
+    emit("M-APP", "APP.CART", "c-1", req=["REQ-0001"], detail={"sum_ok": bool(result) and result["subtotal"] == good,
+         "ship": result["shipping"] if result else None, "after": result["subtotal"] - result["discount"] if result else None})
+
+
+def solve(data):
+    result = compute(data)
+    prove(data, result)
+    return result
+"""
+CART_CLAIMS = {f"REQ-000{n}": claim({"event": "APP.CART", "detail.sum_ok": True}, {"event": "APP.CART", "detail.sum_ok": False},
+                                    {"event": "APP.CART", "detail": {"sum_ok": False}}) for n in range(1, 6)}
+CART_INPUTS = [{"items": [{"sku": "a", "price": 999, "qty": 2}], "coupon": c, "member": m} for c, m in ((None, False), ("SALE10", True), (None, True))]
+
+
 TESTS = '''import unittest
 from src.app import solve
 
@@ -86,6 +107,23 @@ class FakeApi:
         return {"model": model, "choices": [{"message": {"content": text}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
 
 
+class CartApi(FakeApi):
+    """Те же ответы для задачи cart; тесты в первый раз приходят битыми."""
+
+    def __call__(self, key, model, msgs, temperature, max_tokens, session):
+        last, self.log = msgs[-1]["content"], [*self.log, (model, msgs[-1]["content"])]
+        if "Напиши тесты" in last:
+            text = "<<<FILE tests/test_app.py\nimport unittest\n<<<EOF"
+        elif "не разобрался" in last:
+            text = block("tests/test_app.py", "import unittest\nfrom src.app import solve\n\nclass T(unittest.TestCase):\n    def test_empty(self):\n"
+                                              "        self.assertEqual(solve({'items': [], 'coupon': None, 'member': False})['total'], 0)\n")
+        elif "до кода, опиши утверждения" in last:
+            text = block("claims.json", json.dumps(CART_CLAIMS))
+        else:
+            text = block("src/app.py", CART_RETURNED if "prove(data, result)" in last else CART_PLAIN) + block("scenario.json", json.dumps(CART_INPUTS))
+        return {"model": model, "choices": [{"message": {"content": text}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
+
+
 class Effects(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -115,6 +153,24 @@ class Effects(unittest.TestCase):
         self.assertEqual((strong["oracle_ok"], strong["oracle_all"]), (11, 11))
         self.assertEqual((strong["tests_fair"], strong["tests_all"]), (1, 2), "тест, красный на эталоне, не засчитан")
         self.assertEqual(data["verdict"]["verdict"], "вывода нет: мало пригодных пар")
+
+    def test_returned_end_to_end(self):
+        api = CartApi()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(run.main(["returned", "--models", "m1,m2", "--runs", "1", "--tasks", "cart", "--runs-dir", str(self.tmp)], call=api), 0)
+        self.assertEqual(sum("не разобрался" in t for _, t in api.log), 2, "битые тесты переспрошены по разу")
+        rows = {(r["model"], r["arm"]): r for r in self.measure("returned")["rows"]}
+        plain, ret = rows["m1", "plain"], rows["m1", "returned"]
+        self.assertTrue(plain["valid"] and ret["valid"], (plain, ret))
+        self.assertEqual((plain["trace_of_lost_result"], ret["trace_of_lost_result"]), (0, 1), "return None виден только по ответу")
+        self.assertEqual(ret["tests_fair"], 1)
+
+    def test_returned_structure(self):
+        self.assertEqual(run.structure(CART_RETURNED), [])
+        for old, new, word in (("def prove(data, result)", "def prove(data, result, hint=None)", "два аргумента"), ("    prove(data, result)\n", "", "solve вызывает"),
+                               ("    percent =", '    emit("M-APP", "APP.X", "c-1")\n    percent =', "только внутри prove"), ("def compute", "def calc", "нет функции compute")):
+            self.assertIn(word, " ".join(run.structure(CART_RETURNED.replace(old, new))), old)
+        self.assertEqual(prompts.code("returned").replace(prompts.RETURNED, ""), prompts.code("plain"))
 
     def test_repair_loop_and_resume(self):
         api = FakeApi(break_first=True, down={1})
@@ -146,19 +202,19 @@ class Effects(unittest.TestCase):
             self.assertEqual(counter.replace(prompts.COUNTER, ""), plain)
 
     def test_models_never_see_hidden_checks(self):
-        for name in common.TASKS:
-            shown = "\n".join([prompts.claims(name, "counterexample"), prompts.tests(name), prompts.code(),
+        for name in (*common.TASKS, *common.NEW_TASKS):
+            shown = "\n".join([prompts.claims(name, "counterexample"), prompts.tests(name), prompts.code(), prompts.code("returned"),
                                *(prompts.passport(name, a) for a in run.ARMS["passport"])])
-            for kind in ("oracle", "robust"):
+            for kind in ("oracle", "robust") if name in common.TASKS else ("oracle",):
                 for m in common.methods(HERE / "tasks" / name / f"{kind}.py"):
                     self.assertNotIn(m.split(".")[1], shown)
             for hint in ("копейк", "битая", "не меняй вход", "пустой список"):
                 self.assertNotIn(hint, shown.lower())
 
     def test_reference_passes_everything(self):
-        for name in common.TASKS:
+        for name in (*common.TASKS, *common.NEW_TASKS):
             root = measure.reference(self.tmp, name)
-            for kind in ("oracle", "robust"):
+            for kind in ("oracle", "robust") if name in common.TASKS else ("oracle",):
                 suite = HERE / "tasks" / name / f"{kind}.py"
                 self.assertEqual(common.failed(root, suite, common.methods(suite)), set(), (name, kind))
 
