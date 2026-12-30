@@ -1,0 +1,111 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C51",
+   "text": "Каждый входной товар учтён ровно один раз: без пропусков и повторной классификации.",
+   "check": "test",
+   "why_check": "Итоговая запись APP.COMPLETE содержит нулевые счётчики неучтённых, повторно классифицированных и недопустимо классифицированных товаров, а также подтверждение совпадения числа полученных и финализированных товаров. У каждой записи APP.FINAL declaration_count равен единице; записи о нарушении REQ-0005 запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COMPLETE",
+      "detail.all_accounted_once": true,
+      "detail.counts_match": true,
+      "detail.received_count": {
+       "exists": true
+      },
+      "detail.final_count": {
+       "exists": true
+      },
+      "detail.unclassified_count": 0,
+      "detail.multiple_classified_count": 0,
+      "detail.invalid_outcome_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.FINAL",
+      "detail.declaration_count": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.VIOLATION",
+      "detail.requirement": "REQ-0005"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C52",
+   "text": "Итог каждого товара — ровно одно размещение в коробке либо ровно одно отклонение.",
+   "check": "test",
+   "why_check": "Каждая запись APP.FINAL имеет допустимый итог, ровно одно подкрепляющее действие action_count=1 и action_recorded=true. Запрещены недопустимый итог, отсутствие итога или подкрепления и более одного действия; разрешённые итоги — BOX и REJECTED.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.FINAL",
+      "detail.outcome_valid": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FINAL",
+      "detail.action_recorded": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FINAL",
+      "detail.action_count": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FINAL",
+      "detail.classification": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.COMPLETE",
+      "detail.invalid_outcome_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.COMPLETE",
+      "detail.unclassified_count": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+[
+  {
+    "rooms": [
+      {"id": "small", "seats": 4},
+      {"id": "med_a", "seats": 6},
+      {"id": "med_b", "seats": 6}
+    ],
+    "requests": [
+      {"id": "r_bad_time", "start": 11, "end": 11, "people": 2},
+      {"id": "r_too_big", "start": 9, "end": 10, "people": 7},
+      {"id": "r_base", "start": 9, "end": 11, "people": 3},
+      {"id": "r_touch", "start": 11, "end": 12, "people": 3},
+      {"id": "r_tie", "start": 13, "end": 14, "people": 5}
+    ]
+  },
+  {
+    "rooms": [
+      {"id": "only_room", "seats": 4}
+    ],
+    "requests": [
+      {"id": "r_fill", "start": 9, "end": 12, "people": 2},
+      {"id": "r_blocked", "start": 10, "end": 11, "people": 2}
+    ]
+  }
+]

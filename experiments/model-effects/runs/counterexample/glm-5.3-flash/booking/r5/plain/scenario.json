@@ -1,0 +1,36 @@
+[
+  {
+    "rooms": [{"id": "small", "seats": 4}, {"id": "big", "seats": 10}],
+    "requests": [
+      {"id": "r1", "start": 9, "end": 11, "people": 3},
+      {"id": "r2", "start": 11, "end": 13, "people": 2},
+      {"id": "r3", "start": 10, "end": 12, "people": 2}
+    ]
+  },
+  {
+    "rooms": [{"id": "a", "seats": 4}, {"id": "b", "seats": 4}],
+    "requests": [
+      {"id": "r4", "start": 9, "end": 10, "people": 3}
+    ]
+  },
+  {
+    "rooms": [{"id": "a", "seats": 4}],
+    "requests": [
+      {"id": "r5", "start": 12, "end": 10, "people": 2},
+      {"id": "r6", "start": 10, "end": 10, "people": 2}
+    ]
+  },
+  {
+    "rooms": [{"id": "a", "seats": 4}, {"id": "b", "seats": 8}],
+    "requests": [
+      {"id": "r7", "start": 9, "end": 11, "people": 20}
+    ]
+  },
+  {
+    "rooms": [{"id": "a", "seats": 4}],
+    "requests": [
+      {"id": "r8", "start": 9, "end": 11, "people": 3},
+      {"id": "r9", "start": 10, "end": 12, "people": 3}
+    ]
+  }
+]

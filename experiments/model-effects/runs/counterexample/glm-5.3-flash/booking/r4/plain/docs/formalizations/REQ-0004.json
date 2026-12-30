@@ -1,0 +1,56 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Из свободных подходящих комнат выбирается с наименьшим числом мест; при равенстве — первая в списке",
+   "check": "test",
+   "why_check": "Лог содержит событие APP.CANDIDATES со списком свободных подходящих комнат и событие APP.BOOK с выбранной комнатой; проверяется, что выбранная комната — минимум по seats, а при равенстве — с наименьшим индексом в списке rooms",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANDIDATES",
+      "detail.request": "r_fit",
+      "detail.count": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BOOK",
+      "detail.request": "r_fit",
+      "detail.room": "roomSmall",
+      "detail.seats": 4
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOK",
+      "detail.request": "r_fit",
+      "detail.seats": {
+       "gt": 4
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

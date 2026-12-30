@@ -1,0 +1,56 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Ни одно бронирование не создаётся при пересечении с бронью в той же комнате; касание границы end=start фиксируется как отсутствие пересечения и допускается.",
+   "check": "test",
+   "why_check": "При каждом бронировании пишется detail.same_room_conflict. Отсутствие записей с conflict=true доказывает, что пересекающие бронирования не создаются. Запись с touches_existing_end=true, same_room_conflict=false и успешным бронированием подтверждает, что касание границы допустимо.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.same_room_conflict": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.same_room_conflict": true
+     }
+    },
+    {
+     "match": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.touches_existing_end": true,
+      "detail.same_room_conflict": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST_BOOKED",
+      "detail.touches_existing_end": true,
+      "detail.same_room_conflict": true
+     }
+    }
+   ]
+  }
+ ]
+}

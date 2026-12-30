@@ -1,0 +1,99 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Платежи с отсутствующим счётом отправителя или получателя отклоняются с reason no_account и не меняют остатки.",
+   "check": "test",
+   "why_check": "В тестовом прогоне есть оба случая отсутствующего счёта; лог содержит rejected с reason no_account и сторона missing_side from и to. Успешных результатов и изменений баланса для таких платежей быть не должно.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.missing_side": "from",
+      "detail.missing_account": true,
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.missing_side": "to",
+      "detail.missing_account": true,
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "done",
+      "detail.missing_account": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.UPDATED",
+      "detail.payment_status": "rejected",
+      "detail.reason": "no_account"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "При одновременном отсутствии счёта, превышении лимита и нехватке средств выбирается первая причина no_account.",
+   "check": "test",
+   "why_check": "Специальный платёж нарушает все три условия; в логе его reason равен no_account, а записи с reason limit или funds для платежа с отсутствующим счётом запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "no_account",
+      "detail.missing_account": true,
+      "detail.amount_gt_limit": true,
+      "detail.insufficient_funds": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.missing_account": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.missing_account": true
+     }
+    }
+   ]
+  }
+ ]
+}

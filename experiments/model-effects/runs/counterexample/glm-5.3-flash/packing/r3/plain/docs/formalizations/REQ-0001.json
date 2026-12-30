@@ -1,0 +1,63 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Вес каждой коробки не превышает limit",
+   "check": "test",
+   "why_check": "при каждом размещении логируется суммарный вес коробки; отсутствие записей с весом больше 10 (limit во всех сценариях) доказывает соблюдение лимита",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.box_total": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.box_total": {
+       "gt": 10
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Коробка с весом ровно limit допустима",
+   "check": "test",
+   "why_check": "в сценарии с limit=10 товар веса 10 размещается, а не отклоняется: лог содержит размещение с суммарным весом ровно 10",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.box_total": {
+       "eq": 10
+      },
+      "detail.id": "exact"
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "rooms": [
+      {
+        "id": "small",
+        "seats": 4
+      }
+    ],
+    "requests": [
+      {
+        "id": "r-bad-time",
+        "start": 11,
+        "end": 11,
+        "people": 2
+      },
+      {
+        "id": "r-too-big",
+        "start": 9,
+        "end": 10,
+        "people": 5
+      }
+    ]
+  },
+  {
+    "rooms": [
+      {
+        "id": "small-a",
+        "seats": 4
+      },
+      {
+        "id": "small-b",
+        "seats": 4
+      },
+      {
+        "id": "large",
+        "seats": 6
+      }
+    ],
+    "requests": [
+      {
+        "id": "r-first",
+        "start": 9,
+        "end": 10,
+        "people": 3
+      },
+      {
+        "id": "r-second",
+        "start": 9,
+        "end": 10,
+        "people": 3
+      },
+      {
+        "id": "r-large",
+        "start": 9,
+        "end": 10,
+        "people": 5
+      },
+      {
+        "id": "r-no-room",
+        "start": 9.5,
+        "end": 10.5,
+        "people": 3
+      },
+      {
+        "id": "r-adjacent",
+        "start": 10,
+        "end": 11,
+        "people": 3
+      }
+    ]
+  }
+]

@@ -1,0 +1,142 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C31",
+   "text": "Хрупкий товар в пределах лимита получает новую отдельную коробку и остаётся в ней единственным товаром.",
+   "check": "test",
+   "why_check": "Каждая укладка хрупкого товара должна иметь chosen_is_new_box=true, box_mode=FRAGILE_SOLO, box_item_count_after=1 и solo_guaranteed=true. Коробка FRAGILE_SOLO не может открываться не хрупким или сверхлимитным товаром; хрупкий товар в пределах лимита не может быть отклонён.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.POLICY",
+      "detail.fragile_rule": "NEW_SOLO_BOX"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.fragile": true,
+      "detail.chosen_is_new_box": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.fragile": true,
+      "detail.box_mode": {
+       "ne": "FRAGILE_SOLO"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.fragile": true,
+      "detail.box_item_count_after": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.fragile": true,
+      "detail.solo_guaranteed": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OPEN",
+      "detail.box_mode": "FRAGILE_SOLO",
+      "detail.trigger_fragile": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OPEN",
+      "detail.box_mode": "FRAGILE_SOLO",
+      "detail.trigger_over_limit": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.fragile": true,
+      "detail.over_limit": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.COMPLETE",
+      "detail.fragile_solo_violations": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C32",
+   "text": "После хрупкого товара в его коробку больше никто не кладётся, и коробка закрывается с одним товаром.",
+   "check": "test",
+   "why_check": "Запрещены укладки обычных товаров в коробку FRAGILE_SOLO и увеличение числа товаров в ней больше одного. При закрытии такой коробки item_count обязан быть равен единице, а accepts_more не может быть true; дополнительно проверяется, что все коробки закрыты.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.box_mode": "FRAGILE_SOLO",
+      "detail.fragile": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.box_mode": "FRAGILE_SOLO",
+      "detail.box_item_count_after": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CLOSE",
+      "detail.box_mode": "FRAGILE_SOLO",
+      "detail.item_count": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CLOSE",
+      "detail.box_mode": "FRAGILE_SOLO",
+      "detail.accepts_more": true
+     }
+    },
+    {
+     "match": {
+      "event": "APP.COMPLETE",
+      "detail.all_boxes_closed": true
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

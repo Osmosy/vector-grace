@@ -1,0 +1,58 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Товар тяжелее limit попадает в rejected",
+   "check": "test",
+   "why_check": "событие отклонения с причиной overweight и весом больше limit обязано присутствовать для такого товара",
+   "expect": [
+    {
+     "match": {
+      "event": "ITEM.REJECT",
+      "detail.reason": "overweight",
+      "detail.weight": {
+       "gt": {
+        "ref": "limit"
+       }
+      }
+     },
+     "min": 0
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Перегруженный товар не кладётся ни в одну коробку",
+   "check": "test",
+   "why_check": "для товара с weight больше limit не должно быть события укладки",
+   "expect": [
+    {
+     "none": {
+      "event": "BOX.PUT",
+      "detail.weight": {
+       "gt": {
+        "ref": "limit"
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

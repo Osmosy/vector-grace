@@ -1,0 +1,270 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "req_text_sha256": "7a39ed11147637d8ae5eff1fa4651b43106fd3c577475b26195198498b9beb9b",
+ "tier": "algorithmic",
+ "statement": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Платёж ровно на 1000 рублей при достаточных средствах проходит и не отклоняется по limit.",
+   "check": "test",
+   "why_check": "В логе есть успешный платёж ровно на 1000 и фактическое изменение баланса; отсутствуют отклонения такого платежа с reason=limit.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.accounts_exist": true,
+      "detail.amount": 1000,
+      "detail.funds_relation": "surplus",
+      "detail.status": "done",
+      "detail.reason": null,
+      "detail.balance_changed": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_outcome": "done",
+      "detail.amount": 1000
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.accounts_exist": true,
+      "detail.amount": 1000,
+      "detail.funds_relation": "surplus",
+      "detail.reason": "limit"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с правильным платежом на 1000 рублей другой платёж ровно на 1000 рублей отклонён по limit.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-1000-ok",
+       "first_occurrence": true,
+       "accounts_exist": true,
+       "amount": 1000,
+       "funds_relation": "surplus",
+       "status": "done",
+       "reason": null,
+       "balance_changed": true
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGED",
+      "detail": {
+       "id": "p-1000-ok",
+       "payment_outcome": "done",
+       "amount": 1000
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-1000-bad",
+       "first_occurrence": true,
+       "accounts_exist": true,
+       "amount": 1000,
+       "funds_relation": "surplus",
+       "status": "rejected",
+       "reason": "limit",
+       "balance_changed": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C7",
+   "text": "Платёж больше 1000 рублей при существующих счетах отклоняется с reason=limit и не меняет остаток.",
+   "check": "test",
+   "why_check": "В логе есть отклонение платежа больше 1000 с reason=limit; отсутствуют такие платежи с другой причиной, изменённым остатком или записью об успешном списании.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.reason": {
+       "ne": "limit"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.balance_changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_outcome": "done",
+      "detail.amount": {
+       "gt": 1000
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с правильным отказом платёж больше 1000 рублей был проведён и списал остаток.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-over-ok",
+       "first_occurrence": true,
+       "accounts_exist": true,
+       "amount": 1001,
+       "status": "rejected",
+       "reason": "limit",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-over-bad",
+       "first_occurrence": true,
+       "accounts_exist": true,
+       "amount": 1002,
+       "status": "done",
+       "reason": null,
+       "balance_changed": true
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGED",
+      "detail": {
+       "id": "p-over-bad",
+       "payment_outcome": "done",
+       "amount": 1002
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C8",
+   "text": "При превышении лимита и нехватке денег выбирается limit, а не funds.",
+   "check": "test",
+   "why_check": "В логе есть комбинированный случай с reason=limit; отсутствуют такие случаи с другой причиной или изменением остатка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.funds_relation": "short",
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.funds_relation": "short",
+      "detail.reason": {
+       "ne": "limit"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.first_occurrence": true,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.funds_relation": "short",
+      "detail.balance_changed": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "При превышении лимита и нехватке денег выбрана причина funds вместо limit.",
+    "log": [
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-limit-funds-ok",
+       "first_occurrence": true,
+       "accounts_exist": true,
+       "amount": 1500,
+       "funds_relation": "short",
+       "status": "rejected",
+       "reason": "limit",
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.PAYMENT.RESULT",
+      "detail": {
+       "id": "p-limit-funds-bad",
+       "first_occurrence": true,
+       "accounts_exist": true,
+       "amount": 1500,
+       "funds_relation": "short",
+       "status": "rejected",
+       "reason": "funds",
+       "balance_changed": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,123 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "При недостатке средств платёж отклоняется с причиной funds и не изменяет остатки.",
+   "check": "test",
+   "why_check": "Проверка связывает признак sufficient_funds с результатом и причиной funds при отсутствии более ранних причин отказа, а также запрещает применение такого платежа.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.sufficient_funds": false,
+      "detail.outcome": "rejected",
+      "detail.reason": "funds",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.sufficient_funds": false,
+      "detail.outcome": {
+       "ne": "rejected"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.sufficient_funds": false,
+      "detail.reason": {
+       "ne": "funds"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.sufficient_funds": false,
+      "detail.outcome": "done"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_APPLIED",
+      "detail.sufficient_funds": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Средств ровно на сумму платежа достаточно: списание может опустить баланс до нуля, но не ниже.",
+   "check": "test",
+   "why_check": "Событие результата с exact_funds=true должно быть done, событие списания должно показать balance_after=0, а события с отрицательным остатком запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.is_duplicate": false,
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "lte": 1000
+      },
+      "detail.sufficient_funds": true,
+      "detail.exact_funds": true,
+      "detail.outcome": "done"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE_APPLIED",
+      "detail.side": "debit",
+      "detail.exact_funds": true,
+      "detail.balance_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_APPLIED",
+      "detail.balance_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

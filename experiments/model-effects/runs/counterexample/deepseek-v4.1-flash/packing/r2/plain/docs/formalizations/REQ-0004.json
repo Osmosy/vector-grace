@@ -1,0 +1,65 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Товар тяжелее limit попадает в rejected как OVERWEIGHT; это происходит также для хрупкого товара.",
+   "check": "test",
+   "why_check": "Для каждого отклонения пишется heavier_than_limit и reason. Наличие записи с heavier_than_limit=true и reason=OVERWEIGHT доказывает отклонение тяжеловеса, а отдельная запись с fragile=true доказывает, что хрупкость не отменяет отклонение. Запрет heavier_than_limit=false у отклонённых не даёт маскировать это другой причиной.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.heavier_than_limit": true,
+      "detail.reason": "OVERWEIGHT"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.heavier_than_limit": true,
+      "detail.fragile": true,
+      "detail.reason": "OVERWEIGHT"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.heavier_than_limit": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Ни один товар тяжелее limit не был уложен в коробку.",
+   "check": "test",
+   "why_check": "Каждая запись об укладке содержит вычисленный признак heavier_than_limit. Запись APP.ITEM_PLACED с heavier_than_limit=true означала бы нарушение; таких записей нет.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.heavier_than_limit": true
+     }
+    }
+   ]
+  }
+ ]
+}

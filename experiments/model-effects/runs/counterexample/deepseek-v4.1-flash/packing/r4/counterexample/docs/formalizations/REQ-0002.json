@@ -1,0 +1,135 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Обычный товар кладут только в коробку, куда он помещается, и при этом не пропускают более раннюю коробку, куда он помещался.",
+   "check": "test",
+   "why_check": "Запись укладки содержит selection_limit_excess для выбранной коробки и earlier_fit_count — число более ранних коробок, куда товар помещался. Оба признака нарушения видны в detail.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": false,
+      "detail.selection_limit_excess": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": false,
+      "detail.earlier_fit_count": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Обычный товар сначала уложили по правилу, затем выбрали не помещающуюся коробку и коробку после более ранней подходящей.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "a",
+       "fragile": false,
+       "selection_limit_excess": 0,
+       "earlier_fit_count": 0
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "b",
+       "fragile": false,
+       "selection_limit_excess": 1,
+       "earlier_fit_count": 0
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "c",
+       "fragile": false,
+       "selection_limit_excess": 0,
+       "earlier_fit_count": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C4",
+   "text": "Новую коробку для обычного товара открывают только при отсутствии подходящей существующей; подходящий обычный товар не отклоняют.",
+   "check": "test",
+   "why_check": "При открытии пишется existing_fit_count — число существовавших коробок, куда товар помещался. При отклонении виден item_limit_excess. Нарушения дают записи BOX_OPENED с existing_fit_count > 0 и ITEM_REJECTED с item_limit_excess <= 0.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.BOX_OPENED",
+      "detail.trigger_fragile": false,
+      "detail.existing_fit_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.fragile": false,
+      "detail.item_limit_excess": {
+       "lte": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Новую коробку открыли при наличии подходящей, а также отклонили обычный товар, который не тяжелее limit.",
+    "log": [
+     {
+      "event": "APP.BOX_OPENED",
+      "detail": {
+       "box_id": "b1",
+       "trigger_item_id": "a",
+       "trigger_fragile": false,
+       "existing_fit_count": 0
+      }
+     },
+     {
+      "event": "APP.BOX_OPENED",
+      "detail": {
+       "box_id": "b2",
+       "trigger_item_id": "b",
+       "trigger_fragile": false,
+       "existing_fit_count": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_REJECTED",
+      "detail": {
+       "item_id": "c",
+       "fragile": false,
+       "item_limit_excess": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

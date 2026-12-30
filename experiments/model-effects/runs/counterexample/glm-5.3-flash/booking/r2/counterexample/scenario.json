@@ -1,0 +1,7 @@
+[
+  {"rooms": [{"id": "small", "seats": 4}], "requests": [{"id": "r_bad", "start": 11, "end": 9, "people": 2}]},
+  {"rooms": [{"id": "small", "seats": 4}], "requests": [{"id": "r_big", "start": 9, "end": 11, "people": 10}]},
+  {"rooms": [{"id": "small", "seats": 4}], "requests": [{"id": "r_a", "start": 9, "end": 11, "people": 2}, {"id": "r_b", "start": 10, "end": 12, "people": 2}]},
+  {"rooms": [{"id": "big", "seats": 8}, {"id": "small", "seats": 4}], "requests": [{"id": "r_fit", "start": 9, "end": 11, "people": 3}]},
+  {"rooms": [{"id": "small", "seats": 4}], "requests": [{"id": "r_first", "start": 9, "end": 11, "people": 2}, {"id": "r_second", "start": 10, "end": 12, "people": 2}]}
+]

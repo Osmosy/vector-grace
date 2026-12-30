@@ -1,0 +1,62 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Вес каждой коробки после каждой укладки не превышает limit",
+   "check": "test",
+   "why_check": "после каждого размещения в лог пишется APP.PLACE с накопленным весом коробки detail.box_weight и флагом detail.over (true, если вес превысил limit); все записи с detail.over=false и отсутствие записей с detail.over=true доказывают отсутствие перегруза",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PLACE",
+      "detail.over": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PLACE",
+      "detail.over": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Итоговый вес каждой закрытой коробки не превышает limit",
+   "check": "test",
+   "why_check": "при закрытии коробки пишется APP.BOX.CLOSED с итоговым весом и флагом detail.over (true, если вес превысил limit); все записи с detail.over=false и отсутствие записей с detail.over=true доказывают, что ни одна коробка не перегружена",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.CLOSED",
+      "detail.over": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.CLOSED",
+      "detail.over": true
+     }
+    }
+   ]
+  }
+ ]
+}

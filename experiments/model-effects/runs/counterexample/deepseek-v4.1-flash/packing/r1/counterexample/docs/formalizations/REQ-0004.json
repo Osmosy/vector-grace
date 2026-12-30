@@ -1,0 +1,233 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Товар тяжелее limit ни в каком случае не попадает в коробку: нет APP.ITEM_PLACED с detail.over_limit=true, а итоговый счётчик таких размещений равен 0.",
+   "check": "test",
+   "why_check": "Признак over_limit вычисляется для самого товара относительно limit. Условие none запрещает запись о его размещении в коробке, независимо от fragile; итоговая запись подтверждает отсутствие нарушений.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.over_limit_placed_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.over_limit": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.over_limit_placed_count": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Обычный товар весом 4 уложен правильно, а товар весом 12 при limit=10 тоже попадает в коробку.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "a",
+       "weight_kg": 4,
+       "limit_kg": 10,
+       "fragile": false,
+       "over_limit": false,
+       "box": 0,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "heavy",
+       "weight_kg": 12,
+       "limit_kg": 10,
+       "fragile": false,
+       "over_limit": true,
+       "box": 1,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "over_limit_placed_count": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C8",
+   "text": "Каждый товар тяжелее limit получает исход REJECTED, а обычные по весу товары не отклоняются: нет REJECTED с over_limit=false, одновременно heavy-отказы не пропущены.",
+   "check": "test",
+   "why_check": "APP.ITEM_REJECTED для каждого отказа содержит признак over_limit и причину; запрет over_limit=false исключает ложные отказы. Счётчики в APP.RUN_FINISHED отдельно доказывают, что ни один тяжелее limit не остался без отказа.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.over_limit_not_rejected_count": 0,
+      "detail.non_over_limit_rejected_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.over_limit": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.reason": {
+       "ne": "OVER_LIMIT"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.over_limit_not_rejected_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.non_over_limit_rejected_count": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один тяжелее limit отклонён правильно, а второй тяжелее limit молча пропущен и не получил REFECTED.",
+    "log": [
+     {
+      "event": "APP.ITEM_REJECTED",
+      "detail": {
+       "item": "heavy-ok",
+       "item_index": 0,
+       "weight_kg": 12,
+       "limit_kg": 10,
+       "fragile": false,
+       "over_limit": true,
+       "reason": "OVER_LIMIT",
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "normal",
+       "item_index": 1,
+       "weight_kg": 3,
+       "limit_kg": 10,
+       "fragile": false,
+       "over_limit": false,
+       "box": 0,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "over_limit_not_rejected_count": 1,
+       "non_over_limit_rejected_count": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C9",
+   "text": "Хрупкость не освобождает товар тяжелее limit от отказа: нет размещения с detail.over_limit=true и detail.fragile=true, а счётчик неотклонённых тяжёлых хрупких товаров равен 0.",
+   "check": "test",
+   "why_check": "Записи размещения содержат одновременно over_limit и fragile, поэтому сочетание true/true прямо фиксирует обход правила для хрупкого товара. Итоговый счётчик ловит также случаи, когда тяжёлый хрупкий товар был потерян без размещения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.over_limit_fragile_not_rejected_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.over_limit": true,
+      "detail.fragile": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.over_limit_fragile_not_rejected_count": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Тяжёлый обычный товар отклонён правильно, а тяжёлый хрупкий товар всё равно положен в коробку.",
+    "log": [
+     {
+      "event": "APP.ITEM_REJECTED",
+      "detail": {
+       "item": "heavy-normal",
+       "weight_kg": 12,
+       "limit_kg": 10,
+       "fragile": false,
+       "over_limit": true,
+       "reason": "OVER_LIMIT",
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "heavy-fragile",
+       "weight_kg": 13,
+       "limit_kg": 10,
+       "fragile": true,
+       "over_limit": true,
+       "box": 0,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "over_limit_fragile_not_rejected_count": 1
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

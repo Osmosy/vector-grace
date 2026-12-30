@@ -1,0 +1,81 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "req_text_sha256": "eb8a775f41cc5b7ec35f1415344dea4cb7305e376297632835d2249014d60efa",
+ "tier": "algorithmic",
+ "statement": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Заявка r6 (people 10 > seats 4) отклонена с причиной too_big, без бронирования",
+   "check": "test",
+   "why_check": "APP.CAPACITY с fit=0 показывает, что ни одна комната не вмещает; отказ должен быть too_big, а APP.BOOK для r6 отсутствовать",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CAPACITY",
+      "detail.id": "r6",
+      "detail.fit": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.id": "r6",
+      "detail.reason": "too_big"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOK",
+      "detail.id": "r6"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECT",
+      "detail.id": "r6",
+      "detail.reason": {
+       "in": [
+        "bad_time",
+        "no_room"
+       ]
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "слишком большая заявка отклонена с неверной причиной no_room",
+    "log": [
+     {
+      "event": "APP.CAPACITY",
+      "detail": {
+       "id": "r6",
+       "fit": 0
+      }
+     },
+     {
+      "event": "APP.REJECT",
+      "detail": {
+       "id": "r6",
+       "reason": "no_room"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

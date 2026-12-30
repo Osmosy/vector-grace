@@ -1,0 +1,17 @@
+[
+  {
+    "accounts": {"A": 100.0, "B": 0, "C": 2000.0, "D": 0},
+    "payments": [
+      {"id": "p1", "from": "A", "to": "B", "amount": 10.5},
+      {"id": "p1", "from": "A", "to": "B", "amount": 10.5},
+      {"id": "p3", "from": "B", "to": "A", "amount": 500.0},
+      {"id": "p3", "from": "B", "to": "A", "amount": 500.0},
+      {"id": "p4", "from": "X", "to": "A", "amount": 5.0},
+      {"id": "p5", "from": "B", "to": "Y", "amount": 5.0},
+      {"id": "p6", "from": "A", "to": "B", "amount": 1500.0},
+      {"id": "p7", "from": "C", "to": "D", "amount": 1000.0},
+      {"id": "p8", "from": "B", "to": "A", "amount": 500.0},
+      {"id": "p9", "from": "A", "to": "B", "amount": 89.5}
+    ]
+  }
+]

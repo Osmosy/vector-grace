@@ -1,0 +1,120 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Платёж при нехватке средств отклоняется с причиной funds и не применяется",
+   "check": "test",
+   "why_check": "в логе есть APP.PAYMENT.REJECTED с detail.reason = funds для платежа, превышающего баланс, и нет APP.PAYMENT.ACCEPTED для этого id",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "pPOOR",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail.id": "pPOOR"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "платёж больше баланса прошёл и увёл счёт в минус",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "pOTHER",
+       "reason": "limit"
+      }
+     },
+     {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail": {
+       "id": "pPOOR",
+       "amount": 500.0
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "pPOOR",
+       "account": "B",
+       "delta": -500.0,
+       "balance_after": -400.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C7",
+   "text": "Списание всего до нуля разрешено: платёж ровно по остатку применяется",
+   "check": "test",
+   "why_check": "платёж, равный остатку счёта, получает APP.PAYMENT.ACCEPTED, а соответствующий APP.BALANCE.CHANGE выводит баланс ровно в 0; отклонения этого платежа нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail.id": "pEXACT"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE.CHANGE",
+      "detail.payment_id": "pEXACT",
+      "detail.balance_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "pEXACT"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "списание до нуля запрещено — корректный платёж по остатку отклонён",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "pEXACT",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "pOTHER",
+       "account": "A",
+       "delta": -10.0,
+       "balance_after": 90.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

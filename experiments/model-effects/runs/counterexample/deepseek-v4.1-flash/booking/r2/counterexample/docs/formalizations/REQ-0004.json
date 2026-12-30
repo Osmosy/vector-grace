@@ -1,0 +1,204 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "Среди свободных подходящих комнат не пропускается комната с меньшим числом мест, чем у выбранной.",
+   "check": "test",
+   "why_check": "APP.ROOM.CONSIDERED пишется для каждой подходящей по вместимости комнаты и содержит free, selected и has_fewer_seats_than_selected. Запись, где подходящая свободная невыбранная комната имеет меньше мест выбранной, непосредственно доказывает нарушение минимизации мест.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.STARTED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail.fits_people": true,
+      "detail.free": true,
+      "detail.selected": false,
+      "detail.has_fewer_seats_than_selected": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Свободная подходящая комната с 4 местами пропущена в пользу выбранной комнаты с 10 местами; рядом есть корректная запись о старте прогона.",
+    "log": [
+     {
+      "event": "APP.RUN.STARTED",
+      "detail": {}
+     },
+     {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail": {
+       "request_id": "r1",
+       "room_id": "small",
+       "seats": 4,
+       "order_index": 0,
+       "fits_people": true,
+       "strict_overlap_count": 0,
+       "touching_count": 0,
+       "free": true,
+       "selected": false,
+       "has_fewer_seats_than_selected": true,
+       "same_seats_and_earlier_than_selected": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C11",
+   "text": "При равном числе мест не пропускается свободная подходящая комната, находящаяся раньше выбранной в списке rooms.",
+   "check": "test",
+   "why_check": "APP.ROOM.CONSIDERED содержит order_index относительно списка комнат, selected и same_seats_and_earlier_than_selected. Наличие такого признака у свободной подходящей невыбранной комнаты доказывает нарушение правила разрешения равенства.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.STARTED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail.fits_people": true,
+      "detail.free": true,
+      "detail.selected": false,
+      "detail.same_seats_and_earlier_than_selected": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Из двух свободных комнат с одинаковым числом мест выбрана более поздняя в списке; рядом есть корректная запись о старте прогона.",
+    "log": [
+     {
+      "event": "APP.RUN.STARTED",
+      "detail": {}
+     },
+     {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail": {
+       "request_id": "r1",
+       "room_id": "first_equal",
+       "seats": 6,
+       "order_index": 0,
+       "fits_people": true,
+       "strict_overlap_count": 0,
+       "touching_count": 0,
+       "free": true,
+       "selected": false,
+       "has_fewer_seats_than_selected": false,
+       "same_seats_and_earlier_than_selected": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C12",
+   "text": "Выбранная комната всегда вмещает число людей заявки.",
+   "check": "test",
+   "why_check": "У выбранной комнаты в APP.ROOM.CONSIDERED поле fits_people обязано быть true. Запись selected=true и fits_people=false означает выбор неподходящей комнаты.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.STARTED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail.selected": true,
+      "detail.fits_people": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Выбрана комната, не вмещающая людей; рядом есть корректная запись о старте прогона.",
+    "log": [
+     {
+      "event": "APP.RUN.STARTED",
+      "detail": {}
+     },
+     {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail": {
+       "request_id": "r1",
+       "room_id": "small",
+       "seats": 4,
+       "order_index": 0,
+       "fits_people": false,
+       "strict_overlap_count": 0,
+       "touching_count": 0,
+       "free": true,
+       "selected": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C13",
+   "text": "Выбранная комната всегда свободна на интервале заявки.",
+   "check": "test",
+   "why_check": "У выбранной комнаты в APP.ROOM.CONSIDERED поле free обязано быть true. Запись selected=true и free=false доказывает выбор занятой комнаты.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.STARTED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail.selected": true,
+      "detail.free": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Выбрана комната, занятая в это время; рядом есть корректная запись о старте прогона.",
+    "log": [
+     {
+      "event": "APP.RUN.STARTED",
+      "detail": {}
+     },
+     {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail": {
+       "request_id": "r1",
+       "room_id": "small",
+       "seats": 4,
+       "order_index": 0,
+       "fits_people": true,
+       "strict_overlap_count": 1,
+       "touching_count": 0,
+       "free": false,
+       "selected": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

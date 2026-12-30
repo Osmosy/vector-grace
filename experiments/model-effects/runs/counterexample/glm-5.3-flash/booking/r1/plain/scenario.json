@@ -1,0 +1,19 @@
+[
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [
+      {"id": "bad_time_case", "start": 11, "end": 10, "people": 2},
+      {"id": "too_big_case", "start": 9, "end": 11, "people": 10},
+      {"id": "r1", "start": 9, "end": 11, "people": 3}
+    ]
+  },
+  {
+    "rooms": [{"id": "a", "seats": 4}, {"id": "b", "seats": 4}],
+    "requests": [
+      {"id": "tie_case", "start": 9, "end": 11, "people": 2},
+      {"id": "fill_b", "start": 9, "end": 13, "people": 2},
+      {"id": "touch_first", "start": 11, "end": 13, "people": 2},
+      {"id": "no_room_case", "start": 10, "end": 12, "people": 2}
+    ]
+  }
+]

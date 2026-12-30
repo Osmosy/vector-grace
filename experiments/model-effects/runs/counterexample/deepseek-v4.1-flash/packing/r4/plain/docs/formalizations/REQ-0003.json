@@ -1,0 +1,80 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Принятый хрупкий товар открывает новую коробку и остаётся в ней единственным товаром.",
+   "check": "test",
+   "why_check": "Для каждого размещённого хрупкого товара пишутся openedNewBox=true, boxItemCountAfter=1 и fragileIsolated=true. Сводный флаг fragileIsolatedOk проверяет изоляцию всех размещённых хрупких товаров.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINALIZED",
+      "detail.fragileIsolatedOk": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.openedNewBox": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.boxItemCountAfter": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.fragileIsolated": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "После укладки хрупкого товара в его коробку не добавляется ни один другой товар.",
+   "check": "test",
+   "why_check": "Коробка, открытая для хрупкого товара, имеет boxMode=FRAGILE_SINGLE. Любое последующее размещение в такую коробку записывается как APP.ITEM_PLACED с boxMode=FRAGILE_SINGLE и fragile=false, что запрещено проверкой.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.boxMode": "FRAGILE_SINGLE",
+      "detail.fragile": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": false,
+      "detail.packedIntoFragileBox": true
+     }
+    }
+   ]
+  }
+ ]
+}

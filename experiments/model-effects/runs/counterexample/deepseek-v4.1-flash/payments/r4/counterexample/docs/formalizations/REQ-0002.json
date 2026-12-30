@@ -1,0 +1,87 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Недублирующийся платёж с отсутствующим счётом получает rejected с причиной no_account, причём эта причина имеет приоритет над limit и funds.",
+   "check": "test",
+   "why_check": "accounts_exist=false фиксирует отсутствие счёта; обязательная запись показывает rejected/no_account, а запреты ловят любой иной статус или причину для такого платежа.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.accounts_exist": false,
+      "detail.duplicate": false,
+      "detail.status": "rejected",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.accounts_exist": false,
+      "detail.duplicate": false,
+      "detail.status": {
+       "ne": "rejected"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.accounts_exist": false,
+      "detail.duplicate": false,
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Платёж с отсутствующим счётом и суммой больше лимита отклонён с причиной limit вместо no_account; рядом есть правильный отказ.",
+    "log": [
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "id": "m1",
+       "amount": 50,
+       "accounts_exist": false,
+       "duplicate": false,
+       "funds_enough": false,
+       "status": "rejected",
+       "reason": "no_account"
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "id": "m2",
+       "amount": 2000,
+       "accounts_exist": false,
+       "duplicate": false,
+       "funds_enough": false,
+       "status": "rejected",
+       "reason": "limit"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

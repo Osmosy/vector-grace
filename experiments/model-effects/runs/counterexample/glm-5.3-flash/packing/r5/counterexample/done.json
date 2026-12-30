@@ -1,0 +1,19 @@
+{
+ "model": "glm-5.3-flash",
+ "task": "packing",
+ "run": 5,
+ "arm": "counterexample",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 33770,
+  "completion_tokens": 23527
+ },
+ "seconds": 428,
+ "problems_first": 17,
+ "problems": [
+  "REQ-0001#C1: [test] Суммарный вес каждой коробки не превышает limit — найдено 3 записей, которых быть не должно: {\"event\": \"APP.BOX.WEIGHT\", \"detail.weight\": {\"gt\": 10}}",
+  "REQ-0002#C3: [test] Обычный товар кладётся в первую существующую коробку, куда помещается — ожидалось ≥1 записей {\"event\": \"APP.ITEM.PLACED\", \"detail.item\": \"b3\", \"detail.box\": 1}, найдено 0",
+  "REQ-0003#C5: [test] Хрупкий товар открывает новую коробку и едет один — найдено 4 записей, которых быть не должно: {\"event\": \"APP.ITEM.PLACED\", \"detail.fragile\": false, \"detail.box\": 2}"
+ ],
+ "repairs": 3
+}

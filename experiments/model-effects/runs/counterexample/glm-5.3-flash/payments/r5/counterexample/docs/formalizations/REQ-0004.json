@@ -1,0 +1,95 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Платёж при нехватке денег отклоняется с причиной funds",
+   "check": "test",
+   "why_check": "видна PAY.REJECTED с reason funds, где amount больше остатка списывающего счёта",
+   "expect": [
+    {
+     "match": {
+      "event": "PAY.REJECTED",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "PAY.DONE",
+      "detail.balance_from_after": {
+       "lt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "со счёта списали больше, чем было, остаток стал отрицательным",
+    "log": [
+     {
+      "event": "PAY.DONE",
+      "detail": {
+       "id": "F0",
+       "from": "B",
+       "to": "A",
+       "amount": 10,
+       "balance_from_after": -10
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C8",
+   "text": "Списать весь остаток до нуля можно",
+   "check": "test",
+   "why_check": "видна PAY.DONE, после которой balance_from_after равен 0, и нет отклонения funds для этого платежа",
+   "expect": [
+    {
+     "match": {
+      "event": "PAY.DONE",
+      "detail.id": "F1",
+      "detail.balance_from_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "PAY.REJECTED",
+      "detail.id": "F1",
+      "detail.reason": "funds"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "списание до нуля запрещено, платёж отклонён при точном остатке",
+    "log": [
+     {
+      "event": "PAY.REJECTED",
+      "detail": {
+       "id": "F1",
+       "reason": "funds",
+       "amount": 5,
+       "balance_from_before": 5
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

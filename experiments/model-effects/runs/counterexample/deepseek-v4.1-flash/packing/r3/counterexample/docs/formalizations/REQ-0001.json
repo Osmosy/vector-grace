@@ -1,0 +1,74 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "После каждого помещения товара вес коробки не превышает limit; значение ровно limit допустимо; по всему прогону нет ни одной коробки сверх лимита.",
+   "check": "test",
+   "why_check": "APP.ITEM.PLACED фиксирует limit_excess как вес коробки после помещения минус limit. Запрет записей с limit_excess > 0 исключает превышение, но не запрещает limit_excess = 0. Итоговая запись APP.RUN.COMPLETE подтверждает, что счётчик нарушений по всему прогону равен нулю.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.COMPLETE",
+      "detail.box_over_limit_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.limit_excess": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "В коробку с лимитом 10 кладут ещё 2 кг после корректного заполнения ровно до лимита.",
+    "log": [
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item_id": "a",
+       "box": "B1",
+       "box_weight_after": 10,
+       "limit": 10,
+       "limit_excess": 0
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item_id": "b",
+       "box": "B1",
+       "box_weight_after": 12,
+       "limit": 10,
+       "limit_excess": 2
+      }
+     },
+     {
+      "event": "APP.RUN.COMPLETE",
+      "detail": {
+       "box_over_limit_count": 1
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

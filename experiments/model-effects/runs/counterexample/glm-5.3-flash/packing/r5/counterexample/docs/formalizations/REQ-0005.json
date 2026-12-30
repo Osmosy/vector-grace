@@ -1,0 +1,117 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C8",
+   "text": "Каждый товар оказывается ровно в одной коробке или в rejected",
+   "check": "test",
+   "why_check": "тест прогоняет набор a8, b8, f8, heavy8; лог показывает по одному событию на товар и запрещает отклонение уложенных товаров",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.item": {
+       "in": [
+        "a8",
+        "b8",
+        "f8"
+       ]
+      }
+     },
+     "min": 3
+    },
+    {
+     "match": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.item": "heavy8",
+      "detail.reason": "OVER_LIMIT"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.item": {
+       "in": [
+        "a8",
+        "b8",
+        "f8"
+       ]
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "товар b8 уложен и после этого отклонён (оказался в двух местах)",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a8",
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "b8",
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "f8",
+       "box": 2,
+       "fragile": true
+      }
+     },
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item": "b8",
+       "reason": "OVER_LIMIT"
+      }
+     },
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item": "heavy8",
+       "reason": "OVER_LIMIT"
+      }
+     },
+     {
+      "event": "APP.BOX.WEIGHT",
+      "detail": {
+       "box": 1,
+       "weight": 8,
+       "limit": 10,
+       "item": "b8"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

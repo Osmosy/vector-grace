@@ -1,0 +1,102 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Платёж с несуществующим счётом отклоняется с причиной no_account и не исполняется",
+   "check": "test",
+   "why_check": "видна запись PAY.REJECTED с reason no_account для этого платежа и нет его исполнения PAY.DONE",
+   "expect": [
+    {
+     "match": {
+      "event": "PAY.REJECTED",
+      "detail.id": "nx1",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "PAY.DONE",
+      "detail.id": "nx1"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "платёж с неизвестным счётом исполнен",
+    "log": [
+     {
+      "event": "PAY.REJECTED",
+      "detail": {
+       "id": "nx0",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "PAY.DONE",
+      "detail": {
+       "id": "nx1",
+       "from": "X",
+       "to": "B",
+       "amount": 5,
+       "balance_from_after": 95
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C4",
+   "text": "Платёж на несуществующий счёт-получатель тоже отклоняется с no_account",
+   "check": "test",
+   "why_check": "видна PAY.REJECTED с reason no_account, где неизвестен именно получатель, и нет PAY.DONE",
+   "expect": [
+    {
+     "match": {
+      "event": "PAY.REJECTED",
+      "detail.id": "nx2",
+      "detail.reason": "no_account",
+      "detail.to": "Z"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "PAY.DONE",
+      "detail.id": "nx2"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "перевод на неизвестный счёт зачислен получателю",
+    "log": [
+     {
+      "event": "PAY.DONE",
+      "detail": {
+       "id": "nx2",
+       "from": "A",
+       "to": "Z",
+       "amount": 5,
+       "balance_from_after": 95
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

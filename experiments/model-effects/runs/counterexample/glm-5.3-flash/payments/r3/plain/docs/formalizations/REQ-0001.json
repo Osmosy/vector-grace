@@ -1,0 +1,87 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный платёж с тем же id помечается как duplicate и не меняет остатки",
+   "check": "test",
+   "why_check": "Лог фиксирует событие повтора и остатки счетов после повтора; их видимость доказывает, что остатки не изменились",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.id": "p1"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCES.AFTER_DUPLICATE",
+      "detail.balances": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.due_to": "p1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Повтор не меняет остатки, даже если первый платёж был отклонён",
+   "check": "test",
+   "why_check": "Сценарий: первый платёж отклонён, затем дубликат; лог показывает отклонение первого, статус duplicate второго и неизменные остатки",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p1"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.id": "p1"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCES.AFTER_DUPLICATE",
+      "detail.balances": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.due_to": "p1"
+     }
+    }
+   ]
+  }
+ ]
+}

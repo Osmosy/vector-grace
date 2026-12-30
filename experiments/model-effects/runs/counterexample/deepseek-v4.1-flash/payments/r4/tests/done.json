@@ -1,0 +1,13 @@
+{
+ "model": "glm-5.3-flash",
+ "task": "payments",
+ "run": 4,
+ "arm": "tests",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 507,
+  "completion_tokens": 2172
+ },
+ "seconds": 30,
+ "problems": []
+}

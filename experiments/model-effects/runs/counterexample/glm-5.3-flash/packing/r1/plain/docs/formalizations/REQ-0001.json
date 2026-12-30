@@ -1,0 +1,76 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Ни одна укладка не превышает лимит: у каждой укладки вес коробки после укладки не больше лимита, а контрольная запись APP.WEIGHTS.OK подтверждает статус ok",
+   "check": "test",
+   "why_check": "каждая запись ITEM.PLACED несёт box_weight_after и limit; условие none отсекает любой случай box_weight_after > limit, а APP.WEIGHTS.OK со status=ok фиксирует, что все веса коробок в итоговом ответе в пределах лимита",
+   "expect": [
+    {
+     "match": {
+      "event": "ITEM.PLACED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "ITEM.PLACED",
+      "detail.box_weight_after": {
+       "gt": {
+        "ref": "detail.limit"
+       }
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.WEIGHTS.OK",
+      "detail.status": "ok"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.WEIGHTS.OK",
+      "detail.status": {
+       "in": [
+        "bad",
+        "overflow"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Ровно limit разрешён: укладка, доводящая коробку точно до лимита, фиксируется событием APP.LIMIT.EXACT",
+   "check": "test",
+   "why_check": "приложение эмитит APP.LIMIT.EXACT только когда вес коробки после укладки стал равен limit и укладка принята; наличие такой записи доказывает, что ровно limit допустимо",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.LIMIT.EXACT"
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

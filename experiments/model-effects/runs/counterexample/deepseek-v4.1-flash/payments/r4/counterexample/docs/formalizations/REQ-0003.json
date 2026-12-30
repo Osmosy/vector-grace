@@ -1,0 +1,131 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "req_text_sha256": "7a39ed11147637d8ae5eff1fa4651b43106fd3c577475b26195198498b9beb9b",
+ "tier": "algorithmic",
+ "statement": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Недублирующийся платёж между существующими счетами на сумму больше 1000 отклоняется с причиной limit, а платёж ровно на 1000 при достаточных средствах выполняется.",
+   "check": "test",
+   "why_check": "В логе есть обязательный отказ limit для amount>1000 и обязательное выполнение для amount=1000; запреты не пропускают выполнение сверх лимита, иную причину отказа сверх лимита и отказ ровно на границе при достаточных средствах.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.accounts_exist": true,
+      "detail.duplicate": false,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.status": "rejected",
+      "detail.reason": "limit"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.accounts_exist": true,
+      "detail.duplicate": false,
+      "detail.amount": 1000,
+      "detail.funds_enough": true,
+      "detail.status": "done"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.accounts_exist": true,
+      "detail.duplicate": false,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.status": {
+       "ne": "rejected"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.accounts_exist": true,
+      "detail.duplicate": false,
+      "detail.amount": {
+       "gt": 1000
+      },
+      "detail.reason": {
+       "ne": "limit"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.accounts_exist": true,
+      "detail.duplicate": false,
+      "detail.amount": 1000,
+      "detail.funds_enough": true,
+      "detail.status": {
+       "ne": "done"
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Есть правильный отказ на 1500 и правильное выполнение на 1000, но другой платёж на 1500 ошибочно выполнен.",
+    "log": [
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "id": "l1",
+       "amount": 1500,
+       "accounts_exist": true,
+       "duplicate": false,
+       "funds_enough": false,
+       "status": "rejected",
+       "reason": "limit"
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "id": "l2",
+       "amount": 1000,
+       "accounts_exist": true,
+       "duplicate": false,
+       "funds_enough": true,
+       "status": "done",
+       "reason": null
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "id": "l3",
+       "amount": 1500,
+       "accounts_exist": true,
+       "duplicate": false,
+       "funds_enough": true,
+       "status": "done",
+       "reason": null
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

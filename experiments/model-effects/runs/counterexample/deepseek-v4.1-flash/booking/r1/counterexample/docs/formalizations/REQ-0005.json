@@ -1,0 +1,128 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Если подходящие комнаты есть, но все заняты в это время, заявка отклоняется: `no_room`.",
+ "req_text_sha256": "06ed22c6eaf0600325e3cfdc8ba5483deb6ef752f581e7a40265b3ca703530a5",
+ "tier": "algorithmic",
+ "statement": "Если подходящие комнаты есть, но все заняты в это время, заявка отклоняется: `no_room`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Если подходящие комнаты существуют, но ни одна не свободна, заявка отклоняется с reason=no_room и room=null; no_room не используется при свободной подходящей комнате, отсутствии подходящих комнат или неверном времени.",
+   "check": "test",
+   "why_check": "suitable_total_count>0 фиксирует наличие подходящих по вместимости комнат, а suitable_free_count=0 — что все они заняты. Обязательное совпадение показывает требуемый отказ, а none исключает отказ при свободной комнате, подмену too_big/bad_time и бронирование при нуле свободных.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DECISION",
+      "detail.time_valid": true,
+      "detail.suitable_total_count": {
+       "gt": 0
+      },
+      "detail.suitable_free_count": 0,
+      "detail.outcome": "rejected",
+      "detail.reason": "no_room",
+      "detail.room": null
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.time_valid": true,
+      "detail.suitable_total_count": 0,
+      "detail.reason": "no_room"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.time_valid": false,
+      "detail.reason": "no_room"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.time_valid": true,
+      "detail.suitable_total_count": {
+       "gt": 0
+      },
+      "detail.suitable_free_count": {
+       "gt": 0
+      },
+      "detail.reason": "no_room"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.time_valid": true,
+      "detail.suitable_total_count": {
+       "gt": 0
+      },
+      "detail.suitable_free_count": 0,
+      "detail.outcome": "booked"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.reason": "no_room",
+      "detail.room": {
+       "ne": null
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.reason": "no_room",
+      "detail.suitable_free_count": {
+       "exists": false
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один отказ no_room произошёл при полностью занятых подходящих комнатах, но рядом есть ошибочный no_room, когда подходящая комната свободна.",
+    "log": [
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request_id": "busy-ok",
+       "time_valid": true,
+       "suitable_total_count": 2,
+       "suitable_free_count": 0,
+       "outcome": "rejected",
+       "reason": "no_room",
+       "room": null
+      }
+     },
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request_id": "busy-bug",
+       "time_valid": true,
+       "suitable_total_count": 2,
+       "suitable_free_count": 1,
+       "outcome": "rejected",
+       "reason": "no_room",
+       "room": null
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

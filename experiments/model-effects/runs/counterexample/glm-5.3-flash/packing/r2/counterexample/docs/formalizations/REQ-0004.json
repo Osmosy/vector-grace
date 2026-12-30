@@ -1,0 +1,66 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Товар тяжелее limit отклоняется с причиной too_heavy и никогда не укладывается в коробку",
+   "check": "test",
+   "why_check": "отклонение пишется как ITEM.REJECTED с reason=too_heavy; укладка перетяжелого товара видна как ITEM.PLACED с weight > limit",
+   "expect": [
+    {
+     "match": {
+      "event": "ITEM.REJECTED",
+      "detail.reason": "too_heavy"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "ITEM.PLACED",
+      "detail.weight": {
+       "gt": 10
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "товар весом 12 кг при limit 10 положили в новую коробку вместо отклонения",
+    "log": [
+     {
+      "event": "BOX.OPENED",
+      "detail": {
+       "box_index": 0,
+       "limit": 10
+      }
+     },
+     {
+      "event": "ITEM.PLACED",
+      "detail": {
+       "item_id": "heavy",
+       "weight": 12,
+       "box_index": 0,
+       "box_load_after": 12,
+       "placement": "new",
+       "fragile": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

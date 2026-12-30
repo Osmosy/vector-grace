@@ -1,0 +1,36 @@
+[
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [{"id": "r1", "start": 9, "end": 11, "people": 3}]
+  },
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [{"id": "r2", "start": 11, "end": 9, "people": 3}]
+  },
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [{"id": "r3", "start": 9, "end": 11, "people": 10}]
+  },
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [
+      {"id": "r4", "start": 9, "end": 11, "people": 3},
+      {"id": "r5", "start": 10, "end": 12, "people": 3},
+      {"id": "r6", "start": 11, "end": 13, "people": 3}
+    ]
+  },
+  {
+    "rooms": [
+      {"id": "small", "seats": 4},
+      {"id": "big", "seats": 10}
+    ],
+    "requests": [{"id": "r7", "start": 9, "end": 11, "people": 3}]
+  },
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [
+      {"id": "r8", "start": 9, "end": 11, "people": 3},
+      {"id": "r9", "start": 10, "end": 12, "people": 3}
+    ]
+  }
+]

@@ -1,0 +1,103 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Обычный товар кладётся в первую подходящую коробку: перед укладкой в существующую коробку все более ранние открытые коробки помечены как пропущенные по overweight, а не по had_room",
+   "check": "test",
+   "why_check": "алгоритм логирует BOX.SKIP для каждой коробки, которую товар обошёл; причина had_room означала бы, что подходящая коробка была пропущена зря",
+   "expect": [
+    {
+     "match": {
+      "event": "ITEM.PLACED",
+      "detail.placement": {
+       "in": [
+        "existing",
+        "new"
+       ]
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "BOX.SKIP",
+      "detail.reason": "had_room"
+     }
+    },
+    {
+     "none": {
+      "event": "ITEM.PLACED",
+      "detail.placement": "existing",
+      "detail.skipped_fitting_box": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "товар b помещался в коробку 0 (осталось 3 кг, вес b 2 кг), но его положили в коробку 1",
+    "log": [
+     {
+      "event": "BOX.OPENED",
+      "detail": {
+       "box_index": 0,
+       "limit": 10
+      }
+     },
+     {
+      "event": "ITEM.PLACED",
+      "detail": {
+       "item_id": "a",
+       "weight": 7,
+       "box_index": 0,
+       "box_load_after": 7,
+       "placement": "new",
+       "fragile": false
+      }
+     },
+     {
+      "event": "BOX.SKIP",
+      "detail": {
+       "box_index": 0,
+       "item_id": "b",
+       "reason": "had_room"
+      }
+     },
+     {
+      "event": "BOX.OPENED",
+      "detail": {
+       "box_index": 1,
+       "limit": 10
+      }
+     },
+     {
+      "event": "ITEM.PLACED",
+      "detail": {
+       "item_id": "b",
+       "weight": 2,
+       "box_index": 1,
+       "box_load_after": 2,
+       "placement": "new",
+       "fragile": false,
+       "skipped_fitting_box": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

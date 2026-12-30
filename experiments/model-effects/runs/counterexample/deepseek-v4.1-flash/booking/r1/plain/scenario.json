@@ -1,0 +1,18 @@
+[
+  {
+    "rooms": [
+      {"id": "small-1", "seats": 4},
+      {"id": "small-2", "seats": 4},
+      {"id": "medium", "seats": 6},
+      {"id": "large", "seats": 8}
+    ],
+    "requests": [
+      {"id": "bad-time", "start": 10, "end": 10, "people": 3},
+      {"id": "too-big", "start": 9, "end": 10, "people": 9},
+      {"id": "first-small", "start": 9, "end": 11, "people": 3},
+      {"id": "touching", "start": 11, "end": 12, "people": 3},
+      {"id": "occupy-large", "start": 14, "end": 16, "people": 7},
+      {"id": "blocked", "start": 15, "end": 17, "people": 7}
+    ]
+  }
+]

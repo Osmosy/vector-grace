@@ -1,0 +1,99 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "При бронировании выбранная комната имеет candidate_rank=1 среди свободных подходящих комнат, упорядоченных по числу мест и затем по позиции в списке; для случая равных минимальных мест также виден выбор первой.",
+   "check": "test",
+   "why_check": "candidate_rank — место выбранной комнаты в отсортированном по (seats, исходный индекс) списке свободных подходящих комнат. Совпадения показывают обычный и ничейный выбор, а none исключает выбор не первого кандидата.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.candidate_rank": 1
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.candidate_rank": 1,
+      "detail.best_tie_count": {
+       "gte": 2
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.candidate_rank": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.candidate_rank": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.best_tie_count": {
+       "exists": false
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один выбор сделан правильно из двух равных комнат, но другой раз выбрана вторая в порядке списка равная или худшая комната.",
+    "log": [
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request_id": "choice-ok",
+       "room": "small-first",
+       "outcome": "booked",
+       "candidate_rank": 1,
+       "best_tie_count": 2
+      }
+     },
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request_id": "choice-bug",
+       "room": "small-second",
+       "outcome": "booked",
+       "candidate_rank": 2,
+       "best_tie_count": 2
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

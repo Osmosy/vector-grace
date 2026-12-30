@@ -1,0 +1,140 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный id получает статус duplicate и reason null даже тогда, когда первый платёж с этим id был отклонён; повтор не проводится как done или rejected.",
+   "check": "test",
+   "why_check": "В логе обязательно есть классификация повтора с original_status=rejected и status=duplicate/reason=null, а записи о выполнении или отклонении повтора запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DUPLICATE",
+      "detail.original_status": "rejected",
+      "detail.status": "duplicate",
+      "detail.reason": null
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DONE",
+      "detail.duplicate": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.duplicate": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DUPLICATE",
+      "detail.reason": {
+       "ne": null
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "При наличии правильной классификации другой повтор выполнен как обычный платёж.",
+    "log": [
+     {
+      "event": "APP.DUPLICATE",
+      "detail": {
+       "id": "p2",
+       "original_status": "rejected",
+       "status": "duplicate",
+       "reason": null,
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.DONE",
+      "detail": {
+       "id": "p3",
+       "duplicate": true,
+       "status": "done",
+       "reason": null
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Повторный платёж не изменяет остатки счетов, в том числе повтор после ранее отклонённого платежа.",
+   "check": "test",
+   "why_check": "Запись о повторе подтверждает balance_changed=false, а любые события изменения баланса с признаком duplicate запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DUPLICATE",
+      "detail.original_status": "rejected",
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CHANGED",
+      "detail.payment_status": "duplicate"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CHANGED",
+      "detail.duplicate": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DUPLICATE",
+      "detail.balance_changed": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Правильный повтор зафиксирован, но рядом есть изменение баланса для другого повтора.",
+    "log": [
+     {
+      "event": "APP.DUPLICATE",
+      "detail": {
+       "id": "p2",
+       "original_status": "rejected",
+       "status": "duplicate",
+       "reason": null,
+       "balance_changed": false
+      }
+     },
+     {
+      "event": "APP.CHANGED",
+      "detail": {
+       "id": "p3",
+       "payment_status": "duplicate",
+       "duplicate": true,
+       "from_after": 90.0,
+       "to_after": 110.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

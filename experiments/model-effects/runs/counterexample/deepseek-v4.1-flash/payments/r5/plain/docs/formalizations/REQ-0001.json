@@ -1,0 +1,94 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный id обрабатывается как duplicate с reason=null, не получает иной статус и не изменяет балансы.",
+   "check": "test",
+   "why_check": "APP.PAYMENT.RESULT фиксирует id_seen_before, статус, причину и balance_changed; каждое фактическое изменение баланса фиксируется событием APP.BALANCE.CHANGED с итоговым payment_status.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.reason": null,
+      "detail.id_seen_before": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.reason": {
+       "ne": null
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": true,
+      "detail.status": {
+       "ne": "duplicate"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.balance_changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_status": "duplicate"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Повторный id, первый платёж по которому был отклонён, всё равно получает статус duplicate и не меняет балансы.",
+   "check": "test",
+   "why_check": "Для duplicate в логе сохраняется статус предыдущей обработки previous_status, поэтому случай rejected→duplicate виден отдельно от остальных повторов.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.previous_status": "rejected",
+      "detail.id_seen_before": true,
+      "detail.reason": null,
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_status": "duplicate",
+      "detail.previous_status": "rejected"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,93 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "req_text_sha256": "7a39ed11147637d8ae5eff1fa4651b43106fd3c577475b26195198498b9beb9b",
+ "tier": "algorithmic",
+ "statement": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Платёж ровно на 1000 рублей может быть выполнен, а платёж больше 1000 не может получить статус done.",
+   "check": "test",
+   "why_check": "В APP.PAYMENT.RESULT видны сумма и статус; граница проверяется непосредственно по amount=1000 и отсутствию done при amount>1000.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.status": "done",
+      "detail.amount": 1000,
+      "detail.limit_exceeded": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "done",
+      "detail.amount": {
+       "gt": 1000
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Платёж больше 1000 отклоняется с причиной limit, даже если денег также недостаточно.",
+   "check": "test",
+   "why_check": "Запись содержит одновременно limit_exceeded=true и funds_sufficient=false при reason=limit, а отсутствие иных причин для существующего счёта подтверждает приоритет limit над funds.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.account_exists": true,
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.limit_exceeded": true,
+      "detail.amount": {
+       "gt": 1000
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.account_exists": true,
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.limit_exceeded": true,
+      "detail.funds_sufficient": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.id_seen_before": false,
+      "detail.account_exists": true,
+      "detail.status": "rejected",
+      "detail.limit_exceeded": true,
+      "detail.reason": {
+       "ne": "limit"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Платёж при нехватке средств отклоняется с причиной funds",
+   "check": "test",
+   "why_check": "Статус rejected с reason=funds виден в логе, списания нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.STATUS",
+      "detail.id": "p7",
+      "detail.status": "rejected",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_id": "p7"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Можно списать весь баланс до нуля",
+   "check": "test",
+   "why_check": "Платёж на сумму, равную балансу, получает статус done, а итоговый баланс счёта в логе равен 0",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.STATUS",
+      "detail.id": "p8",
+      "detail.status": "done"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.FINAL.BALANCE",
+      "detail.account": "C",
+      "detail.balance": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

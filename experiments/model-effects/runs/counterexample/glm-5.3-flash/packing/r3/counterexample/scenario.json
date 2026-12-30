@@ -1,0 +1,7 @@
+[
+  {"limit": 10, "items": [{"id": "a", "weight": 4, "fragile": false}, {"id": "b", "weight": 6, "fragile": false}, {"id": "c", "weight": 4, "fragile": false}, {"id": "d", "weight": 5, "fragile": false}]},
+  {"limit": 10, "items": [{"id": "f1", "weight": 2, "fragile": true}, {"id": "a", "weight": 3, "fragile": false}, {"id": "f2", "weight": 2, "fragile": true}, {"id": "b", "weight": 4, "fragile": false}]},
+  {"limit": 10, "items": [{"id": "h1", "weight": 12, "fragile": false}, {"id": "h2", "weight": 15, "fragile": true}, {"id": "ok", "weight": 10, "fragile": false}]},
+  {"limit": 10, "items": [{"id": "x", "weight": 2, "fragile": false}, {"id": "y", "weight": 3, "fragile": false}, {"id": "z", "weight": 5, "fragile": false}, {"id": "w", "weight": 10, "fragile": false}]},
+  {"limit": 10, "items": [{"id": "p", "weight": 6, "fragile": false}, {"id": "q", "weight": 6, "fragile": false}, {"id": "r", "weight": 4, "fragile": false}, {"id": "s", "weight": 4, "fragile": false}, {"id": "t", "weight": 11, "fragile": false}]}
+]

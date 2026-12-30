@@ -1,0 +1,16 @@
+[
+  {
+    "accounts": {"A": 100.0, "B": 0.0, "C": 50.0, "D": 2000.0},
+    "payments": [
+      {"id": "p1", "from": "A", "to": "B", "amount": 10.5},
+      {"id": "p1", "from": "A", "to": "B", "amount": 10.5},
+      {"id": "pX", "from": "A", "to": "GHOST", "amount": 10.0},
+      {"id": "pBIG", "from": "A", "to": "B", "amount": 1500.0},
+      {"id": "pMAX", "from": "D", "to": "A", "amount": 1000.0},
+      {"id": "pPOOR", "from": "B", "to": "A", "amount": 500.0},
+      {"id": "pBAD", "from": "B", "to": "A", "amount": 20.0},
+      {"id": "pGOOD", "from": "B", "to": "A", "amount": 5.0},
+      {"id": "pEXACT", "from": "C", "to": "B", "amount": 50.0}
+    ]
+  }
+]

@@ -1,0 +1,72 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "req_text_sha256": "eb8a775f41cc5b7ec35f1415344dea4cb7305e376297632835d2249014d60efa",
+ "tier": "algorithmic",
+ "statement": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Заявка, для которой людей больше, чем мест в любой комнате, отклоняется с причиной too_big и не получает комнату.",
+   "check": "test",
+   "why_check": "В логе должен быть отказ APP.REJECTED с reason=too_big и rule=too_big при fits_capacity=false; ни одно назначение не должно иметь fits_capacity=false.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.reason": "too_big",
+      "detail.rule": "too_big",
+      "detail.fits_capacity": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ASSIGNED",
+      "detail.fits_capacity": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Если заявка превышает вместимость всех комнат, причина too_big имеет приоритет над no_room.",
+   "check": "test",
+   "why_check": "Для сценария too_big_valid_time должен быть зафиксирован отказ too_big; отказ no_room и назначение комнаты в этом сценарии запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.case": "too_big_valid_time",
+      "detail.reason": "too_big"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.case": "too_big_valid_time",
+      "detail.reason": "no_room"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ASSIGNED",
+      "detail.case": "too_big_valid_time"
+     }
+    }
+   ]
+  }
+ ]
+}

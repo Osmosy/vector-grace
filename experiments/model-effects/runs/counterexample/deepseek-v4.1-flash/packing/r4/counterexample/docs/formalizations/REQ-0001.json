@@ -1,0 +1,118 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "После каждой укладки вес коробки не больше limit; перевес 0, то есть ровно limit, допустим.",
+   "check": "test",
+   "why_check": "Каждая укладка пишет box_limit_excess = вес коробки после укладки − limit. Записей с положительным перевесом быть не должно.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.completed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.box_limit_excess": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с допустимой укладкой товар положили в коробку с превышением limit.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "a",
+       "box_id": "b1",
+       "box_limit_excess": 0
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "b",
+       "box_id": "b1",
+       "box_limit_excess": 1
+      }
+     },
+     {
+      "event": "APP.RUN_COMPLETED",
+      "detail": {
+       "completed": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Итоговый вес каждой закрытой коробки не больше limit.",
+   "check": "test",
+   "why_check": "При закрытии коробки пишется final_limit_excess = итоговый вес − limit. Положительных значений быть не должно.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.completed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX_CLOSED",
+      "detail.final_limit_excess": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Одна коробка закрыта в пределах limit, другая — с перевесом.",
+    "log": [
+     {
+      "event": "APP.BOX_CLOSED",
+      "detail": {
+       "box_id": "b1",
+       "final_limit_excess": 0
+      }
+     },
+     {
+      "event": "APP.BOX_CLOSED",
+      "detail": {
+       "box_id": "b2",
+       "final_limit_excess": 2
+      }
+     },
+     {
+      "event": "APP.RUN_COMPLETED",
+      "detail": {
+       "completed": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

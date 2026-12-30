@@ -1,0 +1,97 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Среди принятых заявок нет пересечений в одной комнате: overlap_count всегда 0; при этом встык заявка принята с touching_existing=true и overlap_count=0.",
+   "check": "test",
+   "why_check": "overlap_count фиксирует число уже занятых интервалов той же комнаты со строгим пересечением. none исключает любое пересечение, а обязательное touching_existing=true у принятой заявки при overlap_count=0 показывает, что равенство границ не считается пересечением.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.overlap_count": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.touching_existing": true,
+      "detail.overlap_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.overlap_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.overlap_count": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DECISION",
+      "detail.outcome": "booked",
+      "detail.touching_existing": {
+       "exists": false
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Есть правильная встык-заявка, но другая принятая заявка пересекается с уже занятым интервалом.",
+    "log": [
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request_id": "touch-ok",
+       "room": "small",
+       "outcome": "booked",
+       "overlap_count": 0,
+       "touching_existing": true
+      }
+     },
+     {
+      "event": "APP.DECISION",
+      "detail": {
+       "request_id": "overlap-bug",
+       "room": "small",
+       "outcome": "booked",
+       "overlap_count": 1,
+       "touching_existing": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

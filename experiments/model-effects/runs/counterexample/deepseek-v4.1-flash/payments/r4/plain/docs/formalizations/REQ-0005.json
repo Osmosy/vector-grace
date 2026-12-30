@@ -1,0 +1,93 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Отклонённый платёж не меняет остатки.",
+ "req_text_sha256": "6765b27be91e61e405a29719443495d26a4f6364a8e55ecefb348454b8df6c3a",
+ "tier": "algorithmic",
+ "statement": "Отклонённый платёж не меняет остатки.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Отклонённый платёж не изменяет остатки",
+   "check": "test",
+   "why_check": "Для всех rejected-платежей зафиксированы нулевые изменения обоих счетов, а событий изменения баланса с исходом rejected нет; успешный платёж создаёт событие изменения баланса, подтверждая работоспособность журнала изменений",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": {
+       "in": [
+        "no_account",
+        "limit",
+        "funds"
+       ]
+      },
+      "detail.source_delta": 0,
+      "detail.target_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.source_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.target_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.source_delta": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.target_delta": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_outcome": "rejected"
+     }
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_outcome": "done"
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

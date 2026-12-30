@@ -1,0 +1,167 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Ни один входной товар не потерян: он обязательно имеет размещение в коробке либо попадает в rejected.",
+   "check": "test",
+   "why_check": "APP.RUN.FINISHED содержит missing_items — число входных id, для которых нет ни APP.ITEM.PLACED, ни APP.ITEM.REJECTED, — и all_accounted. Нулевое missing_items и all_accounted=true при отсутствии ненулевых/ложных сводок означают, что каждый товар получил хотя бы один исход.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.FINISHED",
+      "detail.all_accounted": true,
+      "detail.missing_items": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN.FINISHED",
+      "detail.all_accounted": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN.FINISHED",
+      "detail.missing_items": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один товар корректно оказался в коробке, а второй входной товар не попал ни в коробку, ни в rejected.",
+    "log": [
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1,
+       "fragile": false,
+       "disposition_number_for_item": 1
+      }
+     },
+     {
+      "event": "APP.RUN.FINISHED",
+      "detail": {
+       "input_items": 2,
+       "accounted_items": 1,
+       "missing_items": 1,
+       "duplicate_items": 0,
+       "invalid_disposition_count": 0,
+       "all_accounted": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Ни один товар не получает более одного исхода: его нельзя одновременно положить в коробки, одновременно отклонить или иначе учесть дважды.",
+   "check": "test",
+   "why_check": "Каждое терминальное событие содержит disposition_number_for_item: 1 для первого исхода, 2 и больше для повторного. Дополнительно APP.RUN.FINISHED.detail.duplicate_items и invalid_disposition_count считают товары с несколькими исходами. Запрет повторных номеров и положительных счётчиков доказывает ровно одно попадание в коробку или rejected.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.FINISHED",
+      "detail.duplicate_items": 0,
+      "detail.invalid_disposition_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN.FINISHED",
+      "detail.duplicate_items": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN.FINISHED",
+      "detail.invalid_disposition_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.disposition_number_for_item": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.disposition_number_for_item": {
+       "gt": 1
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Товар a сначала положен в коробку, а затем ещё и отклонён; товар b при этом учтён корректно.",
+    "log": [
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1,
+       "fragile": false,
+       "disposition_number_for_item": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item": "a",
+       "weight": 4,
+       "fragile": false,
+       "heavier_than_limit": false,
+       "disposition_number_for_item": 2
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "b",
+       "box": 2,
+       "fragile": false,
+       "disposition_number_for_item": 1
+      }
+     },
+     {
+      "event": "APP.RUN.FINISHED",
+      "detail": {
+       "input_items": 2,
+       "accounted_items": 3,
+       "missing_items": 0,
+       "duplicate_items": 1,
+       "invalid_disposition_count": 1,
+       "all_accounted": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

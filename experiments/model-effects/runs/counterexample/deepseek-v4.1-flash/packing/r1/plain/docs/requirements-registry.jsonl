@@ -1,0 +1,5 @@
+{"req_id": "REQ-0001", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Вес коробки не больше `limit`; ровно `limit` можно."}
+{"req_id": "REQ-0002", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую."}
+{"req_id": "REQ-0003", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут."}
+{"req_id": "REQ-0004", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий."}
+{"req_id": "REQ-0005", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`."}

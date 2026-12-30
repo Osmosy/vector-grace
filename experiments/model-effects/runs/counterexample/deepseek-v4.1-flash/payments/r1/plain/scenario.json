@@ -1,0 +1,92 @@
+[
+  {
+    "accounts": {
+      "A": 3000.0,
+      "B": 0.0,
+      "C": 500.0,
+      "E": 100.0
+    },
+    "payments": [
+      {
+        "id": "eq-limit",
+        "from": "A",
+        "to": "B",
+        "amount": 1000
+      },
+      {
+        "id": "exact-zero",
+        "from": "C",
+        "to": "B",
+        "amount": 500
+      },
+      {
+        "id": "over-limit",
+        "from": "A",
+        "to": "B",
+        "amount": 1000.01
+      },
+      {
+        "id": "underfunded",
+        "from": "E",
+        "to": "B",
+        "amount": 200
+      },
+      {
+        "id": "over-limit-and-underfunded",
+        "from": "E",
+        "to": "B",
+        "amount": 1500
+      },
+      {
+        "id": "missing-source",
+        "from": "X",
+        "to": "A",
+        "amount": 50
+      },
+      {
+        "id": "missing-target",
+        "from": "A",
+        "to": "Z",
+        "amount": 50
+      },
+      {
+        "id": "missing-and-overlimit",
+        "from": "X",
+        "to": "A",
+        "amount": 2000
+      }
+    ]
+  },
+  {
+    "accounts": {
+      "A": 100.0,
+      "B": 0.0
+    },
+    "payments": [
+      {
+        "id": "dup-rej",
+        "from": "A",
+        "to": "B",
+        "amount": 200
+      },
+      {
+        "id": "dup-rej",
+        "from": "X",
+        "to": "B",
+        "amount": 2000
+      },
+      {
+        "id": "dup-done",
+        "from": "A",
+        "to": "B",
+        "amount": 50
+      },
+      {
+        "id": "dup-done",
+        "from": "X",
+        "to": "B",
+        "amount": 2000
+      }
+    ]
+  }
+]

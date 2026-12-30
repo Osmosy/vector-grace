@@ -1,0 +1,105 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Суммарный вес каждой коробки не превышает limit",
+   "check": "test",
+   "why_check": "после каждой укладки логируется вес коробки; вход y1 даёт веса 10 и 4, а условие none ловит любой вес больше limit",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.WEIGHT",
+      "detail.item": "y1"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.WEIGHT",
+      "detail.weight": {
+       "gt": 10
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "в коробку положили больше, чем limit: вес стал 14 при limit 10",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.BOX.WEIGHT",
+      "detail": {
+       "box": 1,
+       "weight": 14,
+       "limit": 10,
+       "item": "a"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Коробка с весом ровно limit допустима (граничный случай не отклоняется)",
+   "check": "test",
+   "why_check": "товар x2 весом ровно limit укладывается; лог показывает его размещение и отсутствие его отклонения",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.item": "x2"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.item": "x2"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "проверка использует строгое неравенство, и товар x2 весом ровно limit отклонён",
+    "log": [
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item": "x2",
+       "reason": "OVER_LIMIT",
+       "weight": 10,
+       "limit": 10
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

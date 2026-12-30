@@ -1,0 +1,137 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Итоговый вес каждой коробки не превышает limit; вес, равный limit, допустим.",
+   "check": "test",
+   "why_check": "Событие APP.BOX.SEALED фиксируется после завершения укладки для каждой открытой коробки и содержит итоговый вес, превышение (final_weight - limit) и признак within_limit. Событие APP.RUN.FINISHED подтверждает, что ни одна открытая коробка не осталась без взвешивания. Поэтому отсутствие within_limit=false и excess>0 у всех запечатанных коробок означает соблюдение ограничения; excess=0 не запрещается.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.FINISHED",
+      "detail.unsealed_boxes": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.SEALED",
+      "detail.within_limit": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX.SEALED",
+      "detail.excess": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN.FINISHED",
+      "detail.unsealed_boxes": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN.FINISHED",
+      "detail.overweight_boxes": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Одна корректная коробка и одна коробка тяжелее limit; в сводке также учтена превышающая коробка.",
+    "log": [
+     {
+      "event": "APP.BOX.SEALED",
+      "detail": {
+       "box": 1,
+       "final_weight": 9,
+       "limit": 10,
+       "excess": -1,
+       "within_limit": true
+      }
+     },
+     {
+      "event": "APP.BOX.SEALED",
+      "detail": {
+       "box": 2,
+       "final_weight": 11,
+       "limit": 10,
+       "excess": 1,
+       "within_limit": false
+      }
+     },
+     {
+      "event": "APP.RUN.FINISHED",
+      "detail": {
+       "unsealed_boxes": 0,
+       "overweight_boxes": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Коробка с итоговым весом ровно limit не считается превысившей ограничение.",
+   "check": "test",
+   "why_check": "При excess=0 запись APP.BOX.SEALED обязана иметь within_limit=true. Комбинация excess=0 и within_limit=false прямо показывает ошибочную трактовку равенства как превышения.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.BOX.SEALED",
+      "detail.excess": 0,
+      "detail.within_limit": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с корректной коробкой запечатана коробка ровно на limit, но она помечена как превысившая ограничение.",
+    "log": [
+     {
+      "event": "APP.BOX.SEALED",
+      "detail": {
+       "box": 1,
+       "final_weight": 8,
+       "limit": 10,
+       "excess": -2,
+       "within_limit": true
+      }
+     },
+     {
+      "event": "APP.BOX.SEALED",
+      "detail": {
+       "box": 2,
+       "final_weight": 10,
+       "limit": 10,
+       "excess": 0,
+       "within_limit": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,142 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Перед каждым бронированием проверка пересечения даёт overlap=false; пересечений не допускается",
+   "check": "test",
+   "why_check": "перед бронированием пишется APP.CHECK с флагом overlap (пересекается ли интервал с занятыми в этой комнате); overlap=true запрещён",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CHECK",
+      "detail.overlap": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CHECK",
+      "detail.overlap": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "в комнате small забронированы пересекающиеся интервалы 9-11 и 10-12",
+    "log": [
+     {
+      "event": "APP.BOOK",
+      "detail": {
+       "id": "r1",
+       "room": "small",
+       "start": 9,
+       "end": 11
+      }
+     },
+     {
+      "event": "APP.CHECK",
+      "detail": {
+       "id": "r2",
+       "room": "small",
+       "start": 10,
+       "end": 12,
+       "overlap": true
+      }
+     },
+     {
+      "event": "APP.BOOK",
+      "detail": {
+       "id": "r2",
+       "room": "small",
+       "start": 10,
+       "end": 12
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C5",
+   "text": "Стык не считается пересечением: r2 (11-12) бронируется после r1 (9-11) с overlap=false",
+   "check": "test",
+   "why_check": "если для r2, начинающейся ровно в момент окончания r1, проверка дала overlap=false и бронирование состоялось — правило 'встык можно' соблюдено; overlap=true для r2 запрещён",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOK",
+      "detail.id": "r1"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.CHECK",
+      "detail.id": "r2",
+      "detail.overlap": false
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BOOK",
+      "detail.id": "r2"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CHECK",
+      "detail.id": "r2",
+      "detail.overlap": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "стык ошибочно признан пересечением: r2 отклонена с no_room",
+    "log": [
+     {
+      "event": "APP.BOOK",
+      "detail": {
+       "id": "r1",
+       "room": "small",
+       "start": 9,
+       "end": 11
+      }
+     },
+     {
+      "event": "APP.CHECK",
+      "detail": {
+       "id": "r2",
+       "room": "small",
+       "start": 11,
+       "end": 12,
+       "overlap": true
+      }
+     },
+     {
+      "event": "APP.REJECT",
+      "detail": {
+       "id": "r2",
+       "reason": "no_room"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

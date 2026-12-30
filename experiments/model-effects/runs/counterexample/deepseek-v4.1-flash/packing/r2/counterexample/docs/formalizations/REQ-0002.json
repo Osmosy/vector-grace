@@ -1,0 +1,78 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждый обычный товар кладётся в первую по порядку подходящую коробку; новая коробка открывается только тогда, когда ни одна существующая не вмещает товар.",
+   "check": "test",
+   "why_check": "Для каждой записи APP.ITEM.PLACED с fragile=false вычисляются first_fit, skipped_fitting_boxes и opened_new_without_fit_available относительно порядка открытия коробок. first_fit=false означает выбор не первой подходящей коробки; skipped_fitting_boxes>0 — пропуск более ранней подходящей коробки; opened_new_without_fit_available=true — лишнее открытие новой коробки. Отсутствие таких записей означает, что правило первого подходящего места соблюдено для всех обычных размещений. Равенство вместимости входит в проверку как помещающийся товар.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": false,
+      "detail.first_fit": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": false,
+      "detail.skipped_fitting_boxes": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": false,
+      "detail.opened_new_without_fit_available": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один обычный товар уложен правильно, а следующий пропустил более раннюю подходящую коробку и был положен в новую.",
+    "log": [
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1,
+       "fragile": false,
+       "first_fit": true,
+       "skipped_fitting_boxes": 0,
+       "opened_new_without_fit_available": false
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "b",
+       "box": 2,
+       "fragile": false,
+       "first_fit": false,
+       "skipped_fitting_boxes": 1,
+       "opened_new_without_fit_available": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

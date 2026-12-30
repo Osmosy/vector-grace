@@ -1,0 +1,129 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный id помечается статусом duplicate и не проходит обработку заново",
+   "check": "test",
+   "why_check": "каждый платёж получает ровно одну запись-решение; у повторного id решение — PAY.DUPLICATE, а не DONE/REJECTED",
+   "expect": [
+    {
+     "match": {
+      "event": "PAY.DUPLICATE",
+      "detail.id": "p1"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "PAY.DONE",
+      "detail.id": "p1",
+      "detail.attempt": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "PAY.REJECTED",
+      "detail.id": "p1",
+      "detail.attempt": {
+       "gt": 1
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "повторный платёж обработан как обычный и изменил остатки",
+    "log": [
+     {
+      "event": "PAY.REJECTED",
+      "detail": {
+       "id": "p1",
+       "attempt": 1,
+       "reason": "funds",
+       "amount": 10.5
+      }
+     },
+     {
+      "event": "PAY.DONE",
+      "detail": {
+       "id": "p1",
+       "attempt": 2,
+       "from": "A",
+       "to": "B",
+       "amount": 10.5,
+       "balance_from_after": 89.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Даже если первый платёж с этим id был отклонён, повтор всё равно duplicate, а не повторная попытка",
+   "check": "test",
+   "why_check": "первый платёж отклонён (видна PAY.REJECTED), повтор получает PAY.DUPLICATE; второй записи-решения с тем же id нет",
+   "expect": [
+    {
+     "match": {
+      "event": "PAY.REJECTED",
+      "detail.id": "F0",
+      "detail.attempt": 1
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "PAY.DUPLICATE",
+      "detail.id": "F0"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "PAY.REJECTED",
+      "detail.id": "F0",
+      "detail.attempt": 2
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "после отклонённого платежа повтор снова отклонён вместо duplicate",
+    "log": [
+     {
+      "event": "PAY.REJECTED",
+      "detail": {
+       "id": "F0",
+       "attempt": 1,
+       "reason": "no_account"
+      }
+     },
+     {
+      "event": "PAY.REJECTED",
+      "detail": {
+       "id": "F0",
+       "attempt": 2,
+       "reason": "no_account"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

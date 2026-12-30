@@ -1,0 +1,119 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Платёж при нехватке средств отклоняется с причиной funds",
+   "check": "test",
+   "why_check": "Платёж p8 на сумму больше остатка счёта B отклонён с reason=funds и не принят",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.payment_id": "p8",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail.payment_id": "p8"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGE",
+      "detail.payment_id": "p8"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Платёж больше остатка принят, остаток стал отрицательным",
+    "log": [
+     {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail": {
+       "payment_id": "p8",
+       "amount": 500
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "p8",
+       "account": "B",
+       "delta": -500
+      }
+     },
+     {
+      "event": "APP.BALANCE.SNAPSHOT",
+      "detail": {
+       "account": "B",
+       "balance": -450.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C8",
+   "text": "Списание всего остатка до нуля разрешено",
+   "check": "test",
+   "why_check": "Платёж p9 на весь остаток счёта A (89.5) принят, а снапшот показывает баланс A ровно 0",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.ACCEPTED",
+      "detail.payment_id": "p9",
+      "detail.amount": 89.5
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE.SNAPSHOT",
+      "detail.account": "A",
+      "detail.balance": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.payment_id": "p9",
+      "detail.reason": "funds"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Списание до нуля запрещено: платёж на весь остаток отклонён по funds",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "payment_id": "p9",
+       "reason": "funds",
+       "amount": 89.5
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

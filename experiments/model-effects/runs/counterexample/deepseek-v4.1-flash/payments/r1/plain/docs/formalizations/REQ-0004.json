@@ -1,0 +1,93 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Платёж при недостатке средств отклоняется с reason funds и не меняет остатки.",
+   "check": "test",
+   "why_check": "В логе платёж с insufficient_funds true получает rejected и reason funds с balance_changed false; успешного результата или обновления баланса для него нет.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.insufficient_funds": true,
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "done",
+      "detail.insufficient_funds": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.UPDATED",
+      "detail.insufficient_funds": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "При балансе, точно равном сумме платежа, платёж выполняется и списывает счёт до нуля.",
+   "check": "test",
+   "why_check": "Граничный тест с exact_balance_used true даёт статус done, а лог обновления подтверждает нулевой остаток после списания. Отказ funds для такого платежа запрещён.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "done",
+      "detail.reason": null,
+      "detail.exact_balance_used": true,
+      "detail.balance_after_zero": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE.UPDATED",
+      "detail.exact_balance_used": true,
+      "detail.new_balance": 0,
+      "detail.payment_status": "done"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.exact_balance_used": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.exact_balance_used": true
+     }
+    }
+   ]
+  }
+ ]
+}

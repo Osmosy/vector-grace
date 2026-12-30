@@ -1,0 +1,61 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Каждый товар либо уложен, либо отклонён, ровно один раз",
+   "check": "test",
+   "why_check": "сумма событий BOX.PUT и ITEM.REJECT по каждому id равна 1; дубликаты видны как повторные события",
+   "expect": [
+    {
+     "match": {
+      "event": "ITEM.DONE",
+      "detail.outcome": {
+       "in": [
+        "boxed",
+        "rejected"
+       ]
+      },
+      "detail.occurrences": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "ITEM.DONE",
+      "detail.outcome": {
+       "in": [
+        "boxed",
+        "rejected"
+       ]
+      },
+      "detail.occurrences": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "ITEM.DONE",
+      "detail.outcome": "neither"
+     }
+    }
+   ]
+  }
+ ]
+}

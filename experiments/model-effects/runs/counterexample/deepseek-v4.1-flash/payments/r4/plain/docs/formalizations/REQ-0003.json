@@ -1,0 +1,97 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "req_text_sha256": "7a39ed11147637d8ae5eff1fa4651b43106fd3c577475b26195198498b9beb9b",
+ "tier": "algorithmic",
+ "statement": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Платёж больше 1000 рублей отклоняется с причиной limit, причём limit имеет приоритет над funds",
+   "check": "test",
+   "why_check": "Есть отказ limit для существующих счетов и суммы больше 1000; успешных платежей и отказов funds для таких сумм нет; суммы не больше 1000 не отклоняются по limit",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "done",
+      "detail.amount": {
+       "gt": 1000
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.amount": {
+       "lte": 1000
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "funds",
+      "detail.accounts_exist": true,
+      "detail.amount": {
+       "gt": 1000
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Платёж ровно на 1000 рублей допустим при существующих счетах и достатке средств",
+   "check": "test",
+   "why_check": "В логе есть успешный платёж ровно на 1000 рублей и нет отказа limit для суммы 1000",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "done",
+      "detail.reason": null,
+      "detail.accounts_exist": true,
+      "detail.funds_sufficient": true,
+      "detail.amount": 1000
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "rejected",
+      "detail.reason": "limit",
+      "detail.amount": 1000
+     }
+    }
+   ]
+  }
+ ]
+}

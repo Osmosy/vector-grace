@@ -1,0 +1,80 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Товар тяжелее limit не помещается ни в одну коробку, включая хрупкий, и учитывается как отклонённый; для каждого такого товара нет состояния «не помещён и не отклонён».",
+   "check": "test",
+   "why_check": "APP.ITEM.PLACED содержит overweight = true для товаров тяжелее limit; запрет таких записей доказывает, что тяжёлый товар не попал в коробку. Счётчик overweight_not_rejected_count = 0 и запрет APP.ITEM.OVERWEIGHT_UNHANDLED доказывают, что каждый тяжёлый товар, в том числе хрупкий, получил отклонение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.COMPLETE",
+      "detail.overweight_not_rejected_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.overweight": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.OVERWEIGHT_UNHANDLED"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Тяжёлый обычный товар корректно отклонён, но тяжёлый хрупкий товар всё равно помещён в новую коробку.",
+    "log": [
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item_id": "a",
+       "item_fragile": false,
+       "overweight": true,
+       "weight": 12,
+       "limit": 10,
+       "reason": "over_limit"
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item_id": "b",
+       "item_fragile": true,
+       "overweight": true,
+       "weight": 11,
+       "limit": 10,
+       "box": "B1",
+       "opened_new_box": true
+      }
+     },
+     {
+      "event": "APP.RUN.COMPLETE",
+      "detail": {
+       "overweight_not_rejected_count": 1
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,134 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "Ни один товар не остаётся без результата: каждый имеет запись о размещении либо об отклонении.",
+   "check": "test",
+   "why_check": "В RUN_FINISHED подсчитывается количество товаров без итогового решения и общий признак полного учёта. Нулевое значение отсутствующих решений и отсутствие счётчика больше нуля доказывают, что ни один входной товар не потерян.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.missing_outcomes": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.missing_outcomes": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.all_items_accounted": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один из увиденных товаров не получил ни размещения, ни отказа.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "b",
+       "box_index": 0
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "missing_outcomes": 1,
+       "all_items_accounted": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C11",
+   "text": "Ни один товар не получает более одного результата: нельзя одновременно оказаться в коробке и в rejected или попасть в две коробки.",
+   "check": "test",
+   "why_check": "В записях ITEM_PLACED и ITEM_REJECTED фиксируется подсчитанное число итоговых решений для товара, а в RUN_FINISHED — общее число дубликатов. Отсутствие значения больше одного и нулевой счётчик дубликатов доказывают единственность результата.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.duplicate_outcomes": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.outcome_count_for_item": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.outcome_count_for_item": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.duplicate_outcomes": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один и тот же товар одновременно оказался в коробке и в rejected.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "a",
+       "box_index": 0,
+       "outcome_count_for_item": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_REJECTED",
+      "detail": {
+       "item_id": "a",
+       "reason": "OVER_LIMIT",
+       "outcome_count_for_item": 2
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "duplicate_outcomes": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

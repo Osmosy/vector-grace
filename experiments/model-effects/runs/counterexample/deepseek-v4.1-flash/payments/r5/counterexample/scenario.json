@@ -1,0 +1,27 @@
+[
+  {
+    "accounts": {"A": 100.0, "B": 0},
+    "payments": [
+      {"id": "no-account-1", "from": "X", "to": "B", "amount": 10.0},
+      {"id": "no-account-1", "from": "X", "to": "B", "amount": 10.0}
+    ]
+  },
+  {
+    "accounts": {"A": 5000.0, "B": 0},
+    "payments": [
+      {"id": "over-limit-1", "from": "A", "to": "B", "amount": 1500.0}
+    ]
+  },
+  {
+    "accounts": {"A": 20.0, "B": 0},
+    "payments": [
+      {"id": "no-funds-1", "from": "A", "to": "B", "amount": 30.0}
+    ]
+  },
+  {
+    "accounts": {"A": 1000.0, "B": 0},
+    "payments": [
+      {"id": "exact-limit-and-balance-1", "from": "A", "to": "B", "amount": 1000.0}
+    ]
+  }
+]

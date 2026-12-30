@@ -1,0 +1,59 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "req_text_sha256": "d7b41790ab3f373a087762a46c652a5c3d2e216bd17e5c4da8df8cff99130f98",
+ "tier": "algorithmic",
+ "statement": "Денег на счёте должно хватать; списать всё до нуля можно. Не хватает — `funds`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Списание всей суммы до нуля возможно",
+   "check": "test",
+   "why_check": "Платёж q1 списывает у B ровно все 100 рублей до нуля и в логе есть applied с from_balance=0",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail.id": "q1",
+      "detail.from_balance": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "При нехватке средств платёж отклоняется с причиной funds",
+   "check": "test",
+   "why_check": "Платёж p6 требует 1000 при балансе B=10.5; в логе есть rejected с reason=funds, from_balance=10.5 и amount=1000",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.reason": "funds",
+      "detail.amount": 1000,
+      "detail.from_balance": 10.5
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail.id": "p6"
+     }
+    }
+   ]
+  }
+ ]
+}

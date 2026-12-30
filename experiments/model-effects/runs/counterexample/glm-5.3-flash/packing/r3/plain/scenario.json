@@ -1,0 +1,48 @@
+[
+  {"limit": 10, "items": [
+    {"id": "a", "weight": 4, "fragile": false},
+    {"id": "b", "weight": 4, "fragile": false},
+    {"id": "c", "weight": 2, "fragile": false}
+  ]},
+
+  {"limit": 10, "items": [
+    {"id": "exact", "weight": 10, "fragile": false}
+  ]},
+
+  {"limit": 10, "items": [
+    {"id": "x1", "weight": 6, "fragile": false},
+    {"id": "x2", "weight": 6, "fragile": false},
+    {"id": "x3", "weight": 3, "fragile": false}
+  ]},
+
+  {"limit": 10, "items": [
+    {"id": "f1", "weight": 3, "fragile": true},
+    {"id": "o1", "weight": 5, "fragile": false}
+  ]},
+
+  {"limit": 10, "items": [
+    {"id": "heavy", "weight": 11, "fragile": false}
+  ]},
+
+  {"limit": 10, "items": [
+    {"id": "hfrag", "weight": 12, "fragile": true},
+    {"id": "ok", "weight": 5, "fragile": false}
+  ]},
+
+  {"limit": 10, "items": [
+    {"id": "m1", "weight": 5, "fragile": false},
+    {"id": "m2", "weight": 7, "fragile": false},
+    {"id": "m3", "weight": 4, "fragile": false},
+    {"id": "m4", "weight": 10, "fragile": false},
+    {"id": "m5", "weight": 15, "fragile": true}
+  ]},
+
+  {"limit": 10, "items": [
+    {"id": "p1", "weight": 6, "fragile": false},
+    {"id": "p2", "weight": 6, "fragile": false},
+    {"id": "p3", "weight": 6, "fragile": false},
+    {"id": "p4", "weight": 6, "fragile": false},
+    {"id": "p5", "weight": 6, "fragile": false},
+    {"id": "frag", "weight": 3, "fragile": true}
+  ]}
+]

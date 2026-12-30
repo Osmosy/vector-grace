@@ -1,0 +1,75 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный платёж с тем же id получает статус duplicate и не меняет остатков",
+   "check": "test",
+   "why_check": "В логе видны статус каждого платежа и все изменения остатков с привязкой к id платежа; у повторного платежа не должно быть ни одного изменения остатков",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.STATUS",
+      "detail.id": "p1",
+      "detail.status": "duplicate",
+      "detail.reason": null
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_id": "p1",
+      "detail.attempt": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Повтор отклонённого платежа тоже считается дубликатом и не меняет остатков",
+   "check": "test",
+   "why_check": "Первый платёж отклоняется (виден статус rejected), повтор получает duplicate, и после него нет записей об изменении остатков",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.STATUS",
+      "detail.id": "p2",
+      "detail.status": "rejected"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.STATUS",
+      "detail.id": "p2",
+      "detail.status": "duplicate"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_id": "p2",
+      "detail.status": "duplicate"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,154 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Платёж с отсутствующим счётом-источником отклоняется с reason=no_account и не меняет остатки.",
+   "check": "test",
+   "why_check": "Для платежа с несуществующим from в логе есть rejected/no_account, нет изменения баланса и нет результата с другой причиной отказа для этого id.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-missing-from",
+      "detail.status": "rejected",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.id": "p-missing-from"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-missing-from",
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Для отсутствующего счёта-источника выбрана причина limit вместо no_account.",
+    "log": [
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 1,
+       "id": "p-missing-from",
+       "status": "rejected",
+       "reason": "limit"
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 2,
+       "id": "p-nearby-ok",
+       "status": "done",
+       "reason": null
+      }
+     },
+     {
+      "event": "APP.BALANCE_CHANGED",
+      "detail": {
+       "index": 2,
+       "id": "p-nearby-ok",
+       "from": "A",
+       "to": "B",
+       "amount": 1.0,
+       "from_balance_after": 99.0,
+       "to_balance_after": 1.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Платёж с отсутствующим счётом-получателем отклоняется с reason=no_account и не меняет остатки.",
+   "check": "test",
+   "why_check": "Для платежа с несуществующим to в логе есть rejected/no_account, нет изменения баланса и нет результата с другой причиной отказа для этого id.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-missing-to",
+      "detail.status": "rejected",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.id": "p-missing-to"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.id": "p-missing-to",
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Для отсутствующего счёта-получателя выбрана причина funds вместо no_account.",
+    "log": [
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 1,
+       "id": "p-missing-to",
+       "status": "rejected",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "index": 2,
+       "id": "p-nearby-ok",
+       "status": "done",
+       "reason": null
+      }
+     },
+     {
+      "event": "APP.BALANCE_CHANGED",
+      "detail": {
+       "index": 2,
+       "id": "p-nearby-ok",
+       "from": "A",
+       "to": "B",
+       "amount": 1.0,
+       "from_balance_after": 99.0,
+       "to_balance_after": 1.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

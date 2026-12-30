@@ -1,0 +1,240 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Ни одна забронированная заявка не имеет строгого пересечения с ранее принятыми заявками в той же комнате.",
+   "check": "test",
+   "why_check": "В APP.REQUEST.DECIDED при бронировании записывается strict_overlap_count — число ранее принятых интервалов той же комнаты, для которых выполняются оба строгих неравенства start < other_end и other_start < end. У забронированной заявки это число обязано быть нулём.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.STARTED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST.DECIDED",
+      "detail.decision": "booked",
+      "detail.strict_overlap_count": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Забронированная заявка пересекается с существующей бронью той же комнаты; рядом есть корректная запись о старте прогона.",
+    "log": [
+     {
+      "event": "APP.RUN.STARTED",
+      "detail": {}
+     },
+     {
+      "event": "APP.REQUEST.DECIDED",
+      "detail": {
+       "request_id": "r2",
+       "time_ordered": true,
+       "fits_any_room": true,
+       "has_free_suitable": true,
+       "decision": "booked",
+       "reason": null,
+       "room": "small",
+       "strict_overlap_count": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C6",
+   "text": "Комната со строгим пересечением хотя бы с одной бронью не может считаться свободной.",
+   "check": "test",
+   "why_check": "APP.ROOM.CONSIDERED содержит независимо зафиксированные strict_overlap_count и free. Запись со strict_overlap_count > 0 и free=true означала бы, что пересекающаяся комната ошибочно допущена к выбору.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.STARTED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail.strict_overlap_count": {
+       "gt": 0
+      },
+      "detail.free": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Комната с одной пересекающейся бронью помечена как свободная; рядом есть корректная запись о старте прогона.",
+    "log": [
+     {
+      "event": "APP.RUN.STARTED",
+      "detail": {}
+     },
+     {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail": {
+       "request_id": "r2",
+       "room_id": "small",
+       "seats": 4,
+       "order_index": 0,
+       "fits_people": true,
+       "strict_overlap_count": 1,
+       "touching_count": 0,
+       "free": true,
+       "selected": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C7",
+   "text": "Каждая пара интервалов со строгим пересечением учитывается как блокирующая.",
+   "check": "test",
+   "why_check": "APP.INTERVAL.CHECKED фиксирует фактические strict_overlap и boundary_touch, а также решение treated_as_blocking. Отсутствие strict_overlap=true вместе с treated_as_blocking=false не позволяет пересечению быть пропущенным при проверке занятости.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.STARTED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.INTERVAL.CHECKED",
+      "detail.strict_overlap": true,
+      "detail.treated_as_blocking": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Строго пересекающийся интервал не считается блокирующим; рядом есть корректная запись о старте прогона.",
+    "log": [
+     {
+      "event": "APP.RUN.STARTED",
+      "detail": {}
+     },
+     {
+      "event": "APP.INTERVAL.CHECKED",
+      "detail": {
+       "request_id": "r2",
+       "room_id": "small",
+       "existing_request_id": "r1",
+       "strict_overlap": true,
+       "boundary_touch": false,
+       "treated_as_blocking": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C8",
+   "text": "Если единственное взаимодействие с существующими бронями — совпадение границ встык, комната остаётся свободной.",
+   "check": "test",
+   "why_check": "APP.ROOM.CONSIDERED раздельно фиксирует touching_count, strict_overlap_count и free. При touching_count > 0, strict_overlap_count = 0 запись free=false означала бы, что стык неверно считается занятостью.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.STARTED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail.touching_count": {
+       "gt": 0
+      },
+      "detail.strict_overlap_count": 0,
+      "detail.free": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Комната с бронью, примыкающей встык без пересечения, ошибочно признана занятой; рядом есть корректная запись о старте прогона.",
+    "log": [
+     {
+      "event": "APP.RUN.STARTED",
+      "detail": {}
+     },
+     {
+      "event": "APP.ROOM.CONSIDERED",
+      "detail": {
+       "request_id": "r2",
+       "room_id": "small",
+       "seats": 4,
+       "order_index": 0,
+       "fits_people": true,
+       "strict_overlap_count": 0,
+       "touching_count": 1,
+       "free": false,
+       "selected": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C9",
+   "text": "Пара интервалов, соприкасающихся границами встык, не считается блокирующей.",
+   "check": "test",
+   "why_check": "В APP.INTERVAL.CHECKED boundary_touch=true означает равенство конца одного интервала началу другого. Такая пара не должна иметь treated_as_blocking=true.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.STARTED"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.INTERVAL.CHECKED",
+      "detail.boundary_touch": true,
+      "detail.treated_as_blocking": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Интервалы встык ошибочно считаются конфликтующими; рядом есть корректная запись о старте прогона.",
+    "log": [
+     {
+      "event": "APP.RUN.STARTED",
+      "detail": {}
+     },
+     {
+      "event": "APP.INTERVAL.CHECKED",
+      "detail": {
+       "request_id": "r2",
+       "room_id": "small",
+       "existing_request_id": "r1",
+       "strict_overlap": false,
+       "boundary_touch": true,
+       "treated_as_blocking": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

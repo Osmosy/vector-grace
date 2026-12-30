@@ -1,0 +1,29 @@
+[
+  {
+    "rooms": [
+      {"id": "large", "seats": 8},
+      {"id": "small", "seats": 4},
+      {"id": "medium", "seats": 4}
+    ],
+    "requests": [
+      {"id": "r1", "start": 9, "end": 11, "people": 3},
+      {"id": "r2", "start": 11, "end": 12, "people": 3},
+      {"id": "r3", "start": 10, "end": 11, "people": 3},
+      {"id": "r4", "start": 12, "end": 13, "people": 6}
+    ]
+  },
+  {
+    "rooms": [
+      {"id": "small", "seats": 4},
+      {"id": "medium", "seats": 6}
+    ],
+    "requests": [
+      {"id": "bad1", "start": 11, "end": 11, "people": 3},
+      {"id": "bad2", "start": 12, "end": 9, "people": 99},
+      {"id": "big", "start": 9, "end": 10, "people": 10},
+      {"id": "hold", "start": 9, "end": 11, "people": 5},
+      {"id": "blocked", "start": 10, "end": 12, "people": 5},
+      {"id": "small_ok", "start": 9, "end": 11, "people": 4}
+    ]
+  }
+]

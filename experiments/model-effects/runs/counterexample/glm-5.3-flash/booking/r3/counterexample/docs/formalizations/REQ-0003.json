@@ -1,0 +1,96 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Две заявки в одной комнате не пересекаются; стык (end==start) разрешён",
+   "check": "test",
+   "why_check": "при проверке кандидата код пишет APP.OVERLAP (REQ-0003) при конфликте и APP.CAND с free=false; в корректном прогоне ни одной APP.BOOK с overlap=true, а все брони имеют overlap=false",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOK",
+      "detail.overlap": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOK",
+      "detail.overlap": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "вторую заявку посадили в занятую комнату с пересечением 10-11 против 9-11",
+    "log": [
+     {
+      "event": "APP.REQUEST",
+      "detail": {
+       "id": "r1",
+       "start": 9,
+       "end": 11,
+       "people": 3
+      }
+     },
+     {
+      "event": "APP.REQUEST",
+      "detail": {
+       "id": "r2",
+       "start": 10,
+       "end": 11,
+       "people": 3
+      }
+     },
+     {
+      "event": "APP.BOOK",
+      "detail": {
+       "id": "r1",
+       "room": "small",
+       "seats": 4,
+       "bad_time": false,
+       "overlap": false,
+       "not_min": false,
+       "people_gt_cap": false
+      }
+     },
+     {
+      "event": "APP.OVERLAP",
+      "detail": {
+       "id": "r2",
+       "room": "small",
+       "other": "r1"
+      }
+     },
+     {
+      "event": "APP.BOOK",
+      "detail": {
+       "id": "r2",
+       "room": "small",
+       "seats": 4,
+       "bad_time": false,
+       "overlap": true,
+       "not_min": false,
+       "people_gt_cap": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

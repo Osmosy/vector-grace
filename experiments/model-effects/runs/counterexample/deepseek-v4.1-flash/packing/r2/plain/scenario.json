@@ -1,0 +1,24 @@
+[
+  {
+    "limit": 10,
+    "items": [
+      {"id": "a", "weight": 8, "fragile": false},
+      {"id": "b", "weight": 7, "fragile": false},
+      {"id": "c", "weight": 2, "fragile": false}
+    ]
+  },
+  {
+    "limit": 10,
+    "items": [
+      {"id": "fragile-ok", "weight": 5, "fragile": true},
+      {"id": "normal", "weight": 4, "fragile": false}
+    ]
+  },
+  {
+    "limit": 10,
+    "items": [
+      {"id": "heavy-normal", "weight": 11, "fragile": false},
+      {"id": "heavy-fragile", "weight": 12, "fragile": true}
+    ]
+  }
+]

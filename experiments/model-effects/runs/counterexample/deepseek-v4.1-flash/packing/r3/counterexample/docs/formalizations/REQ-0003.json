@@ -1,0 +1,102 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Каждый принятый хрупкий товар помещается в только что открытую для него коробку; в коробке с хрупким товаром никогда не оказывается больше одного товара; подходящий по весу хрупкий товар не отклоняется.",
+   "check": "test",
+   "why_check": "APP.ITEM.PLACED для хрупкого товара содержит opened_new_box и box_item_count_after. Запрет opened_new_box = false доказывает, что старая коробка не использована. Запрет записей, где box_contains_fragile = true и box_item_count_after > 1, ловит как добавление товара после хрупкого, так и помещение хрупкого в уже занятую коробку. Запрет отклонения хрупкого товара с overweight = false исключает необоснованное отклонение. Итоговые счётчики покрывают отсутствие помещения и совместное хранение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.COMPLETE",
+      "detail.fragile_not_alone_count": 0,
+      "detail.fragile_not_boxed_count": 0,
+      "detail.fragile_wrongly_rejected_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.item_fragile": true,
+      "detail.opened_new_box": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.box_contains_fragile": true,
+      "detail.box_item_count_after": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.item_fragile": true,
+      "detail.overweight": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Хрупкий товар a корректно помещён один в новую коробку B1, но затем в B1 кладут обычный товар b.",
+    "log": [
+     {
+      "event": "APP.BOX.OPENED",
+      "detail": {
+       "box": "B1",
+       "fragile_only": true
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item_id": "a",
+       "item_fragile": true,
+       "box": "B1",
+       "opened_new_box": true,
+       "box_contains_fragile": true,
+       "box_item_count_after": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item_id": "b",
+       "item_fragile": false,
+       "box": "B1",
+       "opened_new_box": false,
+       "box_contains_fragile": true,
+       "box_item_count_after": 2
+      }
+     },
+     {
+      "event": "APP.RUN.COMPLETE",
+      "detail": {
+       "fragile_not_alone_count": 1,
+       "fragile_not_boxed_count": 0,
+       "fragile_wrongly_rejected_count": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

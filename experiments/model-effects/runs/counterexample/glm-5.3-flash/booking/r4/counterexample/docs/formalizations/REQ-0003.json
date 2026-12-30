@@ -1,0 +1,153 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Пересекающиеся заявки не попадают в одну комнату; вторая отклоняется с no_room",
+   "check": "test",
+   "why_check": "в логе первая заявка забронирована, вторая отклонена с no_room; бронирования и события NO_OVERLAP для второй нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOKED",
+      "detail.request_id": "x",
+      "detail.room": "small"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REQUEST.REJECTED",
+      "detail.request_id": "y",
+      "detail.reason": "no_room"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOKED",
+      "detail.request_id": "y"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.NO_OVERLAP",
+      "detail.request_id": "y"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "заявка y (10-12) забронирована в ту же комнату, где уже идёт x (9-11) — пересечение",
+    "log": [
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "request_id": "x",
+       "room": "small",
+       "start": 9,
+       "end": 11
+      }
+     },
+     {
+      "event": "APP.NO_OVERLAP",
+      "detail": {
+       "request_id": "y",
+       "room": "small",
+       "start": 10,
+       "end": 12
+      }
+     },
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "request_id": "y",
+       "room": "small",
+       "start": 10,
+       "end": 12
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C6",
+   "text": "Заявки встык (end одной = start другой) допускаются в одну комнату",
+   "check": "test",
+   "why_check": "обе заявки забронированы в одну комнату, для второй зафиксировано APP.NO_OVERLAP, ни одна из них не отклонена",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOKED",
+      "detail.request_id": "a",
+      "detail.room": "small"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BOOKED",
+      "detail.request_id": "b",
+      "detail.room": "small"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.NO_OVERLAP",
+      "detail.request_id": "b",
+      "detail.room": "small"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST.REJECTED",
+      "detail.request_id": "a"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REQUEST.REJECTED",
+      "detail.request_id": "b"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "стык ошибочно считается пересечением: вторая заявка отклонена",
+    "log": [
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "request_id": "a",
+       "room": "small",
+       "start": 9,
+       "end": 11
+      }
+     },
+     {
+      "event": "APP.REQUEST.REJECTED",
+      "detail": {
+       "request_id": "b",
+       "reason": "no_room"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

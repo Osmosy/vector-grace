@@ -1,0 +1,66 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "req_text_sha256": "1e1869b71c94aa95bf9b7861ca81cdac95cc2b8e6ff90868d398eea25610c8df",
+ "tier": "algorithmic",
+ "statement": "Из свободных подходящих выбирается комната с наименьшим числом мест; при равенстве — та, что раньше в списке.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Из свободных подходящих комнат выбирается наименьшая по числу мест; при равенстве — первая в списке",
+   "check": "test",
+   "why_check": "для заявки min1 решатель логирует выбор с флагом minimal=true (минимум среди свободных подходящих, при равенстве — с меньшим индексом); нарушающий выбор дал бы minimal=false",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SELECT",
+      "detail.id": "min1",
+      "detail.minimal": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SELECT",
+      "detail.id": "min1",
+      "detail.minimal": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "выбрана большая комната, хотя свободна и подходит меньшая — флаг minimal ложен",
+    "log": [
+     {
+      "event": "APP.REQUEST",
+      "detail": {
+       "id": "min1",
+       "start": 9,
+       "end": 11,
+       "people": 3
+      }
+     },
+     {
+      "event": "APP.SELECT",
+      "detail": {
+       "id": "min1",
+       "room": "large",
+       "seats": 10,
+       "minimal": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,89 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "req_text_sha256": "eb8a775f41cc5b7ec35f1415344dea4cb7305e376297632835d2249014d60efa",
+ "tier": "algorithmic",
+ "statement": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Заявка с корректным временем, для которой ни одна комната не вмещает людей, отклоняется с reason=too_big и не бронируется; too_big не используется, если вместимость есть.",
+   "check": "test",
+   "why_check": "Запись APP.REJECTED с time_valid=true, fits_any_room=false и reason=too_big подтверждает классификацию. Запреты ловят бронирование неподходящей заявки, другую причину отказа и ошибочный too_big при достаточной вместимости.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.time_valid": true,
+      "detail.fits_any_room": false,
+      "detail.reason": "too_big"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.time_valid": true,
+      "detail.fits_any_room": false,
+      "detail.reason": {
+       "ne": "too_big"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOOKED",
+      "detail.time_valid": true,
+      "detail.fits_any_room": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.fits_any_room": true,
+      "detail.reason": "too_big"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Заявка, не вмещающаяся ни в одну комнату, забронирована, хотя рядом есть правильный отказ too_big.",
+    "log": [
+     {
+      "event": "APP.REJECTED",
+      "detail": {
+       "request": "r_too_big_correct",
+       "time_valid": true,
+       "fits_any_room": false,
+       "reason": "too_big"
+      }
+     },
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "request": "r_too_big_bug",
+       "room": "small",
+       "time_valid": true,
+       "fits_any_room": false,
+       "overlap_free": true,
+       "selected_min_seats": true,
+       "tie_exists": false,
+       "selected_earliest": true,
+       "has_free_suitable": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

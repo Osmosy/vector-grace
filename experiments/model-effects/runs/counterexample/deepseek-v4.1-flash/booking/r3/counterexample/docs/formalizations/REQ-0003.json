@@ -1,0 +1,104 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Ни одна забронированная заявка не пересекается по времени с уже существующим бронированием в той же комнате.",
+   "check": "test",
+   "why_check": "detail.overlap_with_existing вычисляется при назначении относительно уже занятых интервалов выбранной комнаты. Наличие записи с false показывает, что бронирования логируются с проверкой интервалов, а none запрещает любую запись с true.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOKED",
+      "detail.overlap_with_existing": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOKED",
+      "detail.overlap_with_existing": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "После корректного бронирования другая заявка ошибочно забронирована с пересечением занятого интервала.",
+    "log": [
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "id": "r-ok",
+       "room": "small",
+       "overlap_with_existing": false
+      }
+     },
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "id": "r-overlap",
+       "room": "small",
+       "overlap_with_existing": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C4",
+   "text": "Заявка, которая начинается ровно в момент окончания брони и имеет подходящую свободную комнату встык, принимается, а не отклоняется из-за занятости.",
+   "check": "test",
+   "why_check": "detail.adjacent_free_candidate=true означает, что существует подходящая по вместимости комната, занятая до момента start без другого пересечения. match требует успешного бронирования такой заявки, а none запрещает отказ для неё.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOOKED",
+      "detail.adjacent_free_candidate": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.adjacent_free_candidate": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Одна заявка встык принята правильно, а другая допустимая заявка встык ошибочно отклонена как no_room.",
+    "log": [
+     {
+      "event": "APP.BOOKED",
+      "detail": {
+       "id": "r-adj-ok",
+       "room": "small",
+       "adjacent_free_candidate": true
+      }
+     },
+     {
+      "event": "APP.REJECTED",
+      "detail": {
+       "id": "r-adj-bad",
+       "adjacent_free_candidate": true,
+       "reason": "no_room"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

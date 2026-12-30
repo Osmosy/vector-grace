@@ -1,0 +1,147 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Обычный товар кладётся в первую по порядку коробку, куда помещается; иначе открывается новая",
+   "check": "test",
+   "why_check": "APP.BOX.PUT обычного товара содержит detail.box и флаг first_fit_violation; проверяем, что обычные укладки есть и ни одна не помечена как нарушение first-fit",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.PUT",
+      "detail.fragile": false,
+      "detail.box": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.PUT",
+      "detail.fragile": false,
+      "detail.first_fit_violation": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "товар a (2) открыл коробку 0, товар b (3) поместился бы в коробку 0 (2+3<=10), но его положили в новую коробку 1",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 0,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.BOX.PUT",
+      "detail": {
+       "box": 0,
+       "item": "a",
+       "weight": 2,
+       "fragile": false,
+       "box_total": 2,
+       "limit": 10,
+       "first_fit_violation": false
+      }
+     },
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1,
+       "reason": "no_fit",
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.BOX.PUT",
+      "detail": {
+       "box": 1,
+       "item": "b",
+       "weight": 3,
+       "fragile": false,
+       "box_total": 3,
+       "limit": 10,
+       "first_fit_violation": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C3",
+   "text": "Новая коробка открывается только когда обычный товар никуда не помещается",
+   "check": "test",
+   "why_check": "флаг after_open_no_fit у APP.BOX.PUT означает, что товар уложен, хотя помещался в ранее открытую коробку; таких быть не должно",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.BOX.PUT",
+      "detail.after_open_no_fit": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "коробка 0 открыта, товар b влезает, но открыли коробку 1 и положили туда",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 0,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.BOX.PUT",
+      "detail": {
+       "box": 0,
+       "item": "a",
+       "weight": 2,
+       "fragile": false,
+       "box_total": 2,
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1,
+       "reason": "no_fit",
+       "item": "b",
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.BOX.PUT",
+      "detail": {
+       "box": 1,
+       "item": "b",
+       "weight": 3,
+       "fragile": false,
+       "box_total": 3,
+       "limit": 10,
+       "after_open_no_fit": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "req_text_sha256": "eb8a775f41cc5b7ec35f1415344dea4cb7305e376297632835d2249014d60efa",
+ "tier": "algorithmic",
+ "statement": "Если столько людей не вмещает ни одна комната, заявка отклоняется: `too_big`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Заявка с people больше максимальной вместимости отклоняется с причиной too_big",
+   "check": "test",
+   "why_check": "Событие отклонения содержит причину too_big, что видно в логе; booking для этой заявки отсутствует",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.request": "r_huge",
+      "detail.reason": "too_big"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOOK",
+      "detail.request": "r_huge"
+     }
+    }
+   ]
+  }
+ ]
+}

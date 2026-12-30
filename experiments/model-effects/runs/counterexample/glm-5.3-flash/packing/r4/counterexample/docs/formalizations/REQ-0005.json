@@ -1,0 +1,162 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждый товар ровно один раз уложен или отклонён; ничего не потеряно и не задублировано",
+   "check": "test",
+   "why_check": "финальная сводка логирует общее число товаров и учтённые (placed+rejected) с флагом all_accounted; дубликаты помечаются duplicate=true",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUMMARY",
+      "detail.all_accounted": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.duplicate": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.duplicate": true
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "товар уложен дважды, а сводка заявляет полный учёт",
+    "log": [
+     {
+      "event": "APP.BOX.OPENED",
+      "detail": {
+       "box": 1,
+       "reason": "no_fit",
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1,
+       "weight": 4,
+       "box_weight_after": 4,
+       "over_limit": false,
+       "fragile": false,
+       "first_fit": true,
+       "into_locked": false
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1,
+       "weight": 4,
+       "box_weight_after": 8,
+       "over_limit": false,
+       "fragile": false,
+       "first_fit": true,
+       "into_locked": false,
+       "duplicate": true
+      }
+     },
+     {
+      "event": "APP.SUMMARY",
+      "detail": {
+       "boxes": [
+        [
+         "a"
+        ]
+       ],
+       "rejected": [],
+       "total": 1,
+       "accounted": 1,
+       "all_accounted": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2",
+   "text": "Ни один товар не пропущен: учтённых товаров столько же, сколько во входе",
+   "check": "test",
+   "why_check": "сводка содержит total (число товаров) и accounted; расхождение даёт all_accounted=false",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUMMARY",
+      "detail.all_accounted": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SUMMARY",
+      "detail.all_accounted": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "один товар не попал ни в коробку, ни в rejected",
+    "log": [
+     {
+      "event": "APP.BOX.OPENED",
+      "detail": {
+       "box": 1,
+       "reason": "no_fit",
+       "limit": 10
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a",
+       "box": 1,
+       "weight": 4,
+       "box_weight_after": 4,
+       "over_limit": false,
+       "fragile": false,
+       "first_fit": true,
+       "into_locked": false
+      }
+     },
+     {
+      "event": "APP.SUMMARY",
+      "detail": {
+       "boxes": [
+        [
+         "a"
+        ]
+       ],
+       "rejected": [],
+       "total": 2,
+       "accounted": 1,
+       "all_accounted": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

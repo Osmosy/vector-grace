@@ -1,0 +1,135 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C11",
+   "text": "Для каждого обработанного товара зафиксирован ровно один допустимый результат: BOXED или REJECTED.",
+   "check": "test",
+   "why_check": "Событие APP.ITEM_FINALIZED содержит outcome, disposition_count, равный числу зарегистрированных способов размещения товара, и признак exactly_one. Положительная запись подтверждает наличие проверки, а запрет disposition_count меньше или больше 1 и exactly_one=false исключает отсутствие результата или двойное размещение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM_FINALIZED",
+      "detail.outcome": {
+       "in": [
+        "BOXED",
+        "REJECTED"
+       ]
+      },
+      "detail.disposition_count": 1,
+      "detail.exactly_one": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_FINALIZED",
+      "detail.exactly_one": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_FINALIZED",
+      "detail.disposition_count": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_FINALIZED",
+      "detail.disposition_count": {
+       "lt": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "Ни один товар не имеет одновременно результата в коробке и в rejected.",
+   "check": "test",
+   "why_check": "В итоговой записи о товаре раздельно логируются placed_count и rejected_count. Запрет любого из счётчиков больше 1, а также записей с disposition_count не равным 1 исключает двойное назначение товара.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_FINALIZED",
+      "detail.placed_count": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_FINALIZED",
+      "detail.rejected_count": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_FINALIZED",
+      "detail.disposition_count": {
+       "gt": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "text": "Итоговая сводка прогона подтверждает, что все входные товары учтены ровно по одному разу.",
+   "check": "test",
+   "why_check": "Событие APP.RUN_COMPLETED содержит независимый итог all_items_exactly_once и счётчики неучтённых и многократно учтённых товаров. Значение all_items_exactly_once=true и нулевые счётчики доказывают выполнение REQ-0005 для всего прогона, а не только для отдельных записей.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.all_items_exactly_once": true,
+      "detail.unaccounted_items": 0,
+      "detail.multi_accounted_items": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.all_items_exactly_once": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.unaccounted_items": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_COMPLETED",
+      "detail.multi_accounted_items": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

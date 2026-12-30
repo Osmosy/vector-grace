@@ -1,0 +1,91 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "req_text_sha256": "9d7a18af9d3a3119196604fcf88f7c494b97b307b519f13936fc59cafc2cafdb",
+ "tier": "algorithmic",
+ "statement": "Две заявки в одной комнате не пересекаются по времени. Встык можно: одна кончилась в 11, другая началась в 11.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Ни одно назначение комнаты не создаёт пересечения с уже имеющимися назначениями в этой комнате.",
+   "check": "test",
+   "why_check": "APP.ASSIGNMENT содержит вычисленное число пересечений с существующими занятиями выбранной комнаты; нулевые значения и отсутствие положительных доказывают отсутствие пересечений.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ASSIGNMENT",
+      "detail.overlap_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ASSIGNMENT",
+      "detail.overlap_count": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Касание границ интервалов разрешено: интервал, начинающийся ровно в момент окончания другого, совместим и может быть назначен без пересечения.",
+   "check": "test",
+   "why_check": "APP.INTERVAL фиксирует признаки граничного касания, пересечения и совместимости, а APP.ASSIGNMENT показывает фактическое назначение с касанием и нулевым числом пересечений.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.INTERVAL",
+      "detail.boundary_touch": true,
+      "detail.overlap": false,
+      "detail.compatible": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.INTERVAL",
+      "detail.boundary_touch": true,
+      "detail.overlap": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.INTERVAL",
+      "detail.boundary_touch": true,
+      "detail.compatible": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.ASSIGNMENT",
+      "detail.touches_existing": true,
+      "detail.overlap_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ASSIGNMENT",
+      "detail.touches_existing": true,
+      "detail.overlap_count": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "rooms": [{"id": "small", "seats": 4}, {"id": "hall", "seats": 10}, {"id": "hall2", "seats": 10}],
+    "requests": [
+      {"id": "bad-time-request", "start": 11, "end": 9, "people": 3},
+      {"id": "too-big-request", "start": 9, "end": 11, "people": 20},
+      {"id": "ok-request", "start": 9, "end": 11, "people": 3},
+      {"id": "fitting-request", "start": 12, "end": 14, "people": 5},
+      {"id": "fill2", "start": 12, "end": 14, "people": 5},
+      {"id": "busy-request", "start": 10, "end": 13, "people": 5}
+    ]
+  },
+  {
+    "rooms": [{"id": "small", "seats": 4}],
+    "requests": [
+      {"id": "r1", "start": 9, "end": 11, "people": 3},
+      {"id": "r2", "start": 11, "end": 13, "people": 3}
+    ]
+  },
+  {
+    "rooms": [{"id": "hall2", "seats": 10}, {"id": "small", "seats": 4}],
+    "requests": [
+      {"id": "tie", "start": 9, "end": 11, "people": 3}
+    ]
+  }
+]

@@ -1,0 +1,93 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Отклонённый платёж не меняет остатки.",
+ "req_text_sha256": "6765b27be91e61e405a29719443495d26a4f6364a8e55ecefb348454b8df6c3a",
+ "tier": "algorithmic",
+ "statement": "Отклонённый платёж не меняет остатки.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Любой отклонённый платёж не изменяет остатки.",
+   "check": "test",
+   "why_check": "В логе есть запись отклонённого платежа с причиной; каждое изменение остатка содержит payment_status, поэтому событие изменения с payment_status=rejected прямо доказывает нарушение, даже если рядом есть правильные изменения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT_RESULT",
+      "detail.status": "rejected",
+      "detail.reason": {
+       "ne": null
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE_CHANGED",
+      "detail.payment_status": "rejected"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Есть правильный отказ и правильное изменение остатка по выполненному платежу, но отклонённый платёж тоже изменил остаток.",
+    "log": [
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "id": "r1",
+       "amount": 100,
+       "accounts_exist": true,
+       "duplicate": false,
+       "funds_enough": false,
+       "status": "rejected",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.PAYMENT_RESULT",
+      "detail": {
+       "id": "r2",
+       "amount": 50,
+       "accounts_exist": true,
+       "duplicate": false,
+       "funds_enough": true,
+       "status": "done",
+       "reason": null
+      }
+     },
+     {
+      "event": "APP.BALANCE_CHANGED",
+      "detail": {
+       "id": "r2",
+       "amount": 50,
+       "duplicate": false,
+       "payment_status": "done",
+       "source_after": 50
+      }
+     },
+     {
+      "event": "APP.BALANCE_CHANGED",
+      "detail": {
+       "id": "r1",
+       "amount": 100,
+       "duplicate": false,
+       "payment_status": "rejected",
+       "source_after": -100
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

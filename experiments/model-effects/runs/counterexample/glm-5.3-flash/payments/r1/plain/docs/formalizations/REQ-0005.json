@@ -1,0 +1,49 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Отклонённый платёж не меняет остатки.",
+ "req_text_sha256": "6765b27be91e61e405a29719443495d26a4f6364a8e55ecefb348454b8df6c3a",
+ "tier": "algorithmic",
+ "statement": "Отклонённый платёж не меняет остатки.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Отклонённый платёж не меняет остатков",
+   "check": "test",
+   "why_check": "Для каждого платежа со статусом rejected в логе нет ни одной записи APP.BALANCE.CHANGED с этим payment_id",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.STATUS",
+      "detail.status": "rejected"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGED",
+      "detail.payment_id": {
+       "in": [
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p7"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

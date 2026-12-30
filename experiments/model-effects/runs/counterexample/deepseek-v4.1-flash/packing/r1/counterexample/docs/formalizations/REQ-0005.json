@@ -1,0 +1,147 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "Ни один товар не потерян: каждый получил ровно один терминальный исход, поэтому итоговый счётчик товаров без исхода равен 0.",
+   "check": "test",
+   "why_check": "Терминальными являются APP.ITEM_PLACED и APP.ITEM_REJECTED. Итоговая запись APP.RUN_FINISHED сообщает число товаров без такого исхода; требование нулевого значения и запрет положительного значения доказывают отсутствие потерянных товаров.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.items_without_outcome": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.items_without_outcome": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один товар получил placement, а второй не получил ни размещения, ни отказа.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "a",
+       "item_index": 0,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "b",
+       "item_index": 1,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "items_without_outcome": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C11",
+   "text": "Ни один товар не размещён дважды и не оказался одновременно в коробке и в rejected: у каждого исхода detail.outcome_seq равен 1, а итоговый счётчик многократных исходов равен 0.",
+   "check": "test",
+   "why_check": "outcome_seq — сквозной номер терминального исхода товара, увеличивающийся и для placement, и для rejection. Второй исход того же товара имеет значение больше 1 и попадает под none; итоговый счётчик дополнительно ловит множественные исходы.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_FINISHED",
+      "detail.items_with_multiple_outcomes": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_FINISHED",
+      "detail.items_with_multiple_outcomes": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.outcome_seq": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.outcome_seq": {
+       "gt": 1
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Товар сначала помещён в коробку, а затем тот же товар ещё и отклонён; у второго исхода номер 2, при этом другой товар обработан правильно.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "a",
+       "item_index": 0,
+       "box": 0,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_REJECTED",
+      "detail": {
+       "item": "a",
+       "item_index": 0,
+       "reason": "OVER_LIMIT",
+       "outcome_seq": 2
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item": "b",
+       "item_index": 1,
+       "box": 1,
+       "outcome_seq": 1
+      }
+     },
+     {
+      "event": "APP.RUN_FINISHED",
+      "detail": {
+       "items_with_multiple_outcomes": 1
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

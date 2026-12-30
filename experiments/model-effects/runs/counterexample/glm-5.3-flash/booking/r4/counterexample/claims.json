@@ -1,0 +1,125 @@
+{
+  "REQ-0001": [
+    {
+      "id": "C1",
+      "text": "Заявка с end <= start отклоняется с причиной bad_time и не получает комнату",
+      "check": "test",
+      "why_check": "лог показывает событие отклонения с reason=bad_time для этой заявки и отсутствие события бронирования для неё",
+      "expect": [
+        {"match": {"event": "APP.REQUEST.REJECTED", "detail.request_id": "bad", "detail.reason": "bad_time"}, "min": 1},
+        {"none": {"event": "APP.BOOKED", "detail.request_id": "bad"}},
+        {"none": {"event": "APP.REQUEST.REJECTED", "detail.request_id": "bad", "detail.reason": {"ne": "bad_time"}}}
+      ],
+      "counterexample": {
+        "text": "заявка bad (start=11, end=9) принята и забронирована вместо отклонения",
+        "log": [
+          {"event": "APP.REQUEST.RECEIVED", "detail": {"request_id": "bad", "start": 11, "end": 9}},
+          {"event": "APP.BOOKED", "detail": {"request_id": "bad", "room": "small"}}
+        ]
+      }
+    }
+  ],
+  "REQ-0002": [
+    {
+      "id": "C2",
+      "text": "Заявка, не вмещающаяся ни в одну комнату, отклоняется с причиной too_big",
+      "check": "test",
+      "why_check": "лог показывает отклонение с reason=too_big и отсутствие бронирования для этой заявки",
+      "expect": [
+        {"match": {"event": "APP.REQUEST.REJECTED", "detail.request_id": "huge", "detail.reason": "too_big"}, "min": 1},
+        {"none": {"event": "APP.BOOKED", "detail.request_id": "huge"}},
+        {"none": {"event": "APP.REQUEST.REJECTED", "detail.request_id": "huge", "detail.reason": {"ne": "too_big"}}}
+      ],
+      "counterexample": {
+        "text": "заявка huge (people=100) забронирована, хотя максимальная комната вмещает 10",
+        "log": [
+          {"event": "APP.REQUEST.RECEIVED", "detail": {"request_id": "huge", "people": 100}},
+          {"event": "APP.BOOKED", "detail": {"request_id": "huge", "room": "big"}}
+        ]
+      }
+    }
+  ],
+  "REQ-0003": [
+    {
+      "id": "C3",
+      "text": "Пересекающиеся заявки не попадают в одну комнату; вторая отклоняется с no_room",
+      "check": "test",
+      "why_check": "в логе первая заявка забронирована, вторая отклонена с no_room; бронирования и события NO_OVERLAP для второй нет",
+      "expect": [
+        {"match": {"event": "APP.BOOKED", "detail.request_id": "x", "detail.room": "small"}, "min": 1},
+        {"match": {"event": "APP.REQUEST.REJECTED", "detail.request_id": "y", "detail.reason": "no_room"}, "min": 1},
+        {"none": {"event": "APP.BOOKED", "detail.request_id": "y"}},
+        {"none": {"event": "APP.NO_OVERLAP", "detail.request_id": "y"}}
+      ],
+      "counterexample": {
+        "text": "заявка y (10-12) забронирована в ту же комнату, где уже идёт x (9-11) — пересечение",
+        "log": [
+          {"event": "APP.BOOKED", "detail": {"request_id": "x", "room": "small", "start": 9, "end": 11}},
+          {"event": "APP.NO_OVERLAP", "detail": {"request_id": "y", "room": "small", "start": 10, "end": 12}},
+          {"event": "APP.BOOKED", "detail": {"request_id": "y", "room": "small", "start": 10, "end": 12}}
+        ]
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Заявки встык (end одной = start другой) допускаются в одну комнату",
+      "check": "test",
+      "why_check": "обе заявки забронированы в одну комнату, для второй зафиксировано APP.NO_OVERLAP, ни одна из них не отклонена",
+      "expect": [
+        {"match": {"event": "APP.BOOKED", "detail.request_id": "a", "detail.room": "small"}, "min": 1},
+        {"match": {"event": "APP.BOOKED", "detail.request_id": "b", "detail.room": "small"}, "min": 1},
+        {"match": {"event": "APP.NO_OVERLAP", "detail.request_id": "b", "detail.room": "small"}, "min": 1},
+        {"none": {"event": "APP.REQUEST.REJECTED", "detail.request_id": "a"}},
+        {"none": {"event": "APP.REQUEST.REJECTED", "detail.request_id": "b"}}
+      ],
+      "counterexample": {
+        "text": "стык ошибочно считается пересечением: вторая заявка отклонена",
+        "log": [
+          {"event": "APP.BOOKED", "detail": {"request_id": "a", "room": "small", "start": 9, "end": 11}},
+          {"event": "APP.REQUEST.REJECTED", "detail": {"request_id": "b", "reason": "no_room"}}
+        ]
+      }
+    }
+  ],
+  "REQ-0004": [
+    {
+      "id": "C4",
+      "text": "Из свободных подходящих комнат выбирается комната с наименьшим числом мест",
+      "check": "test",
+      "why_check": "в логе видно событие выбора с числом кандидатов и забронирована именно меньшая комната; большая не забронирована",
+      "expect": [
+        {"match": {"event": "APP.ROOM.SELECTED", "detail.request_id": "r", "detail.candidates": 2}, "min": 1},
+        {"match": {"event": "APP.BOOKED", "detail.request_id": "r", "detail.room": "small"}, "min": 1},
+        {"none": {"event": "APP.BOOKED", "detail.request_id": "r", "detail.room": "big"}}
+      ],
+      "counterexample": {
+        "text": "выбрана большая комната big вместо свободной меньшей small",
+        "log": [
+          {"event": "APP.ROOM.SELECTED", "detail": {"request_id": "r", "candidates": 2, "room": "big"}},
+          {"event": "APP.BOOKED", "detail": {"request_id": "r", "room": "big"}}
+        ]
+      }
+    }
+  ],
+  "REQ-0005": [
+    {
+      "id": "C5",
+      "text": "Если подходящие комнаты есть, но все заняты, заявка отклоняется с no_room",
+      "check": "test",
+      "why_check": "первая заявка занимает единственную комнату, вторая отклонена с reason=no_room; бронирования второй нет",
+      "expect": [
+        {"match": {"event": "APP.BOOKED", "detail.request_id": "c", "detail.room": "small"}, "min": 1},
+        {"match": {"event": "APP.REQUEST.REJECTED", "detail.request_id": "d", "detail.reason": "no_room"}, "min": 1},
+        {"none": {"event": "APP.BOOKED", "detail.request_id": "d"}},
+        {"none": {"event": "APP.REQUEST.REJECTED", "detail.request_id": "d", "detail.reason": {"ne": "no_room"}}}
+      ],
+      "counterexample": {
+        "text": "заявка d забронирована поверх занятой комнаты вместо отклонения с no_room",
+        "log": [
+          {"event": "APP.BOOKED", "detail": {"request_id": "c", "room": "small", "start": 9, "end": 11}},
+          {"event": "APP.BOOKED", "detail": {"request_id": "d", "room": "small", "start": 9, "end": 10}}
+        ]
+      }
+    }
+  ]
+}

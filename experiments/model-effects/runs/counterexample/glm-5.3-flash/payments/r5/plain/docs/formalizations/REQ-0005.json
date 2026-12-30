@@ -1,0 +1,44 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Отклонённый платёж не меняет остатки.",
+ "req_text_sha256": "6765b27be91e61e405a29719443495d26a4f6364a8e55ecefb348454b8df6c3a",
+ "tier": "algorithmic",
+ "statement": "Отклонённый платёж не меняет остатки.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Отклонённый платёж не меняет остатки счетов",
+   "check": "test",
+   "why_check": "Отклонённый p6 фиксирует балансы после (10.5 и 1989.5), равные балансам до отклонения; применений p6 нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p6",
+      "detail.stage": "after",
+      "detail.from_balance": 10.5,
+      "detail.to_balance": 1989.5
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.APPLIED",
+      "detail.id": "p6"
+     }
+    }
+   ]
+  }
+ ]
+}

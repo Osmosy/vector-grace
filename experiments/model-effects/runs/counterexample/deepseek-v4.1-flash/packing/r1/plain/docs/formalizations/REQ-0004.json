@@ -1,0 +1,82 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "req_text_sha256": "ee56b8e3860321d025ddcda211757cc0414ab71ecc940e43b4819cd5799544da",
+ "tier": "algorithmic",
+ "statement": "Товар тяжелее `limit` не кладут никуда, он попадает в `rejected`, даже если хрупкий.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Товар тяжелее limit не размещается и попадает в rejected с причиной OVERWEIGHT.",
+   "check": "test",
+   "why_check": "Для превышающего limit товара логируется отклонение с признаком overweight, а записей о его размещении нет.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.reason": "OVERWEIGHT",
+      "detail.overweight": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.overweight": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.overweight": true,
+      "detail.reason": {
+       "ne": "OVERWEIGHT"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Хрупкий товар тяжелее limit тоже отклоняется, а не получает одиночную коробку.",
+   "check": "test",
+   "why_check": "Отдельная запись подтверждает отклонение хрупкого сверхтяжёлого товара, а отсутствие его размещения и открытия для него хрупкой коробки исключает обход правила.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.fragile": true,
+      "detail.overweight": true,
+      "detail.reason": "OVERWEIGHT"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": true,
+      "detail.overweight": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX.OPENED",
+      "detail.reason": "FRAGILE",
+      "detail.for_overweight_item": true
+     }
+    }
+   ]
+  }
+ ]
+}

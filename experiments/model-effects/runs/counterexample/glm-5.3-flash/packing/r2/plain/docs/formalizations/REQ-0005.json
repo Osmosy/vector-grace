@@ -1,0 +1,72 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Каждый товар учтён ровно один раз: либо в APP.PLACE, либо в APP.REJECT",
+   "check": "test",
+   "why_check": "в конце логгируется APP.DONE с detail.total (число товаров), detail.placed, detail.rejected и detail.accounted=placed+rejected; unaccounted=0 означает, что каждый товар попал ровно в одну из двух категорий",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DONE",
+      "detail.unaccounted": 0,
+      "detail.accounted": {
+       "gte": 1
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PLACE",
+      "detail.duplicate": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECT",
+      "detail.duplicate": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Нет товаров, потерянных без укладки и без отклонения",
+   "check": "test",
+   "why_check": "для каждого обработанного товара пишется ровно одна завершающая запись (APP.PLACE или APP.REJECT); записей APP.ORPHAN (товар без исхода) быть не должно",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DONE",
+      "detail.total": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ORPHAN"
+     }
+    }
+   ]
+  }
+ ]
+}

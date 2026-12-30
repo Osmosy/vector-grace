@@ -1,0 +1,37 @@
+[
+  {
+    "rooms": [{"id": "roomA", "seats": 6}],
+    "requests": [
+      {"id": "r_bad", "start": 11, "end": 9, "people": 2},
+      {"id": "r_huge", "start": 9, "end": 10, "people": 50}
+    ]
+  },
+  {
+    "rooms": [{"id": "roomA", "seats": 6}],
+    "requests": [
+      {"id": "r_a", "start": 9, "end": 11, "people": 2},
+      {"id": "r_b", "start": 10, "end": 12, "people": 2}
+    ]
+  },
+  {
+    "rooms": [{"id": "roomA", "seats": 6}],
+    "requests": [
+      {"id": "r_a", "start": 9, "end": 11, "people": 2},
+      {"id": "r_b", "start": 11, "end": 13, "people": 2}
+    ]
+  },
+  {
+    "rooms": [{"id": "roomSmall", "seats": 4}, {"id": "roomBig", "seats": 10}],
+    "requests": [
+      {"id": "r_fit", "start": 9, "end": 10, "people": 3}
+    ]
+  },
+  {
+    "rooms": [{"id": "roomA", "seats": 6}, {"id": "roomB", "seats": 6}],
+    "requests": [
+      {"id": "r_a", "start": 9, "end": 11, "people": 2},
+      {"id": "r_c", "start": 9, "end": 11, "people": 2},
+      {"id": "r_conflict", "start": 10, "end": 12, "people": 2}
+    ]
+  }
+]

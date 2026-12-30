@@ -1,0 +1,111 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Если обычный товар помещается в уже открытую коробку, выбирается первая по порядку подходящая коробка.",
+   "check": "test",
+   "why_check": "Для каждого обычного товара пишется решение APP.NORMAL_BOX_SELECTED. Режим EXISTING_FIRST_FIT с chosen_is_lowest_order_fit=true означает выбор минимальной по порядку подходящей коробки. Записи с false или skipped_fitting_box=true запрещены, то есть пропуск подходящей коробки проявился бы в логе.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.NORMAL_BOX_SELECTED",
+      "detail.mode": "EXISTING_FIRST_FIT",
+      "detail.chosen_is_lowest_order_fit": true,
+      "detail.rule_ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.NORMAL_BOX_SELECTED",
+      "detail.mode": "EXISTING_FIRST_FIT",
+      "detail.chosen_is_lowest_order_fit": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.NORMAL_BOX_SELECTED",
+      "detail.mode": "EXISTING_FIRST_FIT",
+      "detail.skipped_fitting_box": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Если обычному товару ни одна открытая коробка не подходит, для него открывается новая коробка.",
+   "check": "test",
+   "why_check": "Решение NEW_NO_FIT с existing_fit_found=false показывает, что подходящей коробки не было, а парная запись APP.BOX_OPENED с reason=NORMAL_NO_FIT и opened_for_item=true показывает фактическое открытие новой коробки. Запись NEW_NO_FIT при existing_fit_found=true запрещена.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.NORMAL_BOX_SELECTED",
+      "detail.mode": "NEW_NO_FIT",
+      "detail.existing_fit_found": false,
+      "detail.rule_ok": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BOX_OPENED",
+      "detail.reason": "NORMAL_NO_FIT",
+      "detail.existing_fit_found": false,
+      "detail.opened_for_item": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.NORMAL_BOX_SELECTED",
+      "detail.mode": "NEW_NO_FIT",
+      "detail.existing_fit_found": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX_OPENED",
+      "detail.reason": "NORMAL_NO_FIT",
+      "detail.existing_fit_found": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Ни одно решение по обычному товару не помечено как нарушающее правило выбора коробки.",
+   "check": "test",
+   "why_check": "Поле rule_ok вычисляется при каждом выборе коробки для обычного товара. Наличие хотя бы одного решения с rule_ok=false или skipped_fitting_box=true означало бы нарушение порядка выбора; таких записей нет.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.NORMAL_BOX_SELECTED",
+      "detail.rule_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.NORMAL_BOX_SELECTED",
+      "detail.skipped_fitting_box": true
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,93 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Каждый товар учтён ровно один раз: в итоговой сводке число уложенных плюс отклонённых равно числу товаров",
+   "check": "test",
+   "why_check": "в конце пишется APP.SUMMARY с total (число товаров) и accounted (placed + rejected); расхождение означает потерянный или задвоенный товар",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUMMARY",
+      "detail.total": {
+       "gte": 1
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SUMMARY",
+      "detail.accounted": {
+       "ne": 3
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.SUMMARY",
+      "detail.total": {
+       "ne": 3
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "товар c не попал ни в коробку, ни в rejected: уложено 1, отклонено 1, total 3",
+    "log": [
+     {
+      "event": "BOX.OPENED",
+      "detail": {
+       "box_index": 0,
+       "limit": 10
+      }
+     },
+     {
+      "event": "ITEM.PLACED",
+      "detail": {
+       "item_id": "a",
+       "weight": 4,
+       "box_index": 0,
+       "box_load_after": 4,
+       "placement": "new",
+       "fragile": false
+      }
+     },
+     {
+      "event": "ITEM.REJECTED",
+      "detail": {
+       "item_id": "b",
+       "weight": 15,
+       "reason": "too_heavy"
+      }
+     },
+     {
+      "event": "APP.SUMMARY",
+      "detail": {
+       "total": 3,
+       "placed": 1,
+       "rejected": 1,
+       "accounted": 2
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

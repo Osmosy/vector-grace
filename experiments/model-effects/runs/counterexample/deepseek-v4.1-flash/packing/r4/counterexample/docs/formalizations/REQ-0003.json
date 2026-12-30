@@ -1,0 +1,181 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Хрупкий товар, который не тяжелее limit, кладут первым и только в свежеоткрытую одиночную хрупкую коробку.",
+   "check": "test",
+   "why_check": "Запись укладки хрупкого товара содержит created_new_box, box_kind и item_position_in_box. Нарушение любого условия даёт подходящую запись APP.ITEM_PLACED.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.created_new_box": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.box_kind": {
+       "ne": "FRAGILE_SINGLE"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.fragile": true,
+      "detail.item_position_in_box": {
+       "ne": 1
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Один хрупкий товар уложен правильно, другой — в уже существующую коробку.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "a",
+       "fragile": true,
+       "created_new_box": true,
+       "box_kind": "FRAGILE_SINGLE",
+       "item_position_in_box": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "b",
+       "fragile": true,
+       "created_new_box": false,
+       "box_kind": "FRAGILE_SINGLE",
+       "item_position_in_box": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C6",
+   "text": "В коробку хрупкого товара больше ничего не кладут: она остаётся с одним товаром.",
+   "check": "test",
+   "why_check": "Позиция второго товара в коробке будет больше 1, а при закрытии item_count будет больше 1. Обе записи нарушают отсутствие запрещённых событий.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_PLACED",
+      "detail.box_kind": "FRAGILE_SINGLE",
+      "detail.item_position_in_box": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BOX_CLOSED",
+      "detail.box_kind": "FRAGILE_SINGLE",
+      "detail.item_count": {
+       "gt": 1
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "В хрупкую коробку рядом с правильным единственным товаром положили ещё один товар.",
+    "log": [
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "a",
+       "box_id": "b1",
+       "box_kind": "FRAGILE_SINGLE",
+       "item_position_in_box": 1
+      }
+     },
+     {
+      "event": "APP.ITEM_PLACED",
+      "detail": {
+       "item_id": "b",
+       "box_id": "b1",
+       "box_kind": "FRAGILE_SINGLE",
+       "item_position_in_box": 2
+      }
+     },
+     {
+      "event": "APP.BOX_CLOSED",
+      "detail": {
+       "box_id": "b1",
+       "box_kind": "FRAGILE_SINGLE",
+       "item_count": 1
+      }
+     },
+     {
+      "event": "APP.BOX_CLOSED",
+      "detail": {
+       "box_id": "b2",
+       "box_kind": "FRAGILE_SINGLE",
+       "item_count": 2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C7",
+   "text": "Хрупкий товар, вес которого не больше limit, не отклоняют.",
+   "check": "test",
+   "why_check": "Для отклонённого товара пишется item_limit_excess = вес − limit; значение <= 0 означает, что товар не тяжелее limit.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM_REJECTED",
+      "detail.fragile": true,
+      "detail.item_limit_excess": {
+       "lte": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Рядом с правильным отклонением слишком тяжёлого хрупкого товара отклонили хрупкий товар ровно с весом limit.",
+    "log": [
+     {
+      "event": "APP.ITEM_REJECTED",
+      "detail": {
+       "item_id": "a",
+       "fragile": true,
+       "item_limit_excess": 2
+      }
+     },
+     {
+      "event": "APP.ITEM_REJECTED",
+      "detail": {
+       "item_id": "b",
+       "fragile": true,
+       "item_limit_excess": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

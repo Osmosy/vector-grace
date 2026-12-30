@@ -1,0 +1,160 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Обычный товар кладётся в первую существующую коробку, куда помещается",
+   "check": "test",
+   "why_check": "в тесте для товара b3 первая коробка (вес 4) вмещает b3 (4); лог показывает, что b3 оказался в коробке 1, а не в более поздней",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.item": "b3",
+      "detail.box": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.item": "b3",
+      "detail.box": {
+       "gt": 1
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "обычный товар b3 положили во вторую коробку, хотя он помещался в первую",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a3",
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 2,
+       "reason": "NO_FIT"
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "b3",
+       "box": 2
+      }
+     },
+     {
+      "event": "APP.BOX.WEIGHT",
+      "detail": {
+       "box": 1,
+       "weight": 4,
+       "limit": 10,
+       "item": "a3"
+      }
+     },
+     {
+      "event": "APP.BOX.WEIGHT",
+      "detail": {
+       "box": 2,
+       "weight": 4,
+       "limit": 10,
+       "item": "b3"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C4",
+   "text": "Если обычный товар никуда не помещается, открывается новая коробка с причиной NO_FIT",
+   "check": "test",
+   "why_check": "товар c4 (вес 5) не помещается в коробку с весом 9; лог фиксирует открытие новой коробки с причиной NO_FIT для c4 и его укладку, и запрещает его отклонение",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BOX.OPEN",
+      "detail.reason": "NO_FIT",
+      "detail.for_item": "c4"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.ITEM.PLACED",
+      "detail.item": "c4"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.item": "c4"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "товар c4, не помещающийся ни в одну коробку, отклонён вместо открытия новой коробки",
+    "log": [
+     {
+      "event": "APP.BOX.OPEN",
+      "detail": {
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "a4",
+       "box": 1
+      }
+     },
+     {
+      "event": "APP.BOX.WEIGHT",
+      "detail": {
+       "box": 1,
+       "weight": 9,
+       "limit": 10,
+       "item": "a4"
+      }
+     },
+     {
+      "event": "APP.ITEM.REJECTED",
+      "detail": {
+       "item": "c4",
+       "reason": "OVER_LIMIT",
+       "weight": 5,
+       "limit": 10
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

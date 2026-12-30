@@ -1,0 +1,105 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "req_text_sha256": "485f033c2294500dd0182dad4ef3d8cc99fe784eb4935e81c8af2e2b367e2b36",
+ "tier": "algorithmic",
+ "statement": "Хрупкий товар едет один: для него открывают новую коробку, и больше в неё ничего не кладут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Хрупкий товар кладётся в новую коробку, помеченную как предназначенная только для него, и ни один другой товар в такую коробку не попадает.",
+   "check": "test",
+   "why_check": "Запись о размещении хрупкого товара содержит box_was_new, box_item_count_before/after и destination_fragile_only. Для корректного хрупкого товара box_was_new=true, count_before=0, count_after=1 и destination_fragile_only=true. Любое последующее размещение в эту коробку видно по destination_fragile_only=true вместе с непустым count_before или fragile=false. Запрет всех таких комбинаций доказывает, что коробка открыта заново и остаётся одиночной.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": true,
+      "detail.box_was_new": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": true,
+      "detail.box_item_count_before": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": true,
+      "detail.box_item_count_after": {
+       "gt": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.fragile": true,
+      "detail.destination_fragile_only": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.destination_fragile_only": true,
+      "detail.fragile": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.PLACED",
+      "detail.destination_fragile_only": true,
+      "detail.box_item_count_before": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Хрупкий товар корректно получил отдельную коробку, но затем в неё положили обычный товар.",
+    "log": [
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "glass",
+       "box": 1,
+       "fragile": true,
+       "box_was_new": true,
+       "box_item_count_before": 0,
+       "box_item_count_after": 1,
+       "destination_fragile_only": true
+      }
+     },
+     {
+      "event": "APP.ITEM.PLACED",
+      "detail": {
+       "item": "book",
+       "box": 1,
+       "fragile": false,
+       "box_was_new": false,
+       "box_item_count_before": 1,
+       "box_item_count_after": 2,
+       "destination_fragile_only": true
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

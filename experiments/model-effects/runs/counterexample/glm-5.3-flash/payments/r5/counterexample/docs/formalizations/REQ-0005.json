@@ -1,0 +1,107 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Отклонённый платёж не меняет остатки.",
+ "req_text_sha256": "6765b27be91e61e405a29719443495d26a4f6364a8e55ecefb348454b8df6c3a",
+ "tier": "algorithmic",
+ "statement": "Отклонённый платёж не меняет остатки.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Отклонённый платёж не меняет остатки",
+   "check": "test",
+   "why_check": "в записи PAY.REJECTED поле balance_from_after отсутствует — отклонение не пишет нового остатка; если бы остаток менялся, оно появилось бы",
+   "expect": [
+    {
+     "match": {
+      "event": "PAY.REJECTED",
+      "detail.reason": "funds"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "PAY.REJECTED",
+      "detail.balance_from_after": {
+       "exists": true
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "при отклонении остаток всё же изменился",
+    "log": [
+     {
+      "event": "PAY.REJECTED",
+      "detail": {
+       "id": "F0",
+       "reason": "funds",
+       "balance_from_after": 89.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C10",
+   "text": "После отклонённого платежа остатки счетов равны исходным",
+   "check": "test",
+   "why_check": "после серии с отклонением виден снимок BALANCE.SNAPSHOT с исходными суммами; снимков с изменёнными исходными значениями нет",
+   "expect": [
+    {
+     "match": {
+      "event": "BALANCE.SNAPSHOT",
+      "detail.F1": 5,
+      "detail.F2": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "BALANCE.SNAPSHOT",
+      "detail.F1": {
+       "ne": 5
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "BALANCE.SNAPSHOT",
+      "detail.F2": {
+       "ne": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "отклонённый платёж частично списал деньги",
+    "log": [
+     {
+      "event": "PAY.REJECTED",
+      "detail": {
+       "id": "F1",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "BALANCE.SNAPSHOT",
+      "detail": {
+       "F1": 4.5,
+       "F2": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "req_text_sha256": "af71b76a533e37e06aa94df98ee243f6ae38082d3e0b66986f2b0cfa00e8813e",
+ "tier": "algorithmic",
+ "statement": "Вес коробки не больше `limit`; ровно `limit` можно.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C11",
+   "text": "Правило вместимости зафиксировано как нестрогое: вес, равный limit, разрешён, а превышение — нет.",
+   "check": "test",
+   "why_check": "Запись APP.POLICY содержит оператор LTE и признак equal_limit_allowed=true. Одновременно запрещены записи о неверном операторе, об отказе из-за равенства лимиту и о равенстве лимиту при capacity_ok=false, поэтому равенство не должно смешиваться с превышением.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.POLICY",
+      "detail.limit_rule": "LTE",
+      "detail.equal_limit_allowed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.POLICY",
+      "detail.limit_rule": {
+       "ne": "LTE"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.POLICY",
+      "detail.equal_limit_allowed": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.equal_to_limit": true,
+      "detail.capacity_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.reason": "EQUAL_LIMIT"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "Ни одна коробка не становится тяжелее limit ни при укладке, ни при закрытии.",
+   "check": "test",
+   "why_check": "После каждой укладки и при закрытии в лог пишутся остаток remaining_after и результат capacity_ok. Запрещены отрицательный остаток и capacity_ok=false, а итоговый счётчик нарушений равен нулю.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COMPLETE",
+      "detail.capacity_violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.capacity_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PLACED",
+      "detail.remaining_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CLOSE",
+      "detail.capacity_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CLOSE",
+      "detail.remaining_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

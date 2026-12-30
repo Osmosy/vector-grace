@@ -1,0 +1,19 @@
+[
+  {
+    "rooms": [
+      {"id": "tiny", "seats": 2},
+      {"id": "smallA", "seats": 4},
+      {"id": "smallB", "seats": 4},
+      {"id": "medium", "seats": 6},
+      {"id": "large", "seats": 10}
+    ],
+    "requests": [
+      {"id": "r1", "start": 10, "end": 10, "people": 1},
+      {"id": "r2", "start": 9, "end": 10, "people": 99},
+      {"id": "r3", "start": 9, "end": 11, "people": 3},
+      {"id": "r4", "start": 12, "end": 14, "people": 10},
+      {"id": "r5", "start": 13, "end": 14, "people": 10},
+      {"id": "r6", "start": 14, "end": 15, "people": 10}
+    ]
+  }
+]

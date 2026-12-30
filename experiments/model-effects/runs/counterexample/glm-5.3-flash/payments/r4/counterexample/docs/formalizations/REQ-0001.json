@@ -1,0 +1,80 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный платёж с тем же id помечается как duplicate и не меняет остатки, даже если первый платёж был отклонён",
+   "check": "test",
+   "why_check": "лог содержит событие APP.PAYMENT.DUPLICATE для повторного id, а события APP.BALANCE.CHANGE несут payment_id — по нему видно, что списаний/зачислений для дубликата нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail.id": "p1"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.CHANGE",
+      "detail.payment_id": "p1",
+      "detail.attempt": 2
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "дубликат отклонённого платежа снова списал деньги",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "p1",
+       "attempt": 1,
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.PAYMENT.DUPLICATE",
+      "detail": {
+       "id": "p1",
+       "attempt": 2
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "p1",
+       "attempt": 2,
+       "account": "A",
+       "delta": -10.5
+      }
+     },
+     {
+      "event": "APP.BALANCE.CHANGE",
+      "detail": {
+       "payment_id": "p1",
+       "attempt": 2,
+       "account": "B",
+       "delta": 10.5
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

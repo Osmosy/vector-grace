@@ -1,0 +1,136 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "req_text_sha256": "7a39ed11147637d8ae5eff1fa4651b43106fd3c577475b26195198498b9beb9b",
+ "tier": "algorithmic",
+ "statement": "Один платёж — не больше 1000 рублей; ровно 1000 можно. Больше — `limit`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Платёж ровно на 1000 рублей проходит",
+   "check": "test",
+   "why_check": "событие проведения с amount=1000 видно в логе, отклонения нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.DONE",
+      "detail.id": "p5a",
+      "detail.amount": 1000
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.account": "A5",
+      "detail.balance": 1000.0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p5a"
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "платёж ровно на 1000 ошибочно отклонён по лимиту",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "p5a",
+       "reason": "limit"
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "A5",
+       "balance": 2000.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C6",
+   "text": "Платёж больше 1000 рублей отклоняется с limit",
+   "check": "test",
+   "why_check": "событие отклонения с reason=limit видно, остатки не изменились",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p6a",
+      "detail.reason": "limit"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.account": "A6",
+      "detail.balance": 2000.0
+     },
+     "min": 2
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.DONE",
+      "detail.id": "p6a"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE",
+      "detail.account": "A6",
+      "detail.balance": {
+       "lt": 2000.0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "платёж на 1500 рублей проведён вместо отклонения по лимиту",
+    "log": [
+     {
+      "event": "APP.PAYMENT.DONE",
+      "detail": {
+       "id": "p6a",
+       "from": "A6",
+       "to": "B6",
+       "amount": 1500
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "A6",
+       "balance": 500.0
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "B6",
+       "balance": 1500.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

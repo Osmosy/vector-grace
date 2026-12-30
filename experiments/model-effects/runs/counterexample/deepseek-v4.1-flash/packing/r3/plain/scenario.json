@@ -1,0 +1,29 @@
+[
+  {
+    "limit": 10,
+    "items": [
+      {"id": "n4", "weight": 4, "fragile": false},
+      {"id": "n7", "weight": 7, "fragile": false},
+      {"id": "n6", "weight": 6, "fragile": false},
+      {"id": "f5", "weight": 5, "fragile": true},
+      {"id": "n8", "weight": 8, "fragile": false},
+      {"id": "n2", "weight": 2, "fragile": false},
+      {"id": "n10", "weight": 10, "fragile": false},
+      {"id": "heavy15", "weight": 15, "fragile": false},
+      {"id": "fheavy12", "weight": 12, "fragile": true},
+      {"id": "f10", "weight": 10, "fragile": true},
+      {"id": "n1", "weight": 1, "fragile": false}
+    ]
+  },
+  {
+    "limit": 5,
+    "items": [
+      {"id": "x2", "weight": 2, "fragile": false},
+      {"id": "x3", "weight": 3, "fragile": false},
+      {"id": "fx5", "weight": 5, "fragile": true},
+      {"id": "x1", "weight": 1, "fragile": false},
+      {"id": "heavy6", "weight": 6, "fragile": true},
+      {"id": "x4", "weight": 4, "fragile": false}
+    ]
+  }
+]

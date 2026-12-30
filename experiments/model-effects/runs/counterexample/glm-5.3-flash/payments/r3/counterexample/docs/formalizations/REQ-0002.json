@@ -1,0 +1,147 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "req_text_sha256": "f947754ad1379d3f477bee4a0103d3a2fa79d0ee098022f13f741da98d161d86",
+ "tier": "algorithmic",
+ "statement": "Платёж со счёта или на счёт, которого нет, отклоняется: `no_account`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Платёж с несуществующим счётом-отправителем отклоняется с no_account",
+   "check": "test",
+   "why_check": "событие отклонения с reason=no_account видно в логе, событие проведения отсутствует, балансы не изменились",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p3a",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.account": "B3",
+      "detail.balance": 0
+     },
+     "min": 2
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.DONE",
+      "detail.id": "p3a"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE",
+      "detail.account": "B3",
+      "detail.balance": {
+       "gt": 0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "платёж с неизвестного счёта проведён вместо отклонения",
+    "log": [
+     {
+      "event": "APP.PAYMENT.DONE",
+      "detail": {
+       "id": "p3a",
+       "from": "X",
+       "to": "B3",
+       "amount": 10.0
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "B3",
+       "balance": 10.0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "C4",
+   "text": "Платёж на несуществующий счёт-получатель отклоняется с no_account",
+   "check": "test",
+   "why_check": "событие отклонения с reason=no_account видно, баланс отправителя не изменился, события проведения нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p4a",
+      "detail.reason": "no_account"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.BALANCE",
+      "detail.account": "A4",
+      "detail.balance": 100.0
+     },
+     "min": 2
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.DONE",
+      "detail.id": "p4a"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail.id": "p4a",
+      "detail.reason": {
+       "ne": "no_account"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE",
+      "detail.account": "A4",
+      "detail.balance": {
+       "lt": 100.0
+      }
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "платёж на неизвестный счёт отклонён с неверной причиной funds",
+    "log": [
+     {
+      "event": "APP.PAYMENT.REJECTED",
+      "detail": {
+       "id": "p4a",
+       "reason": "funds"
+      }
+     },
+     {
+      "event": "APP.BALANCE",
+      "detail": {
+       "account": "A4",
+       "balance": 100.0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

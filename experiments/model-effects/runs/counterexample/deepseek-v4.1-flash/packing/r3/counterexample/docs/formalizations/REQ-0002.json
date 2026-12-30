@@ -1,0 +1,94 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "req_text_sha256": "2f6b100bb9de7aeb439ccfbca0f2a333a49829e25860a4a2ade001c253f830ed",
+ "tier": "algorithmic",
+ "statement": "Обычный товар кладут в первую по порядку коробку, куда он помещается; если такой нет, открывают новую.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Обычный товар не пропускает подходящую по весу первую коробку и не отклоняется, если он не тяжелее limit; если подходящих коробок нет, факт открытия новой фиксируется без нарушения first-fit.",
+   "check": "test",
+   "why_check": "APP.BOX.FIT_CHECK для обычного товара фиксирует fits и skipped_before_choice. Запрещена ситуация fits = true при skipped_before_choice = true: значит, подходящая коробка была пропущена до выбора. Отдельное событие APP.ITEM.NON_FIRST_FIT и итоговый счётчик first_fit_violation_count дают независимую фиксацию нарушения. Запрет отклонения обычного товара с overweight = false не позволяет отклонить товар, который должен был открыть новую коробку.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.COMPLETE",
+      "detail.first_fit_violation_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BOX.FIT_CHECK",
+      "detail.item_fragile": false,
+      "detail.fits": true,
+      "detail.skipped_before_choice": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.NON_FIRST_FIT",
+      "detail.item_fragile": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM.REJECTED",
+      "detail.item_fragile": false,
+      "detail.overweight": false
+     }
+    }
+   ],
+   "counterexample": {
+    "text": "Обычный товар b помещается в первую по порядку коробку B1, но её пропускают и кладут в более позднюю коробку B2.",
+    "log": [
+     {
+      "event": "APP.BOX.FIT_CHECK",
+      "detail": {
+       "item_id": "a",
+       "item_fragile": false,
+       "box": "B1",
+       "fits": false,
+       "skipped_before_choice": true
+      }
+     },
+     {
+      "event": "APP.BOX.FIT_CHECK",
+      "detail": {
+       "item_id": "b",
+       "item_fragile": false,
+       "box": "B1",
+       "fits": true,
+       "skipped_before_choice": true
+      }
+     },
+     {
+      "event": "APP.ITEM.NON_FIRST_FIT",
+      "detail": {
+       "item_id": "b",
+       "item_fragile": false
+      }
+     },
+     {
+      "event": "APP.RUN.COMPLETE",
+      "detail": {
+       "first_fit_violation_count": 1
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

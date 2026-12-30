@@ -1,0 +1,73 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "req_text_sha256": "7751c7ca0536393992245e07a33c03cc252b29ca3b46fa7021b550767f10fc95",
+ "tier": "algorithmic",
+ "statement": "Каждый товар оказывается ровно в одной коробке или в `rejected`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Каждый товар учтён ровно один раз: либо ITEM.PLACED, либо ITEM.REJECTED, дублей нет",
+   "check": "test",
+   "why_check": "RUN.SUMMARY сверяет placed_count + rejected_count с total_items и ставит accounted=true; дублирование записей по одному товару запрещено",
+   "expect": [
+    {
+     "match": {
+      "event": "RUN.SUMMARY",
+      "detail.accounted": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "RUN.SUMMARY",
+      "detail.accounted": false
+     }
+    },
+    {
+     "none": {
+      "event": "ITEM.PLACED",
+      "detail.duplicate": true
+     }
+    },
+    {
+     "none": {
+      "event": "ITEM.REJECTED",
+      "detail.duplicate": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Нет товара, который и уложен, и отклонён одновременно",
+   "check": "test",
+   "why_check": "в ITEM.PLACED и ITEM.REJECTED пишется один и тот же id товара; совпадение id между размещённым и отклонённым запрещено условием none",
+   "expect": [
+    {
+     "none": {
+      "event": "ITEM.PLACED",
+      "detail.also_rejected": true
+     }
+    },
+    {
+     "none": {
+      "event": "ITEM.REJECTED",
+      "detail.also_placed": true
+     }
+    }
+   ]
+  }
+ ]
+}

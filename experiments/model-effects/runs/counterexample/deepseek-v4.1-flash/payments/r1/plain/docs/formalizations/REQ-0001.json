@@ -1,0 +1,60 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "req_text_sha256": "95f74497f76d5134362c558abc856fe587befee74670c09c45150ec837ebb19c",
+ "tier": "algorithmic",
+ "statement": "Платёж с уже встречавшимся `id` не меняет остатки, даже если первый был отклонён; его статус — `duplicate`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Повторный id получает статус duplicate и reason null, не изменяет остатки; это соблюдается и когда первый платёж с этим id был отклонён, и когда повтор сам содержал бы условие отказа.",
+   "check": "test",
+   "why_check": "В логе результат платежа содержит статус duplicate и признак неизменности баланса. Отдельная запись подтверждает повтор после отклонённого платежа, а также приоритет duplicate над условиями отказа. Записи об изменении баланса для duplicate запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.reason": null,
+      "detail.duplicate_of_rejected": true,
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.duplicate_request_has_reject_condition": true,
+      "detail.balance_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PAYMENT.RESULT",
+      "detail.status": "duplicate",
+      "detail.balance_changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BALANCE.UPDATED",
+      "detail.payment_status": "duplicate"
+     }
+    }
+   ]
+  }
+ ]
+}
