@@ -29,3 +29,6 @@ hr "semantic-judge: порог судьи из замера на подделк�
 
 hr "fault-catching: тесты против доказательств, сверка с сохранённым результатом"
 python3 fault-catching/run.py --check
+
+hr "model-effects: самопроверка протокола на поддельных ответах"
+(cd model-effects && python3 -m unittest -q test_effects)
