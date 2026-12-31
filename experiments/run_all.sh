@@ -32,3 +32,6 @@ python3 fault-catching/run.py --check
 
 hr "model-effects: самопроверка протокола на поддельных ответах"
 (cd model-effects && python3 -m unittest -q test_effects)
+
+hr "real-errors: самопроверка протокола на поддельном проекте"
+(cd real-errors && python3 -m unittest -q test_real)

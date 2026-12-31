@@ -1,0 +1,855 @@
+{
+ "repo": "https://github.com/Osmosy/vector-geo-site",
+ "head": "454149e1530cf7c4825bc02004593ba251226744",
+ "cases": [
+  {
+   "id": "fbeaf18",
+   "errata": [
+    "E-004",
+    "E-005"
+   ],
+   "fix": "fbeaf18a09669c792301467f2e7a3a0e512a68f0",
+   "base": "c4f193615a0192791897c5e2aacc46192eb10520",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/terrain.py",
+    "src/geosite/dem.py"
+   ],
+   "docs": [
+    "README.md"
+   ],
+   "old_tests": [
+    "tests/test_pack.py",
+    "tests/test_terrain.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [],
+   "leak": []
+  },
+  {
+   "id": "0e34ad1",
+   "errata": [
+    "E-001",
+    "E-002"
+   ],
+   "fix": "0e34ad1d4de5fe4828fbacdc68eefce1211eccd5",
+   "base": "fbeaf18a09669c792301467f2e7a3a0e512a68f0",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md"
+   ],
+   "old_tests": [
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "c80369c",
+   "errata": [
+    "E-003"
+   ],
+   "fix": "c80369cefe1ec9c3721187b35819ae45b3f68cc3",
+   "base": "0e34ad1d4de5fe4828fbacdc68eefce1211eccd5",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md"
+   ],
+   "old_tests": [
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "5df3ecd",
+   "errata": [
+    "E-006",
+    "E-007"
+   ],
+   "fix": "5df3ecd38003b69b171ffaf180b99e969c82b74a",
+   "base": "c80369cefe1ec9c3721187b35819ae45b3f68cc3",
+   "modules": [
+    "src/geosite/pack.py",
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md"
+   ],
+   "old_tests": [
+    "tests/test_pack.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_validate.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "8c4de7d",
+   "errata": [
+    "E-008"
+   ],
+   "fix": "8c4de7df28417711994b862c81185a62771c774b",
+   "base": "524f328f4e2852ee5f34b77396d442e444d86920",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md"
+   ],
+   "old_tests": [
+    "tests/test_golden.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_golden.py",
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "d1849d5",
+   "errata": [
+    "E-009"
+   ],
+   "fix": "d1849d5f5dea5e7a4e115310a1ce0fca1f18df50",
+   "base": "e444c6fa7468a03e0e6f7014f3409ef080fa9d41",
+   "modules": [
+    "src/geosite/validate.py",
+    "src/geosite/water_pack.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/water_mouth.md"
+   ],
+   "old_tests": [
+    "tests/test_pack.py",
+    "tests/test_validate.py"
+   ],
+   "fix_tests": [
+    "tests/test_pack.py",
+    "tests/test_validate.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "cc22586",
+   "errata": [
+    "E-010"
+   ],
+   "fix": "cc2258637569dc19c20883239aca528438fe2c62",
+   "base": "d1849d5f5dea5e7a4e115310a1ce0fca1f18df50",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/validate.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/water_mouth.md"
+   ],
+   "old_tests": [
+    "tests/test_golden.py",
+    "tests/test_pack.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "13ea7ca",
+   "errata": [
+    "E-011",
+    "E-012",
+    "E-013"
+   ],
+   "fix": "13ea7ca0822eff609127ae43e8f2448a0a0b60da",
+   "base": "1f466b7fea1c083bcaefa99950f27393b471b94f",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "7c29314",
+   "errata": [
+    "E-014"
+   ],
+   "fix": "7c29314113a478a3daed94ef740457a5be8215bd",
+   "base": "52452885208fe92471b7bb3475f76b05e7491d5f",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_golden.py",
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "5556bfa",
+   "errata": [
+    "E-015",
+    "E-016"
+   ],
+   "fix": "5556bfa99ea93a712c2e51c8b177668f4e0b3849",
+   "base": "60679dcc33fef5536dfe658eced76383c36e861d",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "d6c4073",
+   "errata": [
+    "E-017"
+   ],
+   "fix": "d6c40737188d4fabc2ddac124f271449f8bc2d92",
+   "base": "5a531ee31f3efd9a1a43ab0d65b64798f0c582b9",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "e34cda7",
+   "errata": [
+    "E-018"
+   ],
+   "fix": "e34cda7e551414a77394a0f7a9e3edd125061ecf",
+   "base": "90d2d2d62a0e7e91345e70faefbf3ba7a7e61c6b",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/pack.py",
+    "src/geosite/water_pack.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py",
+    "tests/test_water_share.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "7b4ddf1",
+   "errata": [
+    "E-020"
+   ],
+   "fix": "7b4ddf16e97c8f84c12a0954e39458fae3f5253d",
+   "base": "e34cda7e551414a77394a0f7a9e3edd125061ecf",
+   "modules": [
+    "src/geosite/validate.py",
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_validate.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "f212c11",
+   "errata": [
+    "E-021"
+   ],
+   "fix": "f212c116cda8968e67f31e87899669738464ab57",
+   "base": "7b4ddf16e97c8f84c12a0954e39458fae3f5253d",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "64ac1cc",
+   "errata": [
+    "E-022"
+   ],
+   "fix": "64ac1cc1454e37817f4058885e6c3ea102c41e9c",
+   "base": "ce9ac0a3b2fc77944b39cd61d2cf1c6c4062ac4f",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "b4ce521",
+   "errata": [
+    "E-023"
+   ],
+   "fix": "b4ce521988dee955e5cc508ebcedad5f53a52785",
+   "base": "37e7e267d3386a3ded1c99779d2dd0b3fa972b21",
+   "modules": [
+    "src/geosite/pack.py",
+    "src/geosite/dem.py",
+    "src/geosite/validate.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/dem.md",
+    "docs/calc/invariants.md"
+   ],
+   "old_tests": [
+    "tests/test_calibrate.py",
+    "tests/test_dem.py",
+    "tests/test_pack.py",
+    "tests/test_sun.py",
+    "tests/test_terrain.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_dem_meta.py",
+    "tests/test_pack.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "fde0a17",
+   "errata": [
+    "E-024"
+   ],
+   "fix": "fde0a171c66e9a48e79c04a1427266d710aaad2f",
+   "base": "da84afca6a96ddf850f42556743bfb5b2e32e33c",
+   "modules": [
+    "src/geosite/pack.py",
+    "src/geosite/validate.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md"
+   ],
+   "old_tests": [
+    "tests/test_pack.py",
+    "tests/test_validate.py"
+   ],
+   "fix_tests": [
+    "tests/test_pack.py",
+    "tests/test_validate.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "b1f7568",
+   "errata": [
+    "E-025"
+   ],
+   "fix": "b1f756849a7b9f695c908e4d1db7135724ebe20d",
+   "base": "de7daabf1d73792567b87d384ccff43d01ec1094",
+   "modules": [
+    "src/geosite/cli.py",
+    "src/geosite/pack.py",
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_dtm.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "ae861a4",
+   "errata": [
+    "E-026",
+    "E-032",
+    "E-033"
+   ],
+   "fix": "ae861a41af165c4d7ec6af346988c19bcc5fb832",
+   "base": "8de465981e46bce45ff9d89afa5b6231347540e2",
+   "modules": [
+    "src/geosite/dem.py",
+    "src/geosite/geo.py",
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/dem.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_climate.py",
+    "tests/test_dem.py",
+    "tests/test_dem_meta.py",
+    "tests/test_dtm.py",
+    "tests/test_geo.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_landcover.py",
+    "tests/test_pack.py",
+    "tests/test_sun.py",
+    "tests/test_terrain.py",
+    "tests/test_water.py",
+    "tests/test_water_share.py"
+   ],
+   "fix_tests": [
+    "tests/test_crs.py",
+    "tests/test_dem.py",
+    "tests/test_dtm.py",
+    "tests/test_golden.py",
+    "tests/test_landcover.py",
+    "tests/test_pack.py",
+    "tests/test_water.py",
+    "tests/test_water_share.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "5eb073a",
+   "errata": [
+    "E-027",
+    "E-028",
+    "E-029"
+   ],
+   "fix": "5eb073a66e7a83cbdd4d1470b96019d61bd5f862",
+   "base": "75ee38fdd95dc52971575cf5aafcad81b91918f6",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py",
+    "src/geosite/calibrate.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_calibrate.py",
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py",
+    "tests/test_world_names.py"
+   ],
+   "fix_tests": [
+    "tests/test_calibrate.py",
+    "tests/test_water.py",
+    "tests/test_world_smoke.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "a96c479",
+   "errata": [
+    "E-038"
+   ],
+   "fix": "a96c479d13dd4b88afc5ee3a3d409febc900c9c3",
+   "base": "c4320da6edd49620af1d92195a8f29b26c9deecf",
+   "modules": [
+    "src/geosite/cli.py",
+    "src/geosite/dtm.py",
+    "src/geosite/terrain.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/dtm.md",
+    "docs/calc/dtm_comparison.md",
+    "docs/calc/invariants.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_crs.py",
+    "tests/test_dtm.py",
+    "tests/test_gedtm30.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_pack.py",
+    "tests/test_terrain.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_golden_world.py",
+    "tests/test_sea.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "e98b4f5",
+   "errata": [
+    "E-034",
+    "E-039"
+   ],
+   "fix": "e98b4f5ff73497918629bd3a1f5e58dda486b827",
+   "base": "95412566962fe671ba4ab95270da280d1cc9c0f2",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/dem.py",
+    "src/geosite/geo.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/dem.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_climate.py",
+    "tests/test_crs.py",
+    "tests/test_dem.py",
+    "tests/test_dem_meta.py",
+    "tests/test_geo.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_landcover.py",
+    "tests/test_pack.py",
+    "tests/test_sun.py",
+    "tests/test_terrain.py",
+    "tests/test_water.py",
+    "tests/test_water_share.py",
+    "tests/test_world_names.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_golden.py",
+    "tests/test_golden_world.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "053cf5c",
+   "errata": [
+    "E-035",
+    "E-037",
+    "E-040",
+    "E-041",
+    "E-042",
+    "E-043",
+    "E-044"
+   ],
+   "fix": "053cf5cafb37559743b0f1b909ecfe114adaab5a",
+   "base": "6d6165adbc48f02af812f6eefb20fc25e1f91816",
+   "modules": [
+    "src/geosite/cli.py",
+    "src/geosite/pack.py",
+    "src/geosite/sea.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/sea.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_crs.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_pack.py",
+    "tests/test_sea.py",
+    "tests/test_skill_e2e.py",
+    "tests/test_water.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_crs.py",
+    "tests/test_pack.py",
+    "tests/test_pack_world_fields.py",
+    "tests/test_skill_e2e.py",
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "ba3f95f",
+   "errata": [
+    "E-045"
+   ],
+   "fix": "ba3f95fd7d60a26058d145a4ed36edf52fb1ab21",
+   "base": "359f7e9b0f6422febc1ea05c20a93b5c07e63732",
+   "modules": [
+    "src/geosite/cli.py",
+    "src/geosite/sea.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/sea.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_pack.py",
+    "tests/test_pack_world_fields.py",
+    "tests/test_sea.py",
+    "tests/test_skill_e2e.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_pack_world_fields.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "caef949",
+   "errata": [
+    "E-046"
+   ],
+   "fix": "caef9494794404d728302ec657538d08b686c07f",
+   "base": "2c4a5a5f4f6d04cac93600424faa0d9583444605",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_pack_world_fields.py",
+    "tests/test_skill_e2e.py",
+    "tests/test_water.py",
+    "tests/test_world_names.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_examples_fields.py",
+    "tests/test_golden_world.py",
+    "tests/test_pack_world_fields.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "e39cf20",
+   "errata": [
+    "E-047"
+   ],
+   "fix": "e39cf207e5870bbcc2bcdf6713c4e20396196e49",
+   "base": "a3b6172f8743847471ff0755c4ed3f90334c5b63",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py",
+    "tests/test_world_names.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": []
+  },
+  {
+   "id": "0a98be6",
+   "errata": [
+    "E-048"
+   ],
+   "fix": "0a98be69153c5e03a66681d09a373bf29ec8f80f",
+   "base": "c376cb7374b904a3236dcd97d8882c6d5d2e9a16",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_pack_world_fields.py",
+    "tests/test_skill_e2e.py",
+    "tests/test_water.py",
+    "tests/test_world_names.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_pack_world_fields.py",
+    "tests/test_water.py"
+   ],
+   "leak": []
+  }
+ ]
+}
