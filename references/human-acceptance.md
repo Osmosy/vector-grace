@@ -50,6 +50,8 @@ $G acceptance-check docs/acceptance/v1.4.md --log logs/run.jsonl
  "by": "agent:coder", "effect": "reversible", "why": "меняется одной настройкой"}
 ```
 
+Исключение — `"kind": "missing"`: само правило опирается на число, срок или роль, а в тексте их нет. Тут `effect` не помогает, отвечает только человек ([specification-questions.md](specification-questions.md)).
+
 Формализацию целиком по-прежнему одобряет человек (`approved_by`): агент может ошибиться и в самом `effect`.
 
 Поле `plain` — то же прочтение простыми словами. В листе показывается оно, потому что отвечает аналитик, а не программист.

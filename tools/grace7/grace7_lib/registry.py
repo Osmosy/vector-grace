@@ -37,6 +37,7 @@ SEMANTIC_VERDICTS = ("holds", "violated", "unclear")
 # что меняет выбор прочтения: same — поведение одинаково; reversible — отменить легко, человек увидит на приёмке.
 # Всё остальное, в том числе неуказанное, решает человек до кода.
 AGENT_EFFECTS = ("same", "reversible")
+CHOICE_KINDS = ("ambiguous", "missing")  # текст допускает два прочтения | в тексте нет нужных данных
 FORMALIZATIONS_REL = "docs/formalizations"
 
 
@@ -100,6 +101,11 @@ def formalization_findings(fz: dict, req: dict | None) -> list[Finding]:
         for i, c in enumerate(choices, 1):
             if not str(c.get("question", "")).strip() or not str(c.get("chosen", "")).strip():
                 f.append(Finding("BLOCK", "choice_unresolved", where, f"выбор {i}: нет вопроса или ответа"))
+            elif c.get("kind", "ambiguous") not in CHOICE_KINDS:
+                f.append(Finding("BLOCK", "bad_choice_kind", where, f"выбор {i}: kind вне {CHOICE_KINDS}"))
+            elif c.get("kind") == "missing" and not HUMAN_RE.match(str(c.get("by", ""))):
+                f.append(Finding("BLOCK", "choice_missing_data", where, f"выбор {i}: в требовании нет этих данных, ответить может только человек; "
+                                 "effect здесь не помогает: агент не выбирает прочтение, а придумывает требование"))
             elif AGENT_RE.match(str(c.get("by", ""))) and c.get("effect") in AGENT_EFFECTS:
                 if not str(c.get("why", "")).strip():
                     f.append(Finding("BLOCK", "choice_unresolved", where, f"выбор {i}: агент выбрал сам, но не написал why"))

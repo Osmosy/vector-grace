@@ -1615,6 +1615,18 @@ class Acceptance(Base):
         fz.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
         self.assertIn("REQ-0001: агент выбрал сам", self.sheet().read_text(encoding="utf-8"))
 
+    def test_missing_data_is_answered_only_by_a_human(self):
+        rec = json.loads((self.root / "docs/formalizations/REQ-0001.json").read_text(encoding="utf-8"))
+        req = grace7.load_registry(self.root / self.REG)["REQ-0001"]
+        cheap = {"effect": "reversible", "why": "проще отменить"}
+        for extra, want in (({"kind": "missing", "by": "agent:coder", **cheap}, {"choice_missing_data"}),
+                            ({"kind": "missing", "by": "human:analyst"}, set()),
+                            ({"kind": "missing", "by": "human:analyst", "chosen": ""}, {"choice_unresolved"}),
+                            ({"kind": "ambiguous", "by": "agent:coder", **cheap}, set()),
+                            ({"kind": "unknown", "by": "human:analyst"}, {"bad_choice_kind"})):
+            rec["choices"][0] = {"question": "Через сколько дней заявка просрочена?", "chosen": "30", **extra}
+            self.assertEqual({x.code for x in grace7.formalization_findings(rec, req)}, want, extra)
+
     def test_answers_must_be_committed_by_the_named_person(self):
         p = self.fill(self.sheet())
         who = self.tmp / "who.json"
