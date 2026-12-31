@@ -1,0 +1,113 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C13",
+   "text": "Номер каждой непрошедшей операции попадает в failed.",
+   "check": "test",
+   "why_check": "Событие APP.OP.RESULT для каждой операции содержит ok и listed_in_failed. Наличие записей ok=false, listed_in_failed=true и отсутствие записей ok=false, listed_in_failed=false показывают включение всех неуспешных номеров в failed.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.RESULT",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.ok": false,
+      "detail.listed_in_failed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESULT",
+      "detail.ok": false,
+      "detail.listed_in_failed": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C14",
+   "text": "Номер каждой прошедшей операции отсутствует в failed.",
+   "check": "test",
+   "why_check": "В событии APP.OP.RESULT прошедшая операция имеет ok=true и listed_in_failed=false. Отсутствие записей ok=true, listed_in_failed=true исключает попадание успешных номеров в failed.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.RESULT",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.ok": true,
+      "detail.listed_in_failed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESULT",
+      "detail.ok": true,
+      "detail.listed_in_failed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C15",
+   "text": "Итоговый список failed соответствует результатам операций, не содержит повторов и отсортирован по возрастанию номеров.",
+   "check": "test",
+   "why_check": "Событие APP.RUN.RESULT содержит сериализованный фактический список failed и вычисленные признаки соответствия результатам операций, уникальности и строгого возрастания. Наличие истинных признаков и отсутствие ложных доказывает требуемый вид итогового списка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN.RESULT",
+      "detail.failed_serialized": {
+       "exists": true
+      },
+      "detail.failed_count": {
+       "gte": 0
+      },
+      "detail.failed_matches_results": true,
+      "detail.failed_unique": true,
+      "detail.failed_strictly_ascending": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN.RESULT",
+      "detail.failed_matches_results": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN.RESULT",
+      "detail.failed_unique": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN.RESULT",
+      "detail.failed_strictly_ascending": false
+     }
+    }
+   ]
+  }
+ ]
+}

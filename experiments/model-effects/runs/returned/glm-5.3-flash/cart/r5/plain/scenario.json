@@ -1,0 +1,11 @@
+[
+  {"case": "example", "items": [{"sku": "a", "price": 500, "qty": 2}], "coupon": "SALE10", "member": false},
+  {"case": "coupon_floor", "items": [{"sku": "a", "price": 999, "qty": 1}], "coupon": "SALE10", "member": false},
+  {"case": "bad_coupon", "items": [{"sku": "a", "price": 500, "qty": 1}], "coupon": "MYSTERY", "member": false},
+  {"case": "member_no_coupon", "items": [{"sku": "a", "price": 999, "qty": 1}], "coupon": null, "member": true},
+  {"case": "member_with_coupon", "items": [{"sku": "a", "price": 500, "qty": 2}], "coupon": "SALE10", "member": true},
+  {"case": "no_discount", "items": [{"sku": "a", "price": 500, "qty": 1}], "coupon": null, "member": false},
+  {"case": "free_shipping", "items": [{"sku": "a", "price": 3200, "qty": 1}], "coupon": null, "member": false},
+  {"case": "free_shipping_edge", "items": [{"sku": "a", "price": 3000, "qty": 1}], "coupon": null, "member": false},
+  {"case": "empty_cart", "items": [], "coupon": null, "member": false}
+]

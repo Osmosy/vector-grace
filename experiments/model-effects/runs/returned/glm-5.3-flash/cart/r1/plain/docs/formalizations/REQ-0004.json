@@ -1,0 +1,85 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "Обычная доставка стоит 300",
+   "check": "test",
+   "why_check": "событие APP.SHIPPING фиксирует стоимость доставки",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.cost": 300
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "text": "При сумме после скидки 3000 и больше доставка бесплатна",
+   "check": "test",
+   "why_check": "событие APP.SHIPPING с нулевой стоимостью и порогом после скидки в detail",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.cost": 0,
+      "detail.after_discount": {
+       "gte": 3000
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "Порог проверяется по сумме после скидки, а не по subtotal",
+   "check": "test",
+   "why_check": "в логе видно и subtotal, и сумму после скидки; при subtotal=3000 и скидке 300 доставка платная (после скидки 2700 < 3000)",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.cost": 300,
+      "detail.after_discount": 2700
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "text": "За пустую корзину доставку не берут",
+   "check": "test",
+   "why_check": "для пустой корзины событие APP.SHIPPING имеет нулевую стоимость и признак empty",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.cost": 0,
+      "detail.empty": true
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

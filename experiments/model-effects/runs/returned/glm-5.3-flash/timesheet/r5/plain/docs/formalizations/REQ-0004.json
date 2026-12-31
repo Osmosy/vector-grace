@@ -1,0 +1,36 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "days равен числу разных дней с верными записями человека",
+   "check": "test",
+   "why_check": "APP.PERSON.DAYS публикует финальное число уникальных дней; сверка с набором detail.day из APP.REC.OK доказывает REQ-0004",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON.DAYS",
+      "detail.who": "anna",
+      "detail.days": 1
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

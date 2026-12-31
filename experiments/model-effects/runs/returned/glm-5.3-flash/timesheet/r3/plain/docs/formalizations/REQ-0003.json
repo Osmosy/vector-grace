@@ -1,0 +1,107 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "overtime считается по каждому дню как превышение дневной суммы над norm, недоработка другого дня её не уменьшает",
+   "check": "test",
+   "why_check": "APP.DAY.SUM логирует detail.overtime по каждому дню (только неотрицательное); у carl день с total=8 при norm=7 даёт overtime=1, а дни с total=2 и total=1 дают overtime=0 и не гасят переработку",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.SUM",
+      "detail.who": "carl",
+      "detail.day": 3,
+      "detail.total": 8,
+      "detail.overtime": 1
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DAY.SUM",
+      "detail.who": "carl",
+      "detail.day": 4,
+      "detail.total": 2,
+      "detail.overtime": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DAY.SUM",
+      "detail.who": "carl",
+      "detail.day": 5,
+      "detail.total": 1,
+      "detail.overtime": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PEOPLE.FINAL",
+      "detail.who": "carl",
+      "detail.overtime": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY.SUM",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Несколько записей за один день складываются до сравнения с norm",
+   "check": "test",
+   "why_check": "APP.DAY.SUM содержит detail.total — сумму по дню; для anna день 1 во втором входе даёт total=10 из записей 9 и 1, что видно как единственное событие с суммарным total",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.SUM",
+      "detail.who": "anna",
+      "detail.day": 1,
+      "detail.total": 10
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PEOPLE.FINAL",
+      "detail.who": "anna",
+      "detail.overtime": 2
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY.SUM",
+      "detail.total": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

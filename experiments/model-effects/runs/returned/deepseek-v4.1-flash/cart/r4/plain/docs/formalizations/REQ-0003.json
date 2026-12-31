@@ -1,0 +1,118 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Участник клуба без действующего купона получает 5 % от subtotal с отбрасыванием дробной части: при subtotal 1055 скидка равна 52.",
+   "check": "test",
+   "why_check": "В логе видно, что применился источник member с процентом 5, базой 1055 и суммой 52, то есть 52,75 усечено до 52.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.couponValid": false,
+      "detail.member": true,
+      "detail.source": "member",
+      "detail.percent": 5,
+      "detail.base": 1055,
+      "detail.amount": 52
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Если участнику передан недействующий купон OTHER10, он всё равно получает клубные 5 %.",
+   "check": "test",
+   "why_check": "Запись показывает, что OTHER10 не сработал как купон, но источник member с суммой 52 был выбран.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.coupon": "OTHER10",
+      "detail.couponValid": false,
+      "detail.member": true,
+      "detail.source": "member",
+      "detail.percent": 5,
+      "detail.base": 1055,
+      "detail.amount": 52
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "У участника с действующим купоном SALE10 применяется только купонная скидка 100, а клубная скидка не добавляется.",
+   "check": "test",
+   "why_check": "Запись содержит единственный источник coupon с суммой 100, а отсутствие записи member для SALE10 и отсутствие суммы больше 100 исключают сложение скидок.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.coupon": "SALE10",
+      "detail.couponValid": true,
+      "detail.member": true,
+      "detail.source": "coupon",
+      "detail.percent": 10,
+      "detail.base": 1000,
+      "detail.amount": 100
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.coupon": "SALE10",
+      "detail.source": "member"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.coupon": "SALE10",
+      "detail.member": true,
+      "detail.amount": {
+       "gt": 100
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Не участник клуба без купона не получает клубную скидку.",
+   "check": "test",
+   "why_check": "Запись показывает отсутствие источника скидки и нулевую сумму при member=false.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.couponValid": false,
+      "detail.member": false,
+      "detail.source": "none",
+      "detail.base": 1000,
+      "detail.amount": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

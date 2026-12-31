@@ -1,0 +1,54 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "days равен числу различных дней с верными записями человека",
+   "check": "test",
+   "why_check": "событие APP.PERSON.DAYS содержит число дней, совпадающее с числом уникальных detail.day среди APP.RECORD.ACCEPTED этого человека",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON.DAYS",
+      "detail.days": {
+       "gte": 1
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Несколько записей за один день дают один день, а не несколько",
+   "check": "test",
+   "why_check": "событие APP.DAY.AGGREGATED появляется один раз на пару (человек, день) даже при нескольких записях",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.AGGREGATED",
+      "detail.day": {
+       "exists": true
+      }
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

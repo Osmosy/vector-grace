@@ -1,0 +1,49 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`hours` — все часы человека по верным записям.",
+ "req_text_sha256": "44e5f7e2a457b0c3af6d82c106b0033a2f83d51638ab0aa6e3e6486d9febd425",
+ "tier": "algorithmic",
+ "statement": "`hours` — все часы человека по верным записям.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "hours человека равен сумме длительностей его верных записей",
+   "check": "test",
+   "why_check": "Каждая верная запись логируется как APP.REC.OK (who, hours), итог — APP.PERSON.RESULT; сумма OK-событий должна совпасть с hours в результате",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REC.OK",
+      "detail.who": {
+       "exists": true
+      },
+      "detail.hours": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PERSON.RESULT",
+      "detail.hours": {
+       "eq": 9
+      }
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,99 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "req_text_sha256": "d1d340feecb9daf41f85ab2408dc84d803b4759e65c10fcf36e94621f149ba2f",
+ "tier": "algorithmic",
+ "statement": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Купон SALE10 даёт скидку 10 % с отбрасыванием доли рубля",
+   "check": "test",
+   "why_check": "Для subtotal 1005 записана скидка 100, а не 100.5 или 101, что одновременно проверяет ставку 10 % и отбрасывание дробной части.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "sale10_floor",
+      "detail.coupon_present": true,
+      "detail.coupon": "SALE10",
+      "detail.subtotal": 1005,
+      "detail.discount": 100,
+      "detail.source": "COUPON",
+      "detail.applied": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "sale10_floor",
+      "detail.discount": {
+       "ne": 100
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Любой другой купон не даёт скидки; отсутствие купона также не даёт скидки",
+   "check": "test",
+   "why_check": "Сценарии с купоном OTHER и с coupon = null записывают нулевую скидку и признак неприменения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "other_coupon",
+      "detail.coupon_present": true,
+      "detail.coupon": "OTHER",
+      "detail.discount": 0,
+      "detail.source": "NONE",
+      "detail.applied": false
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "no_coupon_guest",
+      "detail.coupon_present": false,
+      "detail.discount": 0,
+      "detail.source": "NONE",
+      "detail.applied": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "other_coupon",
+      "detail.discount": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "no_coupon_guest",
+      "detail.discount": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

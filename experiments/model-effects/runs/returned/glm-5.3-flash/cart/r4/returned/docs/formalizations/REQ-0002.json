@@ -1,0 +1,76 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "req_text_sha256": "d1d340feecb9daf41f85ab2408dc84d803b4759e65c10fcf36e94621f149ba2f",
+ "tier": "algorithmic",
+ "statement": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "купон SALE10 даёт скидку floor(10% от subtotal)",
+   "check": "test",
+   "why_check": "в логе видна применённая скидка купона; для subtotal=1000 это ровно 100",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COUPON.APPLIED",
+      "detail.coupon": "SALE10",
+      "detail.discount": 100
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "неизвестный купон не даёт скидки",
+   "check": "test",
+   "why_check": "в логе видна запись об отклонённом купоне и итог с нулевой скидкой при этом купоне",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COUPON.REJECTED",
+      "detail.coupon": "BOGUS"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.TOTAL",
+      "detail.discount": 0,
+      "detail.has_coupon_discount": false
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "доли рубля при скидке купона отбрасываются",
+   "check": "test",
+   "why_check": "при subtotal=999 скидка должна быть floor(99.9)=99; в логе видно точное значение discount",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COUPON.APPLIED",
+      "detail.coupon": "SALE10",
+      "detail.subtotal": 999,
+      "detail.discount": 99
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая запись, у которой конец не позже начала, помечается как ошибочная, попадает в bad и исключается из учёта часов и дней.",
+   "check": "test",
+   "why_check": "События APP.RECORD_CHECKED и APP.BAD_INDEX фиксируют результат проверки каждой записи, её номер и решение о включении в bad и учёт.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RECORD_CHECKED",
+      "detail.end_lte_start": true,
+      "detail.in_bad": true,
+      "detail.counted": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_CHECKED",
+      "detail.end_lte_start": true,
+      "detail.in_bad": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_CHECKED",
+      "detail.end_lte_start": true,
+      "detail.counted": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_CHECKED",
+      "detail.end_lte_start": true,
+      "detail.counted_hours": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.BAD_INDEX",
+      "detail.index": {
+       "exists": true
+      },
+      "detail.zero_based": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BAD_INDEX",
+      "detail.zero_based": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_CHECKED",
+      "detail.end_lte_start": false,
+      "detail.in_bad": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Номера ошибочных записей в итоговом bad записаны по возрастанию и считаются с нуля.",
+   "check": "test",
+   "why_check": "Итоговое событие APP.RESULT фиксирует проверку порядка bad и нумерации с нуля; отсутствие неуспешной проверки подтверждает корректность.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.bad_order_ok": true,
+      "detail.bad_indexing_zero_based": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.bad_order_ok": false
+     }
+    }
+   ]
+  }
+ ]
+}

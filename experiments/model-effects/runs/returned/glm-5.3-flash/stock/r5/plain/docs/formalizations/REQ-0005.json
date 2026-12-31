@@ -1,0 +1,55 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C8",
+   "text": "Каждая непрошедшая операция попадает в failed с её номером, прошедшие — нет",
+   "check": "test",
+   "why_check": "APP.REJECT содержит detail.index; итоговый APP.RESULT содержит failed, совпадающий с набором индексов из APP.REJECT",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.failed": [
+       1,
+       3
+      ]
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECT",
+      "detail.index": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

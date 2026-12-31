@@ -1,0 +1,124 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Участник клуба без действующего купона получает 5 % от subtotal с отбрасыванием доли рубля",
+   "check": "test",
+   "why_check": "Для subtotal 1051 и участника без купона записана скидка 52, то есть floor(52.55), с источником MEMBER.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "member_no_coupon",
+      "detail.member": true,
+      "detail.coupon_active": false,
+      "detail.subtotal": 1051,
+      "detail.discount": 52,
+      "detail.source": "MEMBER",
+      "detail.member_applied": true,
+      "detail.coupon_applied": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "member_no_coupon",
+      "detail.discount": {
+       "ne": 52
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Скидка участника не складывается с действующим купоном: применяется только купон",
+   "check": "test",
+   "why_check": "Для участника с SALE10 и subtotal 1005 записана только купонная скидка 100; отдельная скидка участника равна нулю, суммарная скидка не увеличена.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "member_with_sale10",
+      "detail.member": true,
+      "detail.coupon_active": true,
+      "detail.coupon": "SALE10",
+      "detail.subtotal": 1005,
+      "detail.discount": 100,
+      "detail.source": "COUPON",
+      "detail.member_applied": false,
+      "detail.coupon_applied": true,
+      "detail.stacked": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "member_with_sale10",
+      "detail.discount": {
+       "ne": 100
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "member_with_sale10",
+      "detail.member_applied": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Недействующий купон не лишает участника скидки 5 %",
+   "check": "test",
+   "why_check": "С OTHER у участника нет действующего купона, поэтому лог показывает скидку MEMBER 50 и отсутствие купонной скидки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "member_with_invalid_coupon",
+      "detail.member": true,
+      "detail.coupon_present": true,
+      "detail.coupon": "OTHER",
+      "detail.coupon_active": false,
+      "detail.subtotal": 1000,
+      "detail.discount": 50,
+      "detail.source": "MEMBER",
+      "detail.member_applied": true,
+      "detail.coupon_applied": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.scenario": "member_with_invalid_coupon",
+      "detail.discount": {
+       "ne": 50
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

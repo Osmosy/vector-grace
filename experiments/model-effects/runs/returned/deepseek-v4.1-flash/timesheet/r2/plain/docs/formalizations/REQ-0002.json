@@ -1,0 +1,62 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`hours` — все часы человека по верным записям.",
+ "req_text_sha256": "44e5f7e2a457b0c3af6d82c106b0033a2f83d51638ab0aa6e3e6486d9febd425",
+ "tier": "algorithmic",
+ "statement": "`hours` — все часы человека по верным записям.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "hours человека равен сумме часов всех его верных записей.",
+   "check": "test",
+   "why_check": "Каждая верная запись отдельно добавляет часы, а APP.HOURS.AUDIT подтверждает, что итоговые значения people.hours сверены с суммой только верных записей.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON.HOURS.ADDED",
+      "detail.valid": true,
+      "detail.hours": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.HOURS.AUDIT",
+      "detail.reconciled": true,
+      "detail.only_valid_records": true,
+      "detail.sum_matches_person_totals": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PERSON.TOTAL",
+      "detail.hours": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.HOURS.ADDED",
+      "detail.valid": false
+     }
+    }
+   ]
+  }
+ ]
+}

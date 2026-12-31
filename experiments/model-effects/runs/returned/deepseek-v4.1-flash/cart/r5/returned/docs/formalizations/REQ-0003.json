@@ -1,0 +1,130 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Участник без купона при subtotal=1010 получает скидку 50, а не 51.",
+   "check": "test",
+   "why_check": "5% от 1010 составляет 50,5; скидка 50 подтверждает ставку 5% и отбрасывание дробной части.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.case": "member_no_coupon_floor",
+      "detail.member": true,
+      "detail.subtotal": 1010,
+      "detail.discount": 50
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.case": "member_no_coupon_floor",
+      "detail.discount": {
+       "ne": 50
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Участник с недействующим купоном WELCOME при subtotal=1000 получает клубную скидку 50.",
+   "check": "test",
+   "why_check": "Поскольку WELCOME не является действующим купоном, запись с member=true и скидкой 50 доказывает применение 5% к участнику.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.case": "member_with_inactive_coupon",
+      "detail.member": true,
+      "detail.coupon": "WELCOME",
+      "detail.subtotal": 1000,
+      "detail.discount": 50
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.case": "member_with_inactive_coupon",
+      "detail.discount": {
+       "ne": 50
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Участник с действующим SALE10 при subtotal=1000 получает скидку 100, а не 150.",
+   "check": "test",
+   "why_check": "Запись подтверждает, что при действующем купоне клубные 5% не добавляются к купонным 10%.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.case": "member_with_sale10_no_stack",
+      "detail.member": true,
+      "detail.coupon": "SALE10",
+      "detail.subtotal": 1000,
+      "detail.discount": 100
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.case": "member_with_sale10_no_stack",
+      "detail.discount": {
+       "ne": 100
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Не участник без купона при subtotal=1000 не получает скидку.",
+   "check": "test",
+   "why_check": "Нулевая скидка при member=false подтверждает, что клубные 5% не применяются ко всем покупателям.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.case": "non_member_no_coupon",
+      "detail.member": false,
+      "detail.subtotal": 1000,
+      "detail.discount": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.case": "non_member_no_coupon",
+      "detail.discount": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

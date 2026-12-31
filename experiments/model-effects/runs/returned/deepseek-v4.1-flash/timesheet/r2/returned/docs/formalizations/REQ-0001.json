@@ -1,0 +1,119 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Запись с концом не позже начала классифицируется как ошибочная, а классификация не противоречит этому условию.",
+   "check": "test",
+   "why_check": "В логе видно результат проверки каждой записи, поэтому можно убедиться, что все записи с end <= start помечены неверными и ни одна такая запись не помечена верной.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RECORD_VALIDATED",
+      "detail.end_le_start": true,
+      "detail.valid": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_VALIDATED",
+      "detail.end_le_start": true,
+      "detail.valid": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_VALIDATED",
+      "detail.end_le_start": false,
+      "detail.valid": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Список bad строится только из номеров ошибочных записей и упорядочен по возрастанию.",
+   "check": "test",
+   "why_check": "Событие сборки списка bad фиксирует источник индексов и порядок сортировки; отсутствие нарушения этих флагов показывает корректный состав и порядок bad.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BAD_LIST_BUILT",
+      "detail.only_rejected_indices": true,
+      "detail.sorted_ascending": true,
+      "detail.order": "index_asc"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BAD_LIST_BUILT",
+      "detail.only_rejected_indices": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BAD_LIST_BUILT",
+      "detail.sorted_ascending": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BAD_LIST_BUILT",
+      "detail.only_rejected_indices": true,
+      "detail.excluded_from_totals": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Ошибочная запись не участвует в подсчёте часов и дней.",
+   "check": "test",
+   "why_check": "Записи с признаком ошибочности не должны порождать события учёта, а события дневных и итоговых агрегатов не должны помечать такие данные как учтённые.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.RECORD_COUNTED",
+      "detail.valid": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_COUNTED",
+      "detail.end_le_start": true
+     }
+    },
+    {
+     "match": {
+      "event": "APP.BAD_LIST_BUILT",
+      "detail.excluded_from_totals": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.contains_invalid_record": true
+     }
+    }
+   ]
+  }
+ ]
+}

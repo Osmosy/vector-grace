@@ -1,0 +1,199 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Запись с концом раньше начала отклоняется, попадает в bad и не увеличивает часы и число дней.",
+   "check": "test",
+   "why_check": "В тестовом случае reject_before есть верная запись на 3 часа в день 1 и ошибочная запись во второй день; лог должен показать отклонение индекса 1, наличие его в bad и итог только 3 часа и 1 день.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RECORD.REJECTED",
+      "detail.case": "reject_before",
+      "detail.index": 1,
+      "detail.reason": "end_not_after_start"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OUTPUT.BAD",
+      "detail.case": "reject_before",
+      "detail.index": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RECORD.ACCEPTED",
+      "detail.case": "reject_before",
+      "detail.index": 1
+     }
+    },
+    {
+     "match": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "reject_before",
+      "detail.who": "anna",
+      "detail.hours": 3,
+      "detail.days": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "reject_before",
+      "detail.who": "anna",
+      "detail.hours": {
+       "ne": 3
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "reject_before",
+      "detail.who": "anna",
+      "detail.days": {
+       "ne": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Запись с концом, равным началу, также отклоняется и не учитывается в часах и днях.",
+   "check": "test",
+   "why_check": "В тестовом случае reject_equal к верной записи на 1 час добавлена нулевая запись в другой день; лог должен подтвердить отклонение, наличие в bad и итог 1 час и 1 день.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RECORD.REJECTED",
+      "detail.case": "reject_equal",
+      "detail.index": 1,
+      "detail.reason": "end_not_after_start"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OUTPUT.BAD",
+      "detail.case": "reject_equal",
+      "detail.index": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RECORD.ACCEPTED",
+      "detail.case": "reject_equal",
+      "detail.index": 1
+     }
+    },
+    {
+     "match": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "reject_equal",
+      "detail.who": "anna",
+      "detail.hours": 1,
+      "detail.days": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "reject_equal",
+      "detail.who": "anna",
+      "detail.hours": {
+       "ne": 1
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "reject_equal",
+      "detail.who": "anna",
+      "detail.days": {
+       "ne": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Номера ошибочных записей в bad расположены по возрастанию.",
+   "check": "test",
+   "why_check": "В тестовом случае bad_order ошибочными являются индексы 0 и 2; позиции в списке bad должны соответствовать 0 и 2 соответственно.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUTPUT.BAD",
+      "detail.case": "bad_order",
+      "detail.position": 0,
+      "detail.index": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OUTPUT.BAD",
+      "detail.case": "bad_order",
+      "detail.position": 1,
+      "detail.index": 2
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT.BAD",
+      "detail.case": "bad_order",
+      "detail.position": 0,
+      "detail.index": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT.BAD",
+      "detail.case": "bad_order",
+      "detail.position": 1,
+      "detail.index": {
+       "ne": 2
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT.BAD",
+      "detail.case": "bad_order",
+      "detail.position": {
+       "gte": 2
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

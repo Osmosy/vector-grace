@@ -1,0 +1,110 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая успешная операция in увеличивает свободный остаток ровно на количество операции и не меняет резерв.",
+   "check": "test",
+   "why_check": "В логе для успешного in видны исходное и итоговое значения, дельты свободного и резервного остатков, а также флаг точности изменения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.IN",
+      "detail.outcome": "applied",
+      "detail.free_equals_before_plus_qty": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OP.IN",
+      "detail.outcome": "applied",
+      "detail.free_delta": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.IN",
+      "detail.outcome": "applied",
+      "detail.free_equals_before_plus_qty": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.IN",
+      "detail.outcome": "applied",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.IN",
+      "detail.outcome": "applied",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Операция in может создать ранее отсутствующий товар, и все исходные и поступившие товары присутствуют в итоговом stock.",
+   "check": "test",
+   "why_check": "Лог фиксирует создание товара при in и проверяет наличие всех исходных и поступивших SKU в итоговом stock.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.IN",
+      "detail.outcome": "applied",
+      "detail.created": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OUTPUT",
+      "detail.stock_contains_all_initial_and_in_skus": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.IN",
+      "detail.outcome": "applied",
+      "detail.created": true,
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT",
+      "detail.stock_contains_all_initial_and_in_skus": false
+     }
+    }
+   ]
+  }
+ ]
+}

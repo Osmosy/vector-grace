@@ -1,0 +1,5 @@
+{"req_id": "REQ-0001", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается."}
+{"req_id": "REQ-0002", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "`hours` — все часы человека по верным записям."}
+{"req_id": "REQ-0003", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает."}
+{"req_id": "REQ-0004", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "`days` — сколько разных дней человек работал."}
+{"req_id": "REQ-0005", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Человека без единой верной записи в `people` нет."}

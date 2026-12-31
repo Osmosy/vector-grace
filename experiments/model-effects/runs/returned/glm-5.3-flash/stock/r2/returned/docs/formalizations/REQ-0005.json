@@ -1,0 +1,73 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C14",
+   "text": "Каждая непрошедшая операция попадает в failed, прошедшая — нет",
+   "check": "test",
+   "why_check": "каждое APP.OP.FAILED содержит detail.index; финальное событие APP.FAILED.LIST содержит ровно эти индексы по возрастанию",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.FAILED",
+      "detail.index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.FAILED.LIST",
+      "detail.indices": [
+       2
+      ],
+      "detail.sorted": true
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C15",
+   "text": "Непрошедшая операция не меняет остатки",
+   "check": "test",
+   "why_check": "для каждого APP.OP.FAILED состояние остаётся прежним; в APP.STOCK.FINAL остатки совпадают с ожидаемыми",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.FAILED",
+      "detail.index": {
+       "exists": 1
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.STOCK.FINAL",
+      "detail.sku": "a",
+      "detail.free": 5,
+      "detail.reserved": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

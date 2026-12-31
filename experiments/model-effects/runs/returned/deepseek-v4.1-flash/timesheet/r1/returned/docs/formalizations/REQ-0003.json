@@ -1,0 +1,105 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Записи одного человека за один день суммируются, после чего переработка за этот день считается как превышение суммарных часов над нормой.",
+   "check": "test",
+   "why_check": "APP.DAY_TOTAL содержит число вошедших в день записей, разницу часов с суммой записей и разницу переработки с формулой max(0, сумма_часов - норма).",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY_TOTAL",
+      "detail.record_count": {
+       "gt": 1
+      },
+      "detail.hours_record_delta": 0,
+      "detail.overtime_formula_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.hours_record_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.overtime_formula_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.day_overtime": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Недоработка в один день не уменьшает переработку, накопленную в другой день.",
+   "check": "test",
+   "why_check": "События APP.DAY_TOTAL показывают нулевую переработку в неполный день, а APP.PERSON_TOTAL фиксирует нулевую разницу между общей переработкой и суммой дневных переработок и отсутствие меж­дневного уменьшения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY_TOTAL",
+      "detail.under_norm": true,
+      "detail.day_overtime": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.has_over_norm_day": true,
+      "detail.has_under_norm_day": true,
+      "detail.overtime_delta_from_days": 0,
+      "detail.overtime": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.overtime_delta_from_days": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.cross_day_reduction_applied": true
+     }
+    }
+   ]
+  }
+ ]
+}

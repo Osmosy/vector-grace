@@ -1,0 +1,9 @@
+[
+  {"items": [{"sku": "a", "price": 500, "qty": 2}], "coupon": "SALE10", "member": false},
+  {"items": [{"sku": "a", "price": 500, "qty": 2}], "coupon": "NOPE", "member": false},
+  {"items": [{"sku": "a", "price": 500, "qty": 2}], "coupon": null, "member": true},
+  {"items": [{"sku": "a", "price": 500, "qty": 2}], "coupon": "SALE10", "member": true},
+  {"items": [{"sku": "b", "price": 1600, "qty": 1}, {"sku": "c", "price": 1600, "qty": 1}], "coupon": null, "member": false},
+  {"items": [{"sku": "d", "price": 1600, "qty": 2}], "coupon": null, "member": false},
+  {"items": [], "coupon": null, "member": false}
+]

@@ -1,0 +1,114 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "req_text_sha256": "369bd8f5f21db498649f3b8137f9a9964194506251efedc93e9f823950baa0fc",
+ "tier": "algorithmic",
+ "statement": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C8",
+   "text": "Прошедшая операция cancel возвращает ровно qty из резерва в свободный остаток.",
+   "check": "test",
+   "why_check": "APP.CANCEL_APPLIED фиксирует положительное изменение free, отрицательное изменение reserved, равенство возвращённого количества qty и неотрицательные остатки; запрещены успешные cancel без активного резерва.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANCEL_APPLIED",
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.reserved_delta": {
+       "lt": 0
+      },
+      "detail.qty_returned": true,
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.reserved_after": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL_APPLIED",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL_APPLIED",
+      "detail.reserved_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL_APPLIED",
+      "detail.reserved_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL_APPLIED",
+      "detail.qty_returned": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL_APPLIED",
+      "detail.reservation_active_before": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Операция cancel без действующего резерва не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "Запись APP.CANCEL_REJECTED с причиной no_active_reservation и state_unchanged подтверждает отказ без изменения остатков; записи с признаком изменения состояния запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANCEL_REJECTED",
+      "detail.reason": "no_active_reservation",
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL_REJECTED",
+      "detail.state_unchanged": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL_APPLIED",
+      "detail.precondition_ok": false
+     }
+    }
+   ]
+  }
+ ]
+}

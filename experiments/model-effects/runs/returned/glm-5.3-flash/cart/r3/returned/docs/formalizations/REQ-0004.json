@@ -1,0 +1,60 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Доставка 300, но 0 если (subtotal - discount) >= 3000; для пустой корзины доставка 0",
+   "check": "test",
+   "why_check": "в логе фиксируется решение о доставке с порогом и признаком пустой корзины",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.amount": 300,
+      "detail.reason": "standard"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.amount": 0,
+      "detail.reason": "threshold"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.amount": 0,
+      "detail.reason": "empty"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.amount": {
+       "gt": 300
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,181 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Операции нумеруются с нуля.",
+   "check": "test",
+   "why_check": "Наличие записи операции с индексом 0 и отсутствие отрицательных или пропущенных индексов подтверждает нумерацию с нуля.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.RECORDED",
+      "detail.index": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.RECORDED",
+      "detail.index": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.RECORDED",
+      "detail.index": {
+       "exists": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Номер каждой непрошедшей операции присутствует в failed.",
+   "check": "test",
+   "why_check": "Для каждого отказа фиксируется membership-признак относительно итогового списка failed, а каждый элемент failed имеет признак непрошедшей операции.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.FAILED",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.listed_in_failed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.FAILED",
+      "detail.listed_in_failed": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.FAILED",
+      "detail.listed_in_failed": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.FAILED.INDEX",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.operation_passed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.FAILED.INDEX",
+      "detail.operation_passed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FAILED.INDEX",
+      "detail.operation_passed": {
+       "exists": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Номера прошедших операций отсутствуют в failed.",
+   "check": "test",
+   "why_check": "Для каждой успешной операции фиксируется отсутствие в failed; никакой элемент failed не может относиться к прошедшей операции.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.PASSED",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.listed_in_failed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.PASSED",
+      "detail.listed_in_failed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.PASSED",
+      "detail.listed_in_failed": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FAILED.INDEX",
+      "detail.operation_passed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Итоговый failed отсортирован по возрастанию и не содержит дубликатов.",
+   "check": "test",
+   "why_check": "Сводная запись фиксирует проверку порядка и уникальности итогового списка failed.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT.SUMMARY",
+      "detail.failed_order": "ASCENDING",
+      "detail.failed_unique": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT.SUMMARY",
+      "detail.failed_order": {
+       "ne": "ASCENDING"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT.SUMMARY",
+      "detail.failed_unique": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FAILED.INDEX",
+      "detail.out_of_order": true
+     }
+    }
+   ]
+  }
+ ]
+}

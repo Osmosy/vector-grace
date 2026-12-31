@@ -1,0 +1,96 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Человека без единой верной записи в `people` нет.",
+ "req_text_sha256": "2a85b46cc864facb18d01eb990d5b90dc15e9e994382212e5c9e2df1e490d16a",
+ "tier": "algorithmic",
+ "statement": "Человека без единой верной записи в `people` нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C11",
+   "text": "Человек без единой верной записи исключается из people, часов и дней.",
+   "check": "test",
+   "why_check": "Лог содержит явное исключение человека с нулём верных записей и запрещает для такого случая ложные признаки включения или сводку с нулём записей.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.EXCLUDED",
+      "detail.reason": "NO_VALID_RECORDS",
+      "detail.validRecordCount": 0,
+      "detail.inPeople": false,
+      "detail.inHours": false,
+      "detail.inDays": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.EXCLUDED",
+      "detail.validRecordCount": 0,
+      "detail.inPeople": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSONSUMMARY",
+      "detail.validRecordCount": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "В итоговом people остаются только люди, у которых есть хотя бы одна верная запись.",
+   "check": "test",
+   "why_check": "Итоговое событие подтверждает фильтрацию, а наличие сводок только с положительным числом верных записей и отсутствие противоречащих признаков доказывают результат.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PEOPLERESULT",
+      "detail.onlyPeopleWithValidRecords": true,
+      "detail.zeroValidPeopleExcluded": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PERSONSUMMARY",
+      "detail.inPeople": true,
+      "detail.validRecordCount": {
+       "gte": 1
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PEOPLERESULT",
+      "detail.onlyPeopleWithValidRecords": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PEOPLERESULT",
+      "detail.zeroValidPeopleExcluded": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PEOPLERESULT",
+      "detail.zeroValidIncluded": true
+     }
+    }
+   ]
+  }
+ ]
+}

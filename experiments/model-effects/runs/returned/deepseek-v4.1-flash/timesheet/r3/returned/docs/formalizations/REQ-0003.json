@@ -1,0 +1,129 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Записи одного человека за один день сначала складываются, и только затем определяется переработка.",
+   "check": "test",
+   "why_check": "Дневной итог содержит число объединённых записей и правило расчёта, а дневной аудит содержит флаг объединения до расчёта переработки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.TOTAL",
+      "detail.record_count": {
+       "gte": 2
+      },
+      "detail.overtime_rule": "SUM_THEN_EXCESS_OVER_NORM",
+      "detail.norm": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DAY.AUDITED",
+      "detail.records_combined_before_overtime": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY.AUDITED",
+      "detail.records_combined_before_overtime": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY.TOTAL",
+      "detail.overtime_rule": {
+       "ne": "SUM_THEN_EXCESS_OVER_NORM"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Переработка за день равна max(0, суммарные часы дня - norm) и никогда не отрицательна.",
+   "check": "test",
+   "why_check": "Дневной итог содержит переработку и норму, а аудит содержит результат проверки формулы; отсутствие отрицательных значений и ложных результатов подтверждает правило.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.TOTAL",
+      "detail.overtime": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY.TOTAL",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.DAY.AUDITED",
+      "detail.overtime_equals_positive_excess": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY.AUDITED",
+      "detail.overtime_equals_positive_excess": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Итоговая переработка человека равна сумме переработок по его дням; недоработка одного дня не уменьшает переработку другого дня.",
+   "check": "test",
+   "why_check": "Суммирование только неотрицательных дневных переработок фиксируется отдельным аудитом итога человека; отсутствие отрицательной итоговой переработки исключает взаимозачёт дней.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON.AUDITED",
+      "detail.overtime_equals_day_overtime_sum": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.AUDITED",
+      "detail.overtime_equals_day_overtime_sum": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

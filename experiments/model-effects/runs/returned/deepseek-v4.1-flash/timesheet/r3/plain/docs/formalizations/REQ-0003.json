@@ -1,0 +1,128 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Переработка за день равна max(0, сумма часов всех верных записей этого человека за день минус norm).",
+   "check": "test",
+   "why_check": "APP.DAY_SUMMARY фиксирует итог по паре who/day и переработку только после сложения всех записей дня; APP.OVERTIME_AUDIT содержит сравнение фактической переработки с правилом. APP.CHECK_RESULT с кодом DAILY_OVERTIME_RULE подтверждает, что все дни рассчитаны именно по этому правилу, а запреты исключают отрицательную переработку и расчёт не из дневной суммы.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "DAILY_OVERTIME_RULE",
+      "detail.ok": true,
+      "detail.violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "DAILY_OVERTIME_RULE",
+      "detail.ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "DAILY_OVERTIME_RULE",
+      "detail.violations": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_SUMMARY",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIME_AUDIT",
+      "detail.equal": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIME_AUDIT",
+      "detail.basis": {
+       "ne": "sum_valid_records_for_who_day"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Недоработка в один день не уменьшает переработку в другой день, а итоговая overtime человека равна сумме дневных переработок.",
+   "check": "test",
+   "why_check": "APP.OVERTIME_AUDIT показывает, что расчёт каждого дня использует только записи этого дня. APP.PERSON_OVERTIME_AUDIT сравнивает итоговую overtime человека с суммой дневных overtime. APP.CHECK_RESULT с кодом OVERTIME_NOT_OFFSET_ACROSS_DAYS подтверждает отсутствие междневного уменьшения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "OVERTIME_NOT_OFFSET_ACROSS_DAYS",
+      "detail.ok": true,
+      "detail.violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "OVERTIME_NOT_OFFSET_ACROSS_DAYS",
+      "detail.ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "OVERTIME_NOT_OFFSET_ACROSS_DAYS",
+      "detail.violations": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIME_AUDIT",
+      "detail.used_other_day": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_OVERTIME_AUDIT",
+      "detail.equal_to_sum_day_overtime": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_SUMMARY",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

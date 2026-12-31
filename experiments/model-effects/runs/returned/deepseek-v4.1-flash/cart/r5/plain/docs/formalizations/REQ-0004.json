@@ -1,0 +1,144 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Если после скидки остаётся 905 (< 3000), доставка равна 300.",
+   "check": "test",
+   "why_check": "APP.CART фиксирует сумму после скидки 905 и shipping=300. Запрет иного значения shipping для этого случая подтверждает стандартную стоимость доставки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": "SALE10",
+      "detail.member": false,
+      "detail.after_discount": 905,
+      "detail.shipping": 300
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": "SALE10",
+      "detail.member": false,
+      "detail.after_discount": 905,
+      "detail.shipping": {
+       "ne": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Если после скидки ровно 3000, доставка равна 0, включая граничное значение.",
+   "check": "test",
+   "why_check": "APP.CART фиксирует after_discount=3000 и shipping=0. Совпадение на границе доказывает условие «3000 или больше».",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.subtotal": 3000,
+      "detail.coupon": null,
+      "detail.member": false,
+      "detail.after_discount": 3000,
+      "detail.shipping": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.subtotal": 3000,
+      "detail.coupon": null,
+      "detail.member": false,
+      "detail.after_discount": 3000,
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "При subtotal 3000 и SALE10 сумма после скидки равна 2700, поэтому доставка стоит 300, а не 0.",
+   "check": "test",
+   "why_check": "APP.CART фиксирует after_discount=2700 и shipping=300. Это доказывает, что порог проверяется после скидки, а не по исходному subtotal.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.subtotal": 3000,
+      "detail.coupon": "SALE10",
+      "detail.member": false,
+      "detail.after_discount": 2700,
+      "detail.shipping": 300
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.subtotal": 3000,
+      "detail.coupon": "SALE10",
+      "detail.member": false,
+      "detail.after_discount": 2700,
+      "detail.shipping": {
+       "ne": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Для пустой корзины доставка равна 0.",
+   "check": "test",
+   "why_check": "APP.CART для пустой корзины фиксирует item_count=0, subtotal=0 и shipping=0. Запрет ненулевой доставки в этом случае доказывает отдельное правило для пустой корзины.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.item_count": 0,
+      "detail.subtotal": 0,
+      "detail.coupon": null,
+      "detail.member": false,
+      "detail.shipping": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.item_count": 0,
+      "detail.subtotal": 0,
+      "detail.coupon": null,
+      "detail.member": false,
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

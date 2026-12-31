@@ -1,0 +1,180 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "req_text_sha256": "94d659ad2771e7cd9becd0682573bf09db6160677395543cbd4e66ce65a55746",
+ "tier": "algorithmic",
+ "statement": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешная операция out списывает только свободный остаток и никогда не допускает отрицательного свободного остатка.",
+   "check": "test",
+   "why_check": "Отрицательная дельта free, нулевая дельта reserved и проверка неотрицательности после операции показывают источник и допустимость списания.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT.APPLIED",
+      "detail.debit_source": "FREE",
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": 0,
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.accounting_ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT.APPLIED",
+      "detail.debit_source": {
+       "ne": "FREE"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT.APPLIED",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT.APPLIED",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT.APPLIED",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT.APPLIED",
+      "detail.accounting_ok": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Свободный остаток можно списать полностью до нуля.",
+   "check": "test",
+   "why_check": "Успешное out с положительным остатком до операции и нулевым после неё доказывает допустимость границы нуля.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT.APPLIED",
+      "detail.free_before": {
+       "gt": 0
+      },
+      "detail.free_after": 0,
+      "detail.qty": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "out при нехватке свободного остатка не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "Запись отказа с причиной INSUFFICIENT_FREE и нулевыми дельтами показывает, что операция отклонена без изменения склада.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT.REJECTED",
+      "detail.reason": "INSUFFICIENT_FREE",
+      "detail.changed": false,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT.REJECTED",
+      "detail.reason": "INSUFFICIENT_FREE",
+      "detail.changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT.REJECTED",
+      "detail.reason": "INSUFFICIENT_FREE",
+      "detail.free_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT.REJECTED",
+      "detail.reason": "INSUFFICIENT_FREE",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "out отсутствующего товара не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "Отказ MISSING_SKU с признаком отсутствия товара и нулевыми дельтами доказывает обработку отсутствующего SKU.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT.REJECTED",
+      "detail.reason": "MISSING_SKU",
+      "detail.sku_existed": false,
+      "detail.changed": false,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OUT.APPLIED",
+      "detail.sku_existed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT.APPLIED",
+      "detail.sku_existed": false
+     }
+    }
+   ]
+  }
+ ]
+}

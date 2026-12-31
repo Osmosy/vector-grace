@@ -1,0 +1,160 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешный reserve переносит qty из свободного остатка в резерв и не допускает отрицательного свободного остатка.",
+   "check": "test",
+   "why_check": "Отрицательная дельта free, положительная дельта reserved, неотрицательный free_after и признак сохранения баланса показывают корректный перенос.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": {
+       "gt": 0
+      },
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.reservation_active": true,
+      "detail.accounting_ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.reserved_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.accounting_ok": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "reserve при нехватке свободного остатка не проходит и не меняет остатки.",
+   "check": "test",
+   "why_check": "Отказ INSUFFICIENT_FREE с нулевыми дельтами подтверждает отклонение без побочных эффектов.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "INSUFFICIENT_FREE",
+      "detail.changed": false,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "INSUFFICIENT_FREE",
+      "detail.changed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "reserve отсутствующего товара не проходит и не меняет остатки.",
+   "check": "test",
+   "why_check": "Отказ MISSING_SKU с нулевыми дельтами подтверждает обработку отсутствующего SKU.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "MISSING_SKU",
+      "detail.changed": false,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "MISSING_SKU",
+      "detail.changed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "reserve с уже действующим id не проходит, не создаёт дубликат и не меняет остатки.",
+   "check": "test",
+   "why_check": "Отказ DUPLICATE_ACTIVE_ID с признаком существующего активного резерва и нулевыми дельтами доказывает запрет дубликата.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "DUPLICATE_ACTIVE_ID",
+      "detail.existing_reservation_active": true,
+      "detail.changed": false,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.existing_reservation_active": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "DUPLICATE_ACTIVE_ID",
+      "detail.changed": true
+     }
+    }
+   ]
+  }
+ ]
+}

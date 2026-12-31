@@ -1,0 +1,94 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая прошедшая операция in увеличивает свободный остаток ровно на количество операции.",
+   "check": "test",
+   "why_check": "В записи APP.IN_APPLIED зафиксированы количество и фактическое изменение свободного остатка; ненулевой положительный free_delta и признак равенства изменению количества доказывают увеличение ровно на qty.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN_APPLIED",
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.qty_equals_delta": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.IN_APPLIED",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.IN_APPLIED",
+      "detail.qty_equals_delta": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Операция in для отсутствовавшего товара создаёт товар, и он остаётся в итоговом stock.",
+   "check": "test",
+   "why_check": "Запись о создании отсутствовавшего SKU и итоговая запись о наличии всех поступивших SKU показывают, что новый товар создан и не потерян в результате.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN_APPLIED",
+      "detail.was_missing": true,
+      "detail.created_sku": true,
+      "detail.free_after": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.IN_APPLIED",
+      "detail.was_missing": true,
+      "detail.created_sku": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RESULT_EMITTED",
+      "detail.all_arrived_skus_present": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT_EMITTED",
+      "detail.all_arrived_skus_present": false
+     }
+    }
+   ]
+  }
+ ]
+}

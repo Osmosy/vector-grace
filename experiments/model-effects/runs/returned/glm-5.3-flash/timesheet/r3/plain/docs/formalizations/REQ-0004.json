@@ -1,0 +1,68 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "days равен числу разных дней с верными записями человека",
+   "check": "test",
+   "why_check": "APP.DAY.SUM логируется ровно один раз на пару (человек, день); у carl три разных дня — detail.days в APP.PEOPLE.FINAL равно 3",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.SUM",
+      "detail.who": "carl",
+      "detail.day": 3
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DAY.SUM",
+      "detail.who": "carl",
+      "detail.day": 4
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DAY.SUM",
+      "detail.who": "carl",
+      "detail.day": 5
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PEOPLE.FINAL",
+      "detail.who": "carl",
+      "detail.days": 3
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PEOPLE.FINAL",
+      "detail.who": "anna",
+      "detail.days": 1
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

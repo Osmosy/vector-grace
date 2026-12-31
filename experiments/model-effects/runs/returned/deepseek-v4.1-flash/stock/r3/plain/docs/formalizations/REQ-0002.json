@@ -1,0 +1,176 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "req_text_sha256": "94d659ad2771e7cd9becd0682573bf09db6160677395543cbd4e66ce65a55746",
+ "tier": "algorithmic",
+ "statement": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешная операция out списывает количество только из свободного остатка, уменьшая его ровно на qty и не изменяя резерв.",
+   "check": "test",
+   "why_check": "Событие APP.OUT для применённой операции фиксирует источник free, отрицательную дельту свободного остатка, нулевую дельту резерва и точное совпадение дельты с qty; запрещающие условия исключают списание из резерва и неверную величину.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT",
+      "detail.status": "applied",
+      "detail.source": "free",
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": 0,
+      "detail.delta_eq_qty": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.status": "applied",
+      "detail.source": {
+       "ne": "free"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.status": "applied",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.status": "applied",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.status": "applied",
+      "detail.delta_eq_qty": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.status": "applied",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Свободный остаток разрешено списать полностью до нуля.",
+   "check": "test",
+   "why_check": "В логе должна присутствовать применённая операция out, после которой свободный остаток равен нулю, и не должно быть успешного списания в отрицательный остаток.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT",
+      "detail.status": "applied",
+      "detail.free_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.status": "applied",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "При нехватке свободного остатка операция out отклоняется и не изменяет остатки.",
+   "check": "test",
+   "why_check": "В логе должно быть отклонение с причиной insufficient_free и подтверждением неизменности состояния; записи об изменении остатка при таком отказе запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT",
+      "detail.status": "rejected",
+      "detail.reason": "insufficient_free",
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.status": "rejected",
+      "detail.state_unchanged": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.status": "rejected",
+      "detail.free_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.status": "rejected",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "При отсутствии товара операция out отклоняется без изменения состояния.",
+   "check": "test",
+   "why_check": "В логе должно быть отклонение out для неизвестного товара с признаком неизменности состояния, а не создание отрицательного или нулевого остатка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT",
+      "detail.status": "rejected",
+      "detail.reason": "unknown_sku",
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.status": "rejected",
+      "detail.reason": "unknown_sku",
+      "detail.state_unchanged": false
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,145 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Успешная операция reserve переносит количество из свободного остатка в резерв и делает резерв с указанным id действующим.",
+   "check": "test",
+   "why_check": "Событие APP.RESERVE.APPLIED содержит отрицательный free_delta, положительный reserved_delta, признак равенства переносимого количества qty и active_after=true. Это показывает переход свободного остатка в активный резерв.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.reserve_id": {
+       "exists": true
+      },
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": {
+       "gt": 0
+      },
+      "detail.transfer_matches_qty": true,
+      "detail.active_after": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.transfer_matches_qty": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.active_after": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "При нехватке свободного остатка reserve не проходит и не меняет остатки.",
+   "check": "test",
+   "why_check": "Событие APP.RESERVE.REJECTED с причиной insufficient_free, положительным shortfall и нулевыми изменениями свободного и зарезервированного остатков фиксирует отказ без побочного эффекта.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "insufficient_free",
+      "detail.shortfall": {
+       "gt": 0
+      },
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0,
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "insufficient_free",
+      "detail.changed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Reserve для отсутствующего товара не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "Событие APP.RESERVE.REJECTED с причиной unknown_sku и нулевыми изменениями остатков фиксирует отказ для отсутствующего товара.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "unknown_sku",
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0,
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "unknown_sku",
+      "detail.changed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Reserve с уже действующим id не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "Событие APP.RESERVE.REJECTED с причиной duplicate_active_id и active_before=true фиксирует обнаружение действующего резерва. Нулевые изменения и отсутствие успешного reserve с active_before=true подтверждают отказ.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "duplicate_active_id",
+      "detail.active_before": true,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0,
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": "duplicate_active_id",
+      "detail.changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.active_before": true
+     }
+    }
+   ]
+  }
+ ]
+}

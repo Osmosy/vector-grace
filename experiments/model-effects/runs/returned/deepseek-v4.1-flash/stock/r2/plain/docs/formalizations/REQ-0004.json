@@ -1,0 +1,121 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "req_text_sha256": "369bd8f5f21db498649f3b8137f9a9964194506251efedc93e9f823950baa0fc",
+ "tier": "algorithmic",
+ "statement": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "Успешный cancel возвращает всё количество действующего резерва в свободный остаток и снимает резерв.",
+   "check": "test",
+   "why_check": "Запись показывает положительную дельту free, отрицательную дельту reserved, точный возврат положительного returned_qty, неотрицательные итоги и reservation_active=false. Запреты неверных дельт и сохранения активности доказывают полный возврат и удаление резерва.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.APPLIED",
+      "detail.op": "cancel",
+      "detail.id": {
+       "exists": true
+      },
+      "detail.effect": "reserved_to_free_qty",
+      "detail.exact_return": true,
+      "detail.returned_qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.reserved_delta": {
+       "lt": 0
+      },
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.reserved_after": {
+       "gte": 0
+      },
+      "detail.reservation_active": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "cancel",
+      "detail.effect": {
+       "ne": "reserved_to_free_qty"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "cancel",
+      "detail.exact_return": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "cancel",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "cancel",
+      "detail.reserved_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "cancel",
+      "detail.reservation_active": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "text": "Cancel без действующего резерва с указанным id не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "Отказ no_active_reservation с changed=false подтверждает обработку отсутствующего или уже снятого резерва. Отсутствие отказов cancel с changed=true гарантирует, что склад не был изменён.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.op": "cancel",
+      "detail.reason": "no_active_reservation",
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.op": "cancel",
+      "detail.changed": true
+     }
+    }
+   ]
+  }
+ ]
+}

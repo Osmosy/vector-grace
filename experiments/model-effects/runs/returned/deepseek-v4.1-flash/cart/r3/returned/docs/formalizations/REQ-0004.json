@@ -1,0 +1,123 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Доставка рассчитывается по сумме после скидки с порогом 3000 рублей и принимает только допустимые значения.",
+   "check": "test",
+   "why_check": "APP.SHIPPING фиксирует сумму после скидки, порог, признак пустой корзины и итоговую доставку. Флаг shipping_rule_ok подтверждает выполнение правила, а запреты исключают значения вне допустимых.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.shipping_rule_ok": true,
+      "detail.empty_cart": {
+       "exists": true
+      },
+      "detail.post_discount": {
+       "exists": true
+      },
+      "detail.threshold": 3000,
+      "detail.shipping": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.shipping_rule_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.shipping": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.shipping": {
+       "gt": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Для непустой корзины с суммой после скидки меньше 3000 доставка равна 300 рублям.",
+   "check": "test",
+   "why_check": "Запрещена любая запись непустой корзины с post_discount < 3000, где shipping не равен 300.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.empty_cart": false,
+      "detail.post_discount": {
+       "lt": 3000
+      },
+      "detail.shipping": {
+       "ne": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Если сумма после скидки равна 3000 или больше, доставка бесплатная.",
+   "check": "test",
+   "why_check": "Запрещена любая запись с post_discount >= 3000, где shipping не равен нулю.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.post_discount": {
+       "gte": 3000
+      },
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Для пустой корзины доставка не взимается.",
+   "check": "test",
+   "why_check": "Запрещена запись с empty_cart=true и ненулевой доставкой.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.empty_cart": true,
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

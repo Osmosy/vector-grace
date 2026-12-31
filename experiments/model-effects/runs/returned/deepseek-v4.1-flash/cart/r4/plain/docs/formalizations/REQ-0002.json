@@ -1,0 +1,96 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "req_text_sha256": "d1d340feecb9daf41f85ab2408dc84d803b4759e65c10fcf36e94621f149ba2f",
+ "tier": "algorithmic",
+ "statement": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Купон SALE10 даёт скидку ровно 10 % от subtotal: при subtotal 1000 скидка равна 100.",
+   "check": "test",
+   "why_check": "В записи применения скидки видны база расчёта, источник coupon, процент 10 и сумма 100.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.coupon": "SALE10",
+      "detail.couponValid": true,
+      "detail.member": false,
+      "detail.source": "coupon",
+      "detail.percent": 10,
+      "detail.base": 1000,
+      "detail.amount": 100
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Дробная часть скидки SALE10 отбрасывается: при subtotal 1055 скидка равна 105, а не 106.",
+   "check": "test",
+   "why_check": "10 % от 1055 составляют 105,5; запись 105 доказывает отбрасывание дробной части, а отсутствие записи с 106 исключает округление вверх.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.coupon": "SALE10",
+      "detail.source": "coupon",
+      "detail.base": 1055,
+      "detail.amount": 105
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.coupon": "SALE10",
+      "detail.base": 1055,
+      "detail.amount": {
+       "gte": 106
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Неизвестный купон OTHER10 не даёт скидки: для обычного покупателя при subtotal 1000 скидка равна 0 и источник скидки отсутствует.",
+   "check": "test",
+   "why_check": "Запись фиксирует, что купон не признан действующим и что скидка купоном не применена ни в одном вызове для OTHER10.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.coupon": "OTHER10",
+      "detail.couponValid": false,
+      "detail.member": false,
+      "detail.source": "none",
+      "detail.base": 1000,
+      "detail.amount": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.coupon": "OTHER10",
+      "detail.source": "coupon"
+     }
+    }
+   ]
+  }
+ ]
+}

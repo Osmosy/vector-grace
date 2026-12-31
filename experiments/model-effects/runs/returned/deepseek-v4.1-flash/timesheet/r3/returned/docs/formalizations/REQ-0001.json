@@ -1,0 +1,158 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая запись классифицируется; при duration <= 0 запись помечается ошибочной и не учитывается.",
+   "check": "test",
+   "why_check": "Событие классификации содержит вычисленную длительность, признак валидности и признак включения в расчёт, поэтому по логу видно и criterion, и исключение ошибочной записи из расчёта.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RECORD.VALIDATED",
+      "detail.duration": {
+       "lte": 0
+      },
+      "detail.valid": false,
+      "detail.counted": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RECORD.VALIDATED",
+      "detail.duration": {
+       "lte": 0
+      },
+      "detail.valid": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD.VALIDATED",
+      "detail.duration": {
+       "lte": 0
+      },
+      "detail.counted": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Номер каждой ошибочной записи добавляется в bad; верные записи в bad не попадают.",
+   "check": "test",
+   "why_check": "Событие добавления в bad содержит индекс, длительность и признак валидности; наличие события для ошибочной записи и отсутствие событий для верных доказывают состав bad.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BAD.ADDED",
+      "detail.index": {
+       "exists": true
+      },
+      "detail.valid": false,
+      "detail.duration": {
+       "lte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BAD.ADDED",
+      "detail.valid": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BAD.ADDED",
+      "detail.duration": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Ошибочные записи не входят ни в часовые, ни в дневные агрегаты.",
+   "check": "test",
+   "why_check": "Итоговые события содержат счётчик учтённых ошибочных записей; отсутствие ненулевого счётчика подтверждает, что они не повлияли на агрегаты.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.DAY.TOTAL",
+      "detail.invalid_records_counted": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.invalid_records_counted": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Итоговый список bad отсортирован по возрастанию номеров.",
+   "check": "test",
+   "why_check": "Событие финализации bad содержит флаг проверки сортировки и итоговое количество элементов; отсутствие ложного флага подтверждает порядок.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BAD.FINALIZED",
+      "detail.sorted_ascending": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BAD.FINALIZED",
+      "detail.sorted_ascending": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Каждая входная запись была классифицирована, то есть ошибочная запись не может быть незаметно пропущена.",
+   "check": "test",
+   "why_check": "Аудит полноты связывает число входных записей с числом событий классификации; флаг подтверждает, что все записи прошли проверку.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.INPUT.AUDITED",
+      "detail.all_records_classified": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.INPUT.AUDITED",
+      "detail.all_records_classified": false
+     }
+    }
+   ]
+  }
+ ]
+}

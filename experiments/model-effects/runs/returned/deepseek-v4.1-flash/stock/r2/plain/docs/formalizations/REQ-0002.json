@@ -1,0 +1,158 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "req_text_sha256": "94d659ad2771e7cd9becd0682573bf09db6160677395543cbd4e66ce65a55746",
+ "tier": "algorithmic",
+ "statement": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Успешная операция out списывает количество только из свободного остатка и не допускает отрицательного свободного остатка.",
+   "check": "test",
+   "why_check": "Эффект free_minus_qty, отрицательная дельта free, неизменный резерв и free_after>=0 показывают, что списание идёт именно из свободного остатка. Запрет отрицательного free_after и неверного эффекта исключает списание в минус или из резерва.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.APPLIED",
+      "detail.op": "out",
+      "detail.effect": "free_minus_qty",
+      "detail.reserved_changed": false,
+      "detail.free_after": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "out",
+      "detail.effect": {
+       "ne": "free_minus_qty"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "out",
+      "detail.reserved_changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "out",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "out",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Операцию out можно выполнить на всё доступное свободное количество, доведя остаток до нуля.",
+   "check": "test",
+   "why_check": "Успешная запись out с free_after=0 и корректным эффектом free_minus_qty доказывает, что точное списание до нуля разрешено, а не считается нехваткой.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.APPLIED",
+      "detail.op": "out",
+      "detail.effect": "free_minus_qty",
+      "detail.free_after": 0,
+      "detail.zero_allowed": true
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "При нехватке свободного остатка или отсутствии товара out не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "В логе должны присутствовать отказы с причинами insufficient_free и missing_stock и признаком changed=false. Отсутствие отказов с changed=true гарантирует, что неуспешный out не изменил склад.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.op": "out",
+      "detail.reason": "insufficient_free",
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.op": "out",
+      "detail.reason": "missing_stock",
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.op": "out",
+      "detail.changed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Out не может использовать зарезервированное количество для покрытия нехватки свободного остатка.",
+   "check": "test",
+   "why_check": "Отказ insufficient_free при свободном остатке меньше требуемого, наличии положительного резерва и free_sufficient=false показывает, что резерв не учитывается как доступный. Отсутствие успешных out с used_reserved=true или free_sufficient=false исключает обход резерва.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.op": "out",
+      "detail.reason": "insufficient_free",
+      "detail.free_sufficient": false,
+      "detail.reserved_positive": true,
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "out",
+      "detail.used_reserved": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "out",
+      "detail.free_sufficient": false
+     }
+    }
+   ]
+  }
+ ]
+}

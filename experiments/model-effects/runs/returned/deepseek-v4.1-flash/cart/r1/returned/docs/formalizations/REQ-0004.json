@@ -1,0 +1,124 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Для непустой корзины со стоимостью после скидки меньше 3000 доставка стоит 300.",
+   "check": "test",
+   "why_check": "Для непустой корзины subtotal 1000 без скидки в логе должна быть зафиксирована доставка 300.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ4_STANDARD",
+      "detail.shipping": 300
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ4_STANDARD",
+      "detail.shipping": {
+       "ne": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "При стоимости после скидки ровно 3000 доставка бесплатна.",
+   "check": "test",
+   "why_check": "Для subtotal 3333 и SALE10 скидка равна 333, поэтому после скидки получается ровно 3000. В логе должна быть доставка 0, что проверяет включительную границу.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ4_FREE_BOUNDARY",
+      "detail.subtotal": 3333,
+      "detail.discount": 333,
+      "detail.shipping": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ4_FREE_BOUNDARY",
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Порог бесплатной доставки проверяется после вычитания скидки.",
+   "check": "test",
+   "why_check": "Для subtotal 3332 и SALE10 скидка равна 333, то есть после скидки 2999. Несмотря на исходный subtotal больше 3000, в логе должна быть доставка 300.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ4_BELOW_AFTER_DISCOUNT",
+      "detail.subtotal": 3332,
+      "detail.discount": 333,
+      "detail.shipping": 300
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ4_BELOW_AFTER_DISCOUNT",
+      "detail.shipping": {
+       "ne": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "За пустую корзину доставка не берётся.",
+   "check": "test",
+   "why_check": "Для пустого списка items в логе должна быть зафиксирована доставка 0.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ4_EMPTY",
+      "detail.shipping": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ4_EMPTY",
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

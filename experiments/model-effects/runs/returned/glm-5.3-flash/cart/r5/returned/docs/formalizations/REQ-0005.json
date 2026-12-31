@@ -1,0 +1,48 @@
+{
+ "req": "REQ-0005",
+ "req_text": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "req_text_sha256": "6c65707927a4240fd3d461f2093b4499c6f9c446307bd59ca8efc8ac9cc25d86",
+ "tier": "algorithmic",
+ "statement": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "total = subtotal - discount + shipping, все значения целые",
+   "check": "test",
+   "why_check": "итоговое событие корзины содержит все четыре величины, что позволяет проверить формулу напрямую; для эталонного входа проверяется точное значение total",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART.TOTAL",
+      "detail.total": 1200,
+      "detail.subtotal": 1000,
+      "detail.discount": 100,
+      "detail.shipping": 300
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.CART.TOTAL",
+      "detail.total": 0,
+      "detail.subtotal": 0,
+      "detail.discount": 0,
+      "detail.shipping": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

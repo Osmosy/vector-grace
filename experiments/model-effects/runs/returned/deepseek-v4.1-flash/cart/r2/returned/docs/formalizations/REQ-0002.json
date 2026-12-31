@@ -1,0 +1,98 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "req_text_sha256": "d1d340feecb9daf41f85ab2408dc84d803b4759e65c10fcf36e94621f149ba2f",
+ "tier": "algorithmic",
+ "statement": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Купон SALE10 даёт ровно 10% от subtotal, а дробная часть рубля отбрасывается вниз.",
+   "check": "test",
+   "why_check": "APP.COUPONEVAL пишет coupon, valid, percent, discount и remainder = subtotal*percent - discount*100. Для SALE10 percent равен 10, а remainder всегда лежит в диапазоне 0..99, что эквивалентно discount = floor(subtotal*10/100).",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COUPONEVAL",
+      "detail.coupon": "SALE10",
+      "detail.valid": true,
+      "detail.percent": 10,
+      "detail.discount": {
+       "exists": true
+      },
+      "detail.remainder": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.COUPONEVAL",
+      "detail.coupon": "SALE10",
+      "detail.valid": true,
+      "detail.percent": {
+       "ne": 10
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.COUPONEVAL",
+      "detail.coupon": "SALE10",
+      "detail.valid": true,
+      "detail.remainder": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.COUPONEVAL",
+      "detail.coupon": "SALE10",
+      "detail.valid": true,
+      "detail.remainder": {
+       "gte": 100
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Любой купон, кроме SALE10, не даёт скидки.",
+   "check": "test",
+   "why_check": "В APP.COUPONEVAL недействительный купон получает valid=false и discount=0; ненулевая скидка для него запрещена.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COUPONEVAL",
+      "detail.valid": false,
+      "detail.discount": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.COUPONEVAL",
+      "detail.valid": false,
+      "detail.discount": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "days — число разных дней с верными записями человека",
+   "check": "test",
+   "why_check": "Каждый уникальный день работы отмечается событием APP.DAY.SUM; количество таких событий на человека равно days в APP.PERSON.RESULT",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON.RESULT",
+      "detail.days": {
+       "eq": 1
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.RESULT",
+      "detail.days": {
+       "lt": 1
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

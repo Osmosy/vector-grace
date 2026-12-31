@@ -1,0 +1,5 @@
+{"req_id": "REQ-0001", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "`subtotal` — сумма цен с учётом количества."}
+{"req_id": "REQ-0002", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего."}
+{"req_id": "REQ-0003", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон."}
+{"req_id": "REQ-0004", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут."}
+{"req_id": "REQ-0005", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "`total` — это `subtotal` минус `discount` плюс `shipping`."}

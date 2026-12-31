@@ -1,0 +1,82 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Участник без купона получает скидку 5% от subtotal с отбрасыванием долей",
+   "check": "test",
+   "why_check": "событие APP.MEMBER_DISCOUNT фиксирует скидку; при subtotal=1000 она равна 50",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.MEMBER_DISCOUNT",
+      "detail.discount": 50
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Участник с действующим купоном не получает членскую скидку — действует только купон",
+   "check": "test",
+   "why_check": "событие APP.MEMBER_DISCOUNT со скидкой больше 0 отсутствует, есть только APP.COUPON",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.MEMBER_DISCOUNT",
+      "detail.discount": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.COUPON",
+      "detail.code": "SALE10"
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Не-участник без купона не получает никакой скидки",
+   "check": "test",
+   "why_check": "нет ни события купона со скидкой, ни членской скидки больше нуля",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.COUPON",
+      "detail.discount": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.MEMBER_DISCOUNT",
+      "detail.discount": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

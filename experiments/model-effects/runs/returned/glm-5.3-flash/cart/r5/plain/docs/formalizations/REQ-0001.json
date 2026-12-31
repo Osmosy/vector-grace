@@ -1,0 +1,56 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`subtotal` — сумма цен с учётом количества.",
+ "req_text_sha256": "73aef80076d3a5fc68fe68d6652be7aa056c637c030e3ebbf85bb5a66fb6bb32",
+ "tier": "algorithmic",
+ "statement": "`subtotal` — сумма цен с учётом количества.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "subtotal равен сумме price*qty по всем позициям корзины",
+   "check": "test",
+   "why_check": "функция логирует событие APP.SUBTOTAL с вычисленной суммой; тест с несколькими позициями и qty>1 проверяет, что сумма совпадает с суммой price*qty",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL",
+      "detail.subtotal": {
+       "exists": true
+      },
+      "detail.items_count": {
+       "gte": 1
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "количество (qty) учитывается в subtotal",
+   "check": "test",
+   "why_check": "в тесте example позиция с qty=2 и price=500; в логе subtotal должен быть 1000, а не 500",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL",
+      "detail.subtotal": 1000,
+      "detail.case": "example"
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

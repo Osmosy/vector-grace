@@ -1,0 +1,15 @@
+{
+ "model": "deepseek-v4.1-flash",
+ "task": "timesheet",
+ "run": 1,
+ "arm": "plain",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 3909,
+  "completion_tokens": 14935
+ },
+ "seconds": 93,
+ "problems_first": 0,
+ "problems": [],
+ "repairs": 0
+}

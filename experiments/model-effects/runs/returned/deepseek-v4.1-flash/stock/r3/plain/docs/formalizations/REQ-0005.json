@@ -1,0 +1,136 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая непрошедшая операция присутствует в failed, а каждая прошедшая отсутствует в failed.",
+   "check": "test",
+   "why_check": "Для каждой операции лог содержит APP.OP с фактическим ok и фактическим членством её индекса в возвращённом failed; запрещающие условия исключают несоответствие в обе стороны, а APP.RUN подтверждает, что учтены все операции.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP",
+      "detail.ok": false,
+      "detail.in_failed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.ok": false,
+      "detail.in_failed": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.ok": true,
+      "detail.in_failed": true
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN",
+      "detail.all_ops_accounted": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN",
+      "detail.all_ops_accounted": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Номера в failed идут строго по возрастанию и не дублируются.",
+   "check": "test",
+   "why_check": "Итоговая запись APP.RUN содержит проверку фактического списка failed на строгое возрастание и уникальность; противоречащие записи запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN",
+      "detail.failed_indices_strictly_increasing": true,
+      "detail.failed_unique": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN",
+      "detail.failed_indices_strictly_increasing": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN",
+      "detail.failed_unique": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Номера операций отсчитываются с нуля, а failed содержит только индексы реально отклонённых операций.",
+   "check": "test",
+   "why_check": "В логе фиксируется нулевая база индексации, наличие операции с индексом 0 и отсутствие отрицательных индексов; APP.RUN подтверждает, что список failed состоит только из отклонённых операций.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN",
+      "detail.index_base": 0,
+      "detail.failed_has_only_rejected_ops": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN",
+      "detail.index_base": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN",
+      "detail.failed_has_only_rejected_ops": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.OP",
+      "detail.index": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.index": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

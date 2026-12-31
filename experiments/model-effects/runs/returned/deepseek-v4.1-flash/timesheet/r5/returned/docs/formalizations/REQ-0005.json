@@ -1,0 +1,89 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Человека без единой верной записи в `people` нет.",
+ "req_text_sha256": "2a85b46cc864facb18d01eb990d5b90dc15e9e994382212e5c9e2df1e490d16a",
+ "tier": "algorithmic",
+ "statement": "Человека без единой верной записи в `people` нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Человек только с ошибочными записями и человек без записей отсутствуют в people.",
+   "check": "test",
+   "why_check": "В тестовом случае absent_people верная запись есть только у anna, у bob запись ошибочна, у carol записей нет. Лог должен показать people_count=1, наличие только anna и отсутствие записей для bob и carol.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.case": "absent_people",
+      "detail.people_count": 1
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "absent_people",
+      "detail.who": "anna"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "absent_people",
+      "detail.who": "bob"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "absent_people",
+      "detail.who": "carol"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "absent_people",
+      "detail.who": {
+       "ne": "anna"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Если у всех записей ошибочны, people пуст.",
+   "check": "test",
+   "why_check": "В тестовом случае only_invalid имеется только ошибочная запись; лог должен показать people_count=0 и отсутствие любых итоговых записей людей.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.case": "only_invalid",
+      "detail.people_count": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "only_invalid"
+     }
+    }
+   ]
+  }
+ ]
+}

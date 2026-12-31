@@ -1,0 +1,57 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "days равен числу разных дней, в которые у человека была хотя бы одна верная запись.",
+   "check": "test",
+   "why_check": "APP.PEOPLE_FINAL фиксирует подсчёт по множеству пар человек-день из верных записей и успешную сверку; запреты исключают повторный подсчёт дня и расхождение личного значения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PEOPLE_FINAL",
+      "detail.days_basis": "distinct_person_day_valid_records",
+      "detail.days_reconciled_all": true,
+      "detail.days_duplicate_counted": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PEOPLE_FINAL",
+      "detail.days_reconciled_all": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.days_equals_distinct_valid_days": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.duplicate_days_counted": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

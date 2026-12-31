@@ -1,0 +1,73 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "req_text_sha256": "369bd8f5f21db498649f3b8137f9a9964194506251efedc93e9f823950baa0fc",
+ "tier": "algorithmic",
+ "statement": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C8",
+   "text": "cancel возвращает зарезервированное количество в свободный остаток",
+   "check": "test",
+   "why_check": "в записи APP.CANCEL.APPLIED видно рост free (free_delta > 0) и падение reserved на ту же величину (reserved_delta < 0)",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.reserved_delta": {
+       "lt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.free_delta": {
+       "gte": 1
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "cancel без действующего резерва с таким id не проходит",
+   "check": "test",
+   "why_check": "запись APP.OP.REJECTED с op=cancel и причиной unknown_id, применения нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.REJECTED",
+      "detail.op": "cancel",
+      "detail.reason": "unknown_id"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.index": {
+       "in": "REJECTED_INDICES"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

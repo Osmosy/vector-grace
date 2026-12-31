@@ -1,0 +1,121 @@
+{
+ "req": "REQ-0005",
+ "req_text": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "req_text_sha256": "6c65707927a4240fd3d461f2093b4499c6f9c446307bd59ca8efc8ac9cc25d86",
+ "tier": "algorithmic",
+ "statement": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C11",
+   "text": "При subtotal 1005, скидке 100 и доставке 300 итоговая сумма равна 1205.",
+   "check": "test",
+   "why_check": "APP.CART содержит все четыре величины. 1005 - 100 + 300 = 1205, а запрет другого total для этого случая подтверждает формулу.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": "SALE10",
+      "detail.member": false,
+      "detail.discount": 100,
+      "detail.shipping": 300,
+      "detail.total": 1205
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": "SALE10",
+      "detail.member": false,
+      "detail.discount": 100,
+      "detail.shipping": 300,
+      "detail.total": {
+       "ne": 1205
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "При subtotal 3000, нулевой скидке и бесплатной доставке итоговая сумма равна 3000.",
+   "check": "test",
+   "why_check": "APP.CART фиксирует subtotal=3000, discount=0, shipping=0 и total=3000. Это проверяет формулу при нулевых слагаемых.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.subtotal": 3000,
+      "detail.coupon": null,
+      "detail.member": false,
+      "detail.discount": 0,
+      "detail.shipping": 0,
+      "detail.total": 3000
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.subtotal": 3000,
+      "detail.coupon": null,
+      "detail.member": false,
+      "detail.discount": 0,
+      "detail.shipping": 0,
+      "detail.total": {
+       "ne": 3000
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "text": "Для пустой корзины total равен 0.",
+   "check": "test",
+   "why_check": "APP.CART фиксирует subtotal=0, discount=0, shipping=0 и total=0, что проверяет формулу на пустой корзине.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.item_count": 0,
+      "detail.coupon": null,
+      "detail.member": false,
+      "detail.subtotal": 0,
+      "detail.discount": 0,
+      "detail.shipping": 0,
+      "detail.total": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.item_count": 0,
+      "detail.coupon": null,
+      "detail.member": false,
+      "detail.subtotal": 0,
+      "detail.discount": 0,
+      "detail.shipping": 0,
+      "detail.total": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,158 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Прошедшая операция reserve переносит ровно qty из свободного остатка в резерв и не создаёт отрицательных остатков.",
+   "check": "test",
+   "why_check": "APP.RESERVE_APPLIED фиксирует отрицательное изменение free, положительное изменение reserved, равенство переносимого количества qty и непротиворечивые остатки после операции.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE_APPLIED",
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": {
+       "gt": 0
+      },
+      "detail.qty_moved": true,
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.reserved_after": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE_APPLIED",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE_APPLIED",
+      "detail.reserved_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE_APPLIED",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE_APPLIED",
+      "detail.qty_moved": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Операция reserve не проходит при недостатке свободного остатка, отсутствии товара или уже действующем таком id и ничего не меняет.",
+   "check": "test",
+   "why_check": "В логе обязательны отклонения по всем трём причинам с признаком state_unchanged; запрещены успешные reserve при ложном предусловии или уже действующем id.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE_REJECTED",
+      "detail.reason": "insufficient_free",
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.RESERVE_REJECTED",
+      "detail.reason": "unknown_sku",
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.RESERVE_REJECTED",
+      "detail.reason": "duplicate_active_id",
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE_REJECTED",
+      "detail.state_unchanged": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE_APPLIED",
+      "detail.precondition_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE_APPLIED",
+      "detail.id_was_active_before": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "После отмены резерва тот же id может быть зарезервирован снова, поскольку действующего резерва с ним уже нет.",
+   "check": "test",
+   "why_check": "Успешный reserve с признаком повторного использования отменённого id показывает, что запрет применяется только к действующему резерву, а не ко всей истории id.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE_APPLIED",
+      "detail.reused_cancelled_id": true,
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE_REJECTED",
+      "detail.reason": "duplicate_active_id",
+      "detail.id_was_active": false
+     }
+    }
+   ]
+  }
+ ]
+}

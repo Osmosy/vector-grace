@@ -1,0 +1,96 @@
+{
+  "REQ-0001": [
+    {
+      "id": "C1",
+      "text": "Каждая запись с to <= from попадает в bad и не учитывается в часах и днях",
+      "check": "test",
+      "why_check": "Лог фиксирует APP.REC.BAD для каждого ошибочного индекса; у bob все записи ошибочны, и отсутствие APP.REC.OK для bob доказывает, что ошибочные записи исключены из расчётов",
+      "expect": [
+        {"match": {"event": "APP.REC.BAD", "detail.who": "bob"}, "min": 1},
+        {"none": {"event": "APP.REC.OK", "detail.who": "bob"}},
+        {"none": {"event": "APP.BAD", "detail.x": 1}}
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "Номера в bad считаются с нуля и идут по возрастанию",
+      "check": "test",
+      "why_check": "APP.REC.BAD содержит detail.idx; проверка нижней границы idx >= 0 видна в логе",
+      "expect": [
+        {"match": {"event": "APP.REC.BAD", "detail.idx": 0}, "min": 1},
+        {"none": {"event": "APP.REC.BAD", "detail.idx": {"lt": 0}}}
+      ]
+    }
+  ],
+  "REQ-0002": [
+    {
+      "id": "C3",
+      "text": "hours равен сумме длительностей всех верных записей человека",
+      "check": "test",
+      "why_check": "Для каждой верной записи логируется APP.REC.OK с detail.hours; итог APP.PEOPLE.FINAL должен равняться сумме этих часов (у carl: 8+2+1=11)",
+      "expect": [
+        {"match": {"event": "APP.REC.OK", "detail.who": "anna", "detail.hours": 9}, "min": 1},
+        {"match": {"event": "APP.REC.OK", "detail.who": "carl", "detail.hours": 8}, "min": 1},
+        {"match": {"event": "APP.REC.OK", "detail.who": "carl", "detail.hours": 2}, "min": 1},
+        {"match": {"event": "APP.REC.OK", "detail.who": "carl", "detail.hours": 1}, "min": 1},
+        {"match": {"event": "APP.PEOPLE.FINAL", "detail.who": "carl", "detail.hours": 11}, "min": 1},
+        {"none": {"event": "APP.REC.OK", "detail.hours": {"lt": 0}}}
+      ]
+    }
+  ],
+  "REQ-0003": [
+    {
+      "id": "C4",
+      "text": "overtime считается по каждому дню как превышение дневной суммы над norm, недоработка другого дня её не уменьшает",
+      "check": "test",
+      "why_check": "APP.DAY.SUM логирует detail.overtime по каждому дню (только неотрицательное); у carl день с total=8 при norm=7 даёт overtime=1, а дни с total=2 и total=1 дают overtime=0 и не гасят переработку",
+      "expect": [
+        {"match": {"event": "APP.DAY.SUM", "detail.who": "carl", "detail.day": 3, "detail.total": 8, "detail.overtime": 1}, "min": 1},
+        {"match": {"event": "APP.DAY.SUM", "detail.who": "carl", "detail.day": 4, "detail.total": 2, "detail.overtime": 0}, "min": 1},
+        {"match": {"event": "APP.DAY.SUM", "detail.who": "carl", "detail.day": 5, "detail.total": 1, "detail.overtime": 0}, "min": 1},
+        {"match": {"event": "APP.PEOPLE.FINAL", "detail.who": "carl", "detail.overtime": 1}, "min": 1},
+        {"none": {"event": "APP.DAY.SUM", "detail.overtime": {"lt": 0}}}
+      ]
+    },
+    {
+      "id": "C5",
+      "text": "Несколько записей за один день складываются до сравнения с norm",
+      "check": "test",
+      "why_check": "APP.DAY.SUM содержит detail.total — сумму по дню; для anna день 1 во втором входе даёт total=10 из записей 9 и 1, что видно как единственное событие с суммарным total",
+      "expect": [
+        {"match": {"event": "APP.DAY.SUM", "detail.who": "anna", "detail.day": 1, "detail.total": 10}, "min": 1},
+        {"match": {"event": "APP.PEOPLE.FINAL", "detail.who": "anna", "detail.overtime": 2}, "min": 1},
+        {"none": {"event": "APP.DAY.SUM", "detail.total": {"lt": 0}}}
+      ]
+    }
+  ],
+  "REQ-0004": [
+    {
+      "id": "C6",
+      "text": "days равен числу разных дней с верными записями человека",
+      "check": "test",
+      "why_check": "APP.DAY.SUM логируется ровно один раз на пару (человек, день); у carl три разных дня — detail.days в APP.PEOPLE.FINAL равно 3",
+      "expect": [
+        {"match": {"event": "APP.DAY.SUM", "detail.who": "carl", "detail.day": 3}, "min": 1},
+        {"match": {"event": "APP.DAY.SUM", "detail.who": "carl", "detail.day": 4}, "min": 1},
+        {"match": {"event": "APP.DAY.SUM", "detail.who": "carl", "detail.day": 5}, "min": 1},
+        {"match": {"event": "APP.PEOPLE.FINAL", "detail.who": "carl", "detail.days": 3}, "min": 1},
+        {"match": {"event": "APP.PEOPLE.FINAL", "detail.who": "anna", "detail.days": 1}, "min": 1}
+      ]
+    }
+  ],
+  "REQ-0005": [
+    {
+      "id": "C7",
+      "text": "Человек без единой верной записи отсутствует в people",
+      "check": "test",
+      "why_check": "APP.PEOPLE.FINAL логируется только при наличии верных записей; у bob все записи ошибочны, поэтому APP.PEOPLE.FINAL для bob не должно существовать",
+      "expect": [
+        {"match": {"event": "APP.REC.BAD", "detail.who": "bob"}, "min": 1},
+        {"none": {"event": "APP.PEOPLE.FINAL", "detail.who": "bob"}},
+        {"none": {"event": "APP.PEOPLE.FINAL", "detail.days": 0}},
+        {"none": {"event": "APP.PEOPLE.FINAL", "detail.hours": 0}}
+      ]
+    }
+  ]
+}

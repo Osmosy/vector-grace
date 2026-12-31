@@ -1,0 +1,74 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "участник клуба без купона получает скидку 5% от subtotal с отбрасыванием долей",
+   "check": "test",
+   "why_check": "тест member_no_coupon: при subtotal 999 скидка floor(999*0.05)=49, что видно в логе APP.DISCOUNT с source=member",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.source": "member",
+      "detail.discount": 49,
+      "detail.case": "member_no_coupon"
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "скидки не складываются: при действующем купоне участник получает только скидку купона",
+   "check": "test",
+   "why_check": "тест member_with_coupon: в логе есть запись APP.DISCOUNT с source=coupon, записей source=member нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.source": "coupon",
+      "detail.case": "member_with_coupon"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.source": "member",
+      "detail.case": "member_with_coupon"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "неучастник без купона не получает скидки",
+   "check": "test",
+   "why_check": "тест no_discount (member=false, купон null): записей APP.DISCOUNT нет",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "no_discount"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+[
+  {"norm": 8, "records": [{"who": "anna", "day": 1, "from": 9, "to": 18}]},
+  {"norm": 8, "records": [
+    {"who": "anna", "day": 1, "from": 9, "to": 18},
+    {"who": "anna", "day": 1, "from": 19, "to": 20},
+    {"who": "anna", "day": 2, "from": 9, "to": 12}
+  ]},
+  {"norm": 8, "records": [
+    {"who": "bob", "day": 1, "from": 10, "to": 10},
+    {"who": "bob", "day": 1, "from": 12, "to": 11},
+    {"who": "bob", "day": 2, "from": 9, "to": 8}
+  ]},
+  {"norm": 8, "records": []},
+  {"norm": 7, "records": [
+    {"who": "carl", "day": 3, "from": 8, "to": 16},
+    {"who": "carl", "day": 4, "from": 8, "to": 10},
+    {"who": "carl", "day": 5, "from": 8, "to": 9}
+  ]}
+]

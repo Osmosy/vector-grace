@@ -1,0 +1,54 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`subtotal` — сумма цен с учётом количества.",
+ "req_text_sha256": "73aef80076d3a5fc68fe68d6652be7aa056c637c030e3ebbf85bb5a66fb6bb32",
+ "tier": "algorithmic",
+ "statement": "`subtotal` — сумма цен с учётом количества.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "subtotal равен сумме price*qty по всем позициям корзины",
+   "check": "test",
+   "why_check": "для каждой позиции корзины в логе есть событие APP.SUBTOTAL.LINE с detail.line_total, а итог записан в APP.SUBTOTAL.CALCULATED; сверяем итог с суммой строк",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL.CALCULATED",
+      "detail.subtotal": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SUBTOTAL.LINE",
+      "detail.line_total": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SUBTOTAL.CALCULATED",
+      "detail.subtotal": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

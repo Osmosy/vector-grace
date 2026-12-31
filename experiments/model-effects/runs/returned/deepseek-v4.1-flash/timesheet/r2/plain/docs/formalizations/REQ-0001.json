@@ -1,0 +1,88 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая запись проверяется по правилу «конец строго позже начала»; ошибочная запись получает причину END_NOT_AFTER_START, признак counted=false и не участвует в начислениях.",
+   "check": "test",
+   "why_check": "Событие проверки фиксирует применённое правило, событие отказа содержит причину и counted=false, а отсутствие ACCEPTED и HOURS.ADDED для valid=false доказывает, что ошибочная запись не попала в расчёт.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RECORD.CHECKED",
+      "detail.rule": "END_GT_START"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RECORD.REJECTED",
+      "detail.counted": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD.ACCEPTED",
+      "detail.valid": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.HOURS.ADDED",
+      "detail.valid": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "В итоговый bad входят все и только отклонённые номера записей, без повторов и по возрастанию.",
+   "check": "test",
+   "why_check": "APP.BAD.AUDIT формируется после сверки bad со списком отклонённых записей и фиксирует полноту, отсутствие лишних элементов и сортировку.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BAD.AUDIT",
+      "detail.sorted": true,
+      "detail.only_rejected": true,
+      "detail.all_rejected_included": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BAD.AUDIT",
+      "detail.sorted": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BAD.AUDIT",
+      "detail.only_rejected": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BAD.AUDIT",
+      "detail.all_rejected_included": false
+     }
+    }
+   ]
+  }
+ ]
+}

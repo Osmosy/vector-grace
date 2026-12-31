@@ -1,0 +1,145 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "req_text_sha256": "94d659ad2771e7cd9becd0682573bf09db6160677395543cbd4e66ce65a55746",
+ "tier": "algorithmic",
+ "statement": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Успешная операция out уменьшает свободный остаток и может списать его полностью до нуля.",
+   "check": "test",
+   "why_check": "Событие APP.OUT.APPLIED с free_after=0 и отрицательным free_delta фиксирует успешное списание всего свободного остатка. Отсутствие успешных out с неотрицательным free_delta подтверждает уменьшение остатка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT.APPLIED",
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_before": {
+       "gt": 0
+      },
+      "detail.free_after": 0,
+      "detail.free_delta": {
+       "lt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT.APPLIED",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Операция out списывает только свободный остаток и не изменяет резерв.",
+   "check": "test",
+   "why_check": "Событие APP.OUT.APPLIED фиксирует резерв до и после операции. Нулевой reserved_delta при ненулевом резерве и отрицательном изменении free_delta показывает, что списание идёт только из свободного остатка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT.APPLIED",
+      "detail.reserved_before": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT.APPLIED",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "При нехватке свободного остатка операция out не проходит даже при наличии резерва и ничего не меняет.",
+   "check": "test",
+   "why_check": "Событие APP.OUT.REJECTED с причиной insufficient_free, положительным shortfall, сохранённым резервом и нулевыми изменениями остатков фиксирует отказ и отсутствие изменений.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT.REJECTED",
+      "detail.reason": "insufficient_free",
+      "detail.shortfall": {
+       "gt": 0
+      },
+      "detail.reserved_before": {
+       "gt": 0
+      },
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0,
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT.REJECTED",
+      "detail.reason": "insufficient_free",
+      "detail.changed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Операция out для отсутствующего товара не проходит, не создаёт товар и ничего не меняет.",
+   "check": "test",
+   "why_check": "Событие APP.OUT.REJECTED с причиной unknown_sku и нулевыми остатками до и после фиксирует отказ. Отсутствие APP.OUT.APPLIED с created=true подтверждает, что out не создаёт товар.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT.REJECTED",
+      "detail.reason": "unknown_sku",
+      "detail.free_before": 0,
+      "detail.free_after": 0,
+      "detail.reserved_before": 0,
+      "detail.reserved_after": 0,
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT.REJECTED",
+      "detail.reason": "unknown_sku",
+      "detail.changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT.APPLIED",
+      "detail.created": true
+     }
+    }
+   ]
+  }
+ ]
+}

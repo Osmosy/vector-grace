@@ -1,0 +1,53 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`hours` — все часы человека по верным записям.",
+ "req_text_sha256": "44e5f7e2a457b0c3af6d82c106b0033a2f83d51638ab0aa6e3e6486d9febd425",
+ "tier": "algorithmic",
+ "statement": "`hours` — все часы человека по верным записям.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "hours равен сумме часов по верным записям (9 = 18 - 9)",
+   "check": "test",
+   "why_check": "итоговые часы человека пишутся в APP.PERSON и сравнимы с суммой входных записей",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON",
+      "detail.who": "anna",
+      "detail.hours": 9
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "hours не превышает сумму верных записей",
+   "check": "test",
+   "why_check": "если бы ошибочная или лишняя запись попала в сумму, hours был бы больше 9",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.PERSON",
+      "detail.who": "anna",
+      "detail.hours": {
+       "gt": 9
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

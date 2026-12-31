@@ -1,0 +1,116 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешная операция in увеличивает свободный остаток на величину qty и не изменяет резерв.",
+   "check": "test",
+   "why_check": "В логе фиксируются фактические дельты остатков и результат проверки бухгалтерского равенства; положительная дельта free при нулевой дельте reserved доказывает требуемое изменение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN.APPLIED",
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.reserved_delta": 0,
+      "detail.accounting_ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.IN.APPLIED",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.IN.APPLIED",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.IN.APPLIED",
+      "detail.accounting_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.IN.APPLIED",
+      "detail.accounting_ok": {
+       "exists": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Операция in может создать отсутствовавший товар, и созданный товар присутствует в итоговом остатке.",
+   "check": "test",
+   "why_check": "Событие создания SKU и запись итогового остатка с признаком присутствия доказывают поддержку ранее отсутствовавшего товара.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN.APPLIED",
+      "detail.sku_created": true,
+      "detail.accounting_ok": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SKU.CREATED",
+      "detail.sku": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.FINAL.STOCK",
+      "detail.present": true,
+      "detail.free": {
+       "gte": 0
+      },
+      "detail.reserved": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.FINAL.STOCK",
+      "detail.present": false
+     }
+    }
+   ]
+  }
+ ]
+}

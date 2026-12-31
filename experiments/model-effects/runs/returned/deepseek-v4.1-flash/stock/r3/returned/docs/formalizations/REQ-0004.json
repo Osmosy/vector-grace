@@ -1,0 +1,144 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "req_text_sha256": "369bd8f5f21db498649f3b8137f9a9964194506251efedc93e9f823950baa0fc",
+ "tier": "algorithmic",
+ "statement": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешная cancel возвращает ровно qty из резерва в свободный остаток и прекращает действие соответствующего резерва.",
+   "check": "test",
+   "why_check": "В применённой cancel фиксируются reservation_active_before, free_delta, reserved_delta, qty_balanced, итоговые остатки и reservation_closed. Проверки требуют наличия действующего резерва до отмены, правильного направления и размера переноса, неотрицательных остатков и закрытия резерва.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "applied",
+      "detail.reservation_active_before": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "applied",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "applied",
+      "detail.reserved_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "applied",
+      "detail.qty_balanced": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "applied",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "applied",
+      "detail.reserved_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "applied",
+      "detail.reservation_closed": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "cancel проходит при наличии действующего резерва и отклоняется при его отсутствии.",
+   "check": "test",
+   "why_check": "Перед cancel в reservation_active_before фиксируется наличие резерва. Успешная cancel не может иметь false, а отклонённая — true.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "failed",
+      "detail.reservation_active_before": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Не прошедшая cancel не изменяет остатки и состояние резервов.",
+   "check": "test",
+   "why_check": "Для failed-записи cancel отсутствие изменений видно по changed=false и нулевым free_delta и reserved_delta.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "failed",
+      "detail.changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "failed",
+      "detail.free_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "cancel",
+      "detail.outcome": "failed",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

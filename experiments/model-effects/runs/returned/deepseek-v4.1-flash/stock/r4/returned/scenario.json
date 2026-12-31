@@ -1,0 +1,87 @@
+[
+  {
+    "stock": {
+      "nut": 5
+    },
+    "ops": [
+      {
+        "op": "in",
+        "sku": "nut",
+        "qty": 2
+      },
+      {
+        "op": "reserve",
+        "id": "r1",
+        "sku": "nut",
+        "qty": 3
+      },
+      {
+        "op": "reserve",
+        "id": "r1",
+        "sku": "nut",
+        "qty": 1
+      },
+      {
+        "op": "reserve",
+        "id": "r5",
+        "sku": "missing",
+        "qty": 1
+      },
+      {
+        "op": "cancel",
+        "id": "r1"
+      },
+      {
+        "op": "cancel",
+        "id": "r1"
+      },
+      {
+        "op": "out",
+        "sku": "nut",
+        "qty": 7
+      },
+      {
+        "op": "out",
+        "sku": "nut",
+        "qty": 1
+      },
+      {
+        "op": "out",
+        "sku": "missing",
+        "qty": 1
+      },
+      {
+        "op": "reserve",
+        "id": "r3",
+        "sku": "missing",
+        "qty": 1
+      },
+      {
+        "op": "in",
+        "sku": "bolt",
+        "qty": 10
+      },
+      {
+        "op": "reserve",
+        "id": "r2",
+        "sku": "bolt",
+        "qty": 4
+      },
+      {
+        "op": "reserve",
+        "id": "r4",
+        "sku": "bolt",
+        "qty": 7
+      },
+      {
+        "op": "cancel",
+        "id": "r2"
+      },
+      {
+        "op": "in",
+        "sku": "nut",
+        "qty": 1
+      }
+    ]
+  }
+]

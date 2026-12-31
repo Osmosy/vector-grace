@@ -1,0 +1,64 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`subtotal` — сумма цен с учётом количества.",
+ "req_text_sha256": "73aef80076d3a5fc68fe68d6652be7aa056c637c030e3ebbf85bb5a66fb6bb32",
+ "tier": "algorithmic",
+ "statement": "`subtotal` — сумма цен с учётом количества.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Сумма корзины считается по всем товарным строкам как сумма price × qty, а не только по ценам.",
+   "check": "test",
+   "why_check": "Событие APP.SUBTOTAL содержит итоговую сумму, число товаров и суммарное количество, а флаг sum_of_lines_ok подтверждает, что subtotal равен сумме line_total. События APP.ITEM содержат проверенный line_total каждой строки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL",
+      "detail.sum_of_lines_ok": true,
+      "detail.subtotal": {
+       "exists": true
+      },
+      "detail.item_count": {
+       "exists": true
+      },
+      "detail.total_qty": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SUBTOTAL",
+      "detail.sum_of_lines_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.SUBTOTAL",
+      "detail.subtotal": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM",
+      "detail.line_total_ok": false
+     }
+    }
+   ]
+  }
+ ]
+}

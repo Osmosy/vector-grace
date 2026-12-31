@@ -1,0 +1,164 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Участник клуба без купона получает 5% от subtotal с отбрасыванием дробной части: при subtotal 1234 скидка равна 61.",
+   "check": "test",
+   "why_check": "Лог участника без купона содержит отдельную членскую скидку и общую скидку; обе должны равняться 61.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "member_only_floor",
+      "detail.subtotal": 1234,
+      "detail.member": true,
+      "detail.coupon_discount": 0,
+      "detail.member_discount": 61,
+      "detail.discount": 61
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "member_only_floor",
+      "detail.member_discount": {
+       "ne": 61
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "member_only_floor",
+      "detail.discount": {
+       "ne": 61
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Членская скидка не складывается с действующим купоном: при SALE10 и членстве остаётся только скидка по купону 123, членская скидка равна 0.",
+   "check": "test",
+   "why_check": "В логе одновременно видны скидка по купону, членская скидка и итоговая скидка; сложение дало бы 184 или ненулевую членскую часть.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "sale10_member_no_stack",
+      "detail.subtotal": 1234,
+      "detail.coupon": "SALE10",
+      "detail.member": true,
+      "detail.coupon_discount": 123,
+      "detail.member_discount": 0,
+      "detail.discount": 123
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "sale10_member_no_stack",
+      "detail.member_discount": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "sale10_member_no_stack",
+      "detail.discount": {
+       "ne": 123
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Недействующий купон не лишает участника клуба скидки 5%: при SUMMER и членстве скидка по купону 0, членская скидка 61.",
+   "check": "test",
+   "why_check": "Лог позволяет отличить скидку по купону от членской и показать, что при неизвестном купоне применяется членская скидка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "invalid_coupon_member",
+      "detail.subtotal": 1234,
+      "detail.coupon": "SUMMER",
+      "detail.member": true,
+      "detail.coupon_discount": 0,
+      "detail.member_discount": 61,
+      "detail.discount": 61
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "invalid_coupon_member",
+      "detail.coupon_discount": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "invalid_coupon_member",
+      "detail.discount": {
+       "ne": 61
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Не-участник клуба без купона не получает членской скидки.",
+   "check": "test",
+   "why_check": "В логе для member=false видны нулевые членская и общая скидки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "nonmember_no_coupon",
+      "detail.member": false,
+      "detail.coupon_discount": 0,
+      "detail.member_discount": 0,
+      "detail.discount": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.case": "nonmember_no_coupon",
+      "detail.discount": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

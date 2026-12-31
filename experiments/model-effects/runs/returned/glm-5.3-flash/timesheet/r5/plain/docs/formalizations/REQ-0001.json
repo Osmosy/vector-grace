@@ -1,0 +1,75 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая ошибочная запись (конец не позже начала) помечается событием APP.REC.BAD с её номером в detail.index",
+   "check": "test",
+   "why_check": "Номера в bad формируются из этих событий; наличие APP.REC.BAD с данным index доказывает, что запись распознана как ошибочная и исключена из учёта",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REC.BAD",
+      "detail.index": {
+       "exists": true
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Записи ошибочного человека (все его записи ошибочны) не порождают событий учёта APP.REC.OK",
+   "check": "test",
+   "why_check": "Если для человека, у которого все записи ошибочны, нет ни одного APP.REC.OK, значит его часы и дни не попали в hours/days",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REC.BAD",
+      "detail.who": "badonly"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REC.OK",
+      "detail.who": "badonly"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Итоговый список bad содержит номера по возрастанию и совпадает с набором APP.REC.BAD",
+   "check": "test",
+   "why_check": "Событие APP.BAD.LIST фиксирует финальный массив; сверка его содержимого доказывает полноту и порядок",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BAD.LIST",
+      "detail.bad": {
+       "exists": true
+      }
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

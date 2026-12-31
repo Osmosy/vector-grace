@@ -1,0 +1,11 @@
+[
+  {"stock": {"b": 3, "a": 5}, "ops": [{"op": "in", "sku": "c", "qty": 2}, {"op": "out", "sku": "b", "qty": 3}, {"op": "out", "sku": "a", "qty": 7}]},
+  {"stock": {}, "ops": [{"op": "out", "sku": "x", "qty": 1}]},
+  {"stock": {"n": 5}, "ops": [{"op": "reserve", "id": "r1", "sku": "n", "qty": 3}]},
+  {"stock": {"n": 2}, "ops": [{"op": "reserve", "id": "r1", "sku": "n", "qty": 3}]},
+  {"stock": {"n": 5}, "ops": [{"op": "reserve", "id": "r1", "sku": "n", "qty": 2}, {"op": "reserve", "id": "r1", "sku": "n", "qty": 1}]},
+  {"stock": {}, "ops": [{"op": "reserve", "id": "r1", "sku": "x", "qty": 1}]},
+  {"stock": {"n": 5}, "ops": [{"op": "reserve", "id": "r1", "sku": "n", "qty": 2}, {"op": "cancel", "id": "r1"}]},
+  {"stock": {"n": 5}, "ops": [{"op": "cancel", "id": "zz"}]},
+  {"stock": {"n": 5}, "ops": [{"op": "reserve", "id": "r1", "sku": "n", "qty": 2}, {"op": "cancel", "id": "r1"}, {"op": "reserve", "id": "r1", "sku": "n", "qty": 2}]}
+]

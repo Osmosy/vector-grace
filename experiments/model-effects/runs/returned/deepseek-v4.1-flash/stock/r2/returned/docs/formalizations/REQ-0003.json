@@ -1,0 +1,153 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C8",
+   "text": "Успешная резервация переносит количество из свободного остатка в резерв без отрицательных остатков.",
+   "check": "test",
+   "why_check": "APP.RESERVE.APPLIED фиксирует отрицательную дельту free, положительную дельту reserved, совпадение обеих дельт с количеством и неотрицательные остатки после операции.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": {
+       "gt": 0
+      },
+      "detail.free_delta_matches_negative_qty": true,
+      "detail.reserved_delta_matches_qty": true,
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.reserved_after": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.reserved_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Резервация при нехватке свободного остатка не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "APP.OP.FAILED с причиной insufficient_free и state_changed=false доказывает отказ без переноса остатка в резерв.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "reserve",
+      "detail.reason": "insufficient_free",
+      "detail.state_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "reserve",
+      "detail.reason": "insufficient_free",
+      "detail.state_changed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Резервация отсутствующего товара не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "APP.OP.FAILED с причиной missing_sku и state_changed=false фиксирует отказ без создания товара или резерва.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "reserve",
+      "detail.reason": "missing_sku",
+      "detail.state_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "reserve",
+      "detail.reason": "missing_sku",
+      "detail.state_changed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "text": "Повторная резервация с уже действующим id не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "APP.OP.FAILED с причиной duplicate_active_id и state_changed=false показывает, что действующий резерв не перезаписан и остатки не изменены; успешных APPLIED с признаком дубликата нет.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "reserve",
+      "detail.reason": "duplicate_active_id",
+      "detail.state_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "reserve",
+      "detail.reason": "duplicate_active_id",
+      "detail.state_changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.active_id_was_duplicate": true
+     }
+    }
+   ]
+  }
+ ]
+}

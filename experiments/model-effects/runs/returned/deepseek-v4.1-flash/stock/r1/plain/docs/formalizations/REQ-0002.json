@@ -1,0 +1,164 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "req_text_sha256": "94d659ad2771e7cd9becd0682573bf09db6160677395543cbd4e66ce65a55746",
+ "tier": "algorithmic",
+ "statement": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Успешный out уменьшает только свободный остаток ровно на qty и не меняет резерв.",
+   "check": "test",
+   "why_check": "Успешная запись out содержит отрицательное изменение free, нулевое изменение reserved и подтверждение соответствия qty; обратные случаи запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": true,
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": 0,
+      "detail.deltas_match_qty": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": true,
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": true,
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": true,
+      "detail.deltas_match_qty": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Успешный out может довести свободный остаток ровно до нуля, но не ниже нуля.",
+   "check": "test",
+   "why_check": "В логе есть успешный out с free_after=0, и нет успешного out с отрицательным free_after.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": true,
+      "detail.free_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": true,
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "out при недостатке свободного остатка не проходит.",
+   "check": "test",
+   "why_check": "Недостаток фиксируется записью ok=false с причиной insufficient_free; успешный out при had_enough_free=false невозможен.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": false,
+      "detail.reason": "insufficient_free",
+      "detail.stock_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": true,
+      "detail.had_enough_free": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "out отсутствующего товара не проходит.",
+   "check": "test",
+   "why_check": "Отсутствие товара фиксируется записью ok=false с причиной sku_not_found; успешный out при sku_exists=false запрещён.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": false,
+      "detail.reason": "sku_not_found",
+      "detail.stock_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": true,
+      "detail.sku_exists": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Непрошедший out не меняет остатки.",
+   "check": "test",
+   "why_check": "Ни одна запись неуспешного out не может одновременно сообщать stock_changed=true.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "out",
+      "detail.ok": false,
+      "detail.stock_changed": true
+     }
+    }
+   ]
+  }
+ ]
+}

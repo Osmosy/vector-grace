@@ -1,0 +1,142 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "req_text_sha256": "369bd8f5f21db498649f3b8137f9a9964194506251efedc93e9f823950baa0fc",
+ "tier": "algorithmic",
+ "statement": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешный cancel возвращает в свободный остаток ровно зарезервированное количество и деактивирует резерв.",
+   "check": "test",
+   "why_check": "Событие APP.CANCEL фиксирует положительную дельту free, отрицательную дельту reserved, точное соответствие возврата величине резерва, активный резерв до отмены и его деактивацию после; запрещающие условия исключают частичный или повторный возврат.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANCEL",
+      "detail.status": "applied",
+      "detail.id_was_active": true,
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.reserved_delta": {
+       "lt": 0
+      },
+      "detail.returned_eq_reserved": true,
+      "detail.deactivated": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.status": "applied",
+      "detail.id_was_active": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.status": "applied",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.status": "applied",
+      "detail.reserved_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.status": "applied",
+      "detail.returned_eq_reserved": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.status": "applied",
+      "detail.deactivated": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.status": "applied",
+      "detail.reserved_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "cancel без действующего резерва с указанным id отклоняется и не меняет остатки.",
+   "check": "test",
+   "why_check": "В логе должно быть отклонение reservation_not_found при id_was_active=false и state_unchanged=true; запрещаются изменения остатков и успешная отмена неактивного резерва.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANCEL",
+      "detail.status": "rejected",
+      "detail.reason": "reservation_not_found",
+      "detail.id_was_active": false,
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.status": "rejected",
+      "detail.state_unchanged": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.status": "rejected",
+      "detail.free_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.status": "rejected",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.status": "applied",
+      "detail.id_was_active": false
+     }
+    }
+   ]
+  }
+ ]
+}

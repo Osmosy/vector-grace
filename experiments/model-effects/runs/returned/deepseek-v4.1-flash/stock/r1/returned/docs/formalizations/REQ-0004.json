@@ -1,0 +1,86 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "req_text_sha256": "369bd8f5f21db498649f3b8137f9a9964194506251efedc93e9f823950baa0fc",
+ "tier": "algorithmic",
+ "statement": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C11",
+   "text": "Успешная операция cancel возвращает весь резерв с указанным id в свободный остаток и завершает этот резерв.",
+   "check": "test",
+   "why_check": "Событие APP.CANCEL.APPLIED содержит положительный free_delta, отрицательный reserved_delta, признак равенства возвращаемого количества qty и active_after=false. Это показывает возврат резерва и снятие его активности.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.reserve_id": {
+       "exists": true
+      },
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.reserved_delta": {
+       "lt": 0
+      },
+      "detail.return_matches_qty": true,
+      "detail.active_after": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.return_matches_qty": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.active_after": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "Cancel при отсутствии действующего резерва с таким id не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "Событие APP.CANCEL.REJECTED с причиной no_active_reservation, active_found=false и нулевыми изменениями обоих остатков фиксирует отказ без побочного эффекта.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANCEL.REJECTED",
+      "detail.reason": "no_active_reservation",
+      "detail.active_found": false,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0,
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL.REJECTED",
+      "detail.reason": "no_active_reservation",
+      "detail.changed": true
+     }
+    }
+   ]
+  }
+ ]
+}

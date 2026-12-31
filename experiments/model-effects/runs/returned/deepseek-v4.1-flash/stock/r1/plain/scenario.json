@@ -1,0 +1,96 @@
+[
+  {
+    "stock": {
+      "nut": 5,
+      "bolt": 10
+    },
+    "ops": [
+      {
+        "op": "in",
+        "sku": "nut",
+        "qty": 2
+      },
+      {
+        "op": "in",
+        "sku": "screw",
+        "qty": 4
+      },
+      {
+        "op": "out",
+        "sku": "nut",
+        "qty": 1
+      },
+      {
+        "op": "reserve",
+        "id": "r1",
+        "sku": "nut",
+        "qty": 3
+      },
+      {
+        "op": "reserve",
+        "id": "r1",
+        "sku": "nut",
+        "qty": 1
+      },
+      {
+        "op": "cancel",
+        "id": "r1"
+      },
+      {
+        "op": "cancel",
+        "id": "r1"
+      }
+    ]
+  },
+  {
+    "stock": {
+      "bolt": 1
+    },
+    "ops": [
+      {
+        "op": "out",
+        "sku": "bolt",
+        "qty": 1
+      },
+      {
+        "op": "out",
+        "sku": "bolt",
+        "qty": 1
+      },
+      {
+        "op": "out",
+        "sku": "ghost",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "stock": {
+      "nut": 1
+    },
+    "ops": [
+      {
+        "op": "reserve",
+        "id": "r2",
+        "sku": "nut",
+        "qty": 2
+      },
+      {
+        "op": "reserve",
+        "id": "r3",
+        "sku": "ghost",
+        "qty": 1
+      },
+      {
+        "op": "reserve",
+        "id": "r4",
+        "sku": "nut",
+        "qty": 1
+      },
+      {
+        "op": "cancel",
+        "id": "r4"
+      }
+    ]
+  }
+]

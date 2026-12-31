@@ -1,0 +1,77 @@
+{
+ "req": "REQ-0005",
+ "req_text": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "req_text_sha256": "6c65707927a4240fd3d461f2093b4499c6f9c446307bd59ca8efc8ac9cc25d86",
+ "tier": "algorithmic",
+ "statement": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C12",
+   "text": "При subtotal=1000, discount=100 и shipping=300 итог равен 1200.",
+   "check": "test",
+   "why_check": "В одной записи присутствуют все три ненулевых слагаемых формулы, поэтому 1200 можно получить только по формуле subtotal−discount+shipping.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.case": "total_with_coupon_and_shipping",
+      "detail.coupon": "SALE10",
+      "detail.subtotal": 1000,
+      "detail.discount": 100,
+      "detail.shipping": 300,
+      "detail.total": 1200
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.case": "total_with_coupon_and_shipping",
+      "detail.total": {
+       "ne": 1200
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "text": "При subtotal=3333, discount=333 и shipping=0 итог равен 3000.",
+   "check": "test",
+   "why_check": "Вторая запись проверяет ту же формулу при нулевой доставке и ненулевой скидке.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.case": "shipping_after_discount_exact_3000",
+      "detail.subtotal": 3333,
+      "detail.discount": 333,
+      "detail.shipping": 0,
+      "detail.total": 3000
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.case": "shipping_after_discount_exact_3000",
+      "detail.total": {
+       "ne": 3000
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

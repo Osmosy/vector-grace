@@ -1,0 +1,125 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C11",
+   "text": "Номер каждой непрошедшей операции присутствует в failed.",
+   "check": "test",
+   "why_check": "Для каждой операции лог содержит признак прохождения и признак включения её номера в итоговый failed, а также неотрицательный индекс.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.RESULT",
+      "detail.passed": false,
+      "detail.listed_in_failed": true,
+      "detail.op_index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESULT",
+      "detail.passed": false,
+      "detail.listed_in_failed": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESULT",
+      "detail.passed": false,
+      "detail.op_index": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "Номер каждой прошедшей операции отсутствует в failed.",
+   "check": "test",
+   "why_check": "Для успешных операций лог содержит признак прохождения и признак отсутствия в failed.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.RESULT",
+      "detail.passed": true,
+      "detail.listed_in_failed": false,
+      "detail.op_index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESULT",
+      "detail.passed": true,
+      "detail.listed_in_failed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "text": "Итоговый failed содержит ровно номера непрошедших операций, номера уникальны, отсчёт начинается с нуля и порядок возрастает.",
+   "check": "test",
+   "why_check": "Итоговая запись лога фиксирует сопоставление failed с множеством отказов, уникальность, нулевую базу индексов и проверку возрастания порядка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUTPUT",
+      "detail.failed_matches_rejected_indices": true,
+      "detail.failed_unique": true,
+      "detail.failed_ascending": true,
+      "detail.index_base": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT",
+      "detail.failed_matches_rejected_indices": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT",
+      "detail.failed_unique": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT",
+      "detail.failed_ascending": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT",
+      "detail.index_base": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

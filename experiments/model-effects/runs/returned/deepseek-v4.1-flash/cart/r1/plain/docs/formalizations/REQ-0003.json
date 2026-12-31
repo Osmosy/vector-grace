@@ -1,0 +1,115 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Участник клуба без действующего купона получает скидку 5 % с отбрасыванием дробной части рубля.",
+   "check": "test",
+   "why_check": "Для member=true и coupon_active=false в APP.DISCOUNT фиксируются режим MEMBER_5, ставка 5, нулевая купонная скидка, фактическая и ожидаемая скидки и ok=true; отсутствуют другие режимы, ставки и неуспешные сверки для этого случая.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.member": true,
+      "detail.coupon_active": false,
+      "detail.mode": "MEMBER_5",
+      "detail.rate": 5,
+      "detail.coupon_discount": 0,
+      "detail.member_discount": {
+       "exists": true
+      },
+      "detail.expected_discount": {
+       "exists": true
+      },
+      "detail.ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.member": true,
+      "detail.coupon_active": false,
+      "detail.mode": {
+       "ne": "MEMBER_5"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.member": true,
+      "detail.coupon_active": false,
+      "detail.rate": {
+       "ne": 5
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.member": true,
+      "detail.coupon_active": false,
+      "detail.ok": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "При действующем купоне клубная скидка не складывается с купонной: применяется только купон.",
+   "check": "test",
+   "why_check": "Для участника с активным купоном в логе есть расчёт с режимом COUPON_10, member_discount=0 и ok=true; отсутствуют записи, где при активном купоне начислена клубная скидка или выбран иной режим.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.member": true,
+      "detail.coupon_active": true,
+      "detail.mode": "COUPON_10",
+      "detail.member_discount": 0,
+      "detail.coupon_discount": {
+       "exists": true
+      },
+      "detail.ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.member": true,
+      "detail.coupon_active": true,
+      "detail.member_discount": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.coupon_active": true,
+      "detail.mode": {
+       "ne": "COUPON_10"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

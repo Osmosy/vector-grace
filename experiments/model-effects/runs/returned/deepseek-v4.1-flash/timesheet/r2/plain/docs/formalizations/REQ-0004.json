@@ -1,0 +1,68 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "days равен числу уникальных дней работы человека; несколько записей в один день считаются одним днём.",
+   "check": "test",
+   "why_check": "Уникальный день фиксируется отдельным событием один раз, а аудит сверяет days с множеством уникальных пар человек-день и запрещает подсчёт по числу записей.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON.DAY.COUNTED",
+      "detail.counted_once": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DAY.AUDIT",
+      "detail.distinct_by_who_day": true,
+      "detail.duplicates_not_counted": true,
+      "detail.days_match_unique": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PERSON.TOTAL",
+      "detail.days": {
+       "gte": 1
+      },
+      "detail.days_source": "UNIQUE_DAYS"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.TOTAL",
+      "detail.days_source": "RECORD_COUNT"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.TOTAL",
+      "detail.days": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

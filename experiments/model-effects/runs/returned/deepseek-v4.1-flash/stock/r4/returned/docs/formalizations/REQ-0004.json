@@ -1,0 +1,125 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "req_text_sha256": "369bd8f5f21db498649f3b8137f9a9964194506251efedc93e9f823950baa0fc",
+ "tier": "algorithmic",
+ "statement": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Успешная операция cancel возвращает ровно зарезервированное количество в свободный остаток и деактивирует резерв.",
+   "check": "test",
+   "why_check": "Лог cancel фиксирует действующий резерв до операции, его отсутствие после, точность обратного переноса и неотрицательные итоговые остатки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.CANCEL.OK",
+      "detail.outcome": "applied",
+      "detail.transfer_exact": true,
+      "detail.id_active_before": true,
+      "detail.id_active_after": false,
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.reserved_delta": {
+       "lt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OP.CANCEL.OK",
+      "detail.outcome": "applied",
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.reserved_after": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.CANCEL.OK",
+      "detail.transfer_exact": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.CANCEL.OK",
+      "detail.id_active_after": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.CANCEL.OK",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.CANCEL.OK",
+      "detail.reserved_delta": {
+       "gte": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Cancel без действующего резерва с указанным id не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "Лог содержит отказ reserve_not_found_or_inactive с нулевыми дельтами и признаком отсутствия мутации.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.CANCEL.FAIL",
+      "detail.reason": "reserve_not_found_or_inactive",
+      "detail.mutated": false,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.CANCEL.FAIL",
+      "detail.mutated": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.CANCEL.FAIL",
+      "detail.free_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.CANCEL.FAIL",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

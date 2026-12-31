@@ -1,0 +1,131 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "req_text_sha256": "369bd8f5f21db498649f3b8137f9a9964194506251efedc93e9f823950baa0fc",
+ "tier": "algorithmic",
+ "statement": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C15",
+   "text": "Успешный cancel возвращает ровно зарезервированное количество в свободный остаток и снимает активность id.",
+   "check": "test",
+   "why_check": "Успешная запись cancel содержит положительную дельту free, отрицательную дельту reserved, активный до и неактивный после id и совпадение изменений с количеством резерва; нарушения запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "cancel",
+      "detail.ok": true,
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.reserved_delta": {
+       "lt": 0
+      },
+      "detail.id_active_before": true,
+      "detail.id_active_after": false,
+      "detail.deltas_match_qty": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "cancel",
+      "detail.ok": true,
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "cancel",
+      "detail.ok": true,
+      "detail.reserved_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "cancel",
+      "detail.ok": true,
+      "detail.id_active_before": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "cancel",
+      "detail.ok": true,
+      "detail.id_active_after": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "cancel",
+      "detail.ok": true,
+      "detail.deltas_match_qty": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C16",
+   "text": "cancel без действующего резерва с указанным id не проходит.",
+   "check": "test",
+   "why_check": "Отказ фиксируется причиной no_active_reservation без изменения остатков.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "cancel",
+      "detail.ok": false,
+      "detail.reason": "no_active_reservation",
+      "detail.stock_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "cancel",
+      "detail.ok": true,
+      "detail.id_active_before": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C17",
+   "text": "Непрошедший cancel не меняет остатки.",
+   "check": "test",
+   "why_check": "Ни одна запись неуспешного cancel не может сообщать stock_changed=true.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "cancel",
+      "detail.ok": false,
+      "detail.stock_changed": true
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "req_text_sha256": "369bd8f5f21db498649f3b8137f9a9964194506251efedc93e9f823950baa0fc",
+ "tier": "algorithmic",
+ "statement": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "cancel возвращает зарезервированное количество в свободный остаток",
+   "check": "test",
+   "why_check": "APP.CANCEL показывает free_after = free_before + qty и reserved_after = 0",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANCEL",
+      "detail.id": "r1",
+      "detail.qty": 3,
+      "detail.free_after": 6,
+      "detail.reserved_after": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "cancel без действующего резерва с таким id не проходит",
+   "check": "test",
+   "why_check": "APP.REJECT с op=cancel виден, повторного APP.CANCEL с тем же id нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.op": "cancel"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL",
+      "detail.id": "r1",
+      "detail.qty": {
+       "ne": 3
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

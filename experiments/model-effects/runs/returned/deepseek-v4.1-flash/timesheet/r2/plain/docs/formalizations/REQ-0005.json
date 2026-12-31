@@ -1,0 +1,57 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Человека без единой верной записи в `people` нет.",
+ "req_text_sha256": "2a85b46cc864facb18d01eb990d5b90dc15e9e994382212e5c9e2df1e490d16a",
+ "tier": "algorithmic",
+ "statement": "Человека без единой верной записи в `people` нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "В people включаются только люди хотя бы с одной верной записью; человек без единой верной записи отсутствует в people и не получает итоговой записи.",
+   "check": "test",
+   "why_check": "APP.PEOPLE.AUDIT подтверждает, что все включённые люди имеют верные записи и среди них нет людей без valid-дней, а отсутствие PERSON.TOTAL с valid_days=0 или пустыми часами показывает, что такие люди не попали в результат.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PEOPLE.AUDIT",
+      "detail.only_persons_with_valid_records": true,
+      "detail.persons_without_valid_records": 0,
+      "detail.valid_persons_only": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.TOTAL",
+      "detail.valid_days": 0
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.TOTAL",
+      "detail.hours": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.TOTAL",
+      "detail.included_without_valid_records": true
+     }
+    }
+   ]
+  }
+ ]
+}

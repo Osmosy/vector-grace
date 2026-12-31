@@ -1,0 +1,52 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "req_text_sha256": "d1d340feecb9daf41f85ab2408dc84d803b4759e65c10fcf36e94621f149ba2f",
+ "tier": "algorithmic",
+ "statement": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "купон SALE10 даёт скидку floor(10% * subtotal); другой купон даёт 0",
+   "check": "test",
+   "why_check": "событие применения купона содержит код купона и вычисленную скидку; проверяются и известный, и неизвестный коды",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COUPON.APPLY",
+      "detail.coupon": "SALE10",
+      "detail.discount": 100
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.COUPON.REJECT",
+      "detail.coupon": "FAKE1",
+      "detail.discount": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.COUPON.APPLY",
+      "detail.coupon": {
+       "ne": "SALE10"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

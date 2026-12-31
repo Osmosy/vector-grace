@@ -1,0 +1,128 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C14",
+   "text": "Каждая непрошедшая операция имеет неотрицательный индекс и помечена как включённая в итоговый failed.",
+   "check": "test",
+   "why_check": "APP.OP.RESULT для сбойной операции содержит success=false, listed_in_failed=true и её индекс; отсутствие записи с listed_in_failed=false доказывает включение всех сбоев.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.RESULT",
+      "detail.success": false,
+      "detail.listed_in_failed": true,
+      "detail.index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESULT",
+      "detail.success": false,
+      "detail.listed_in_failed": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C15",
+   "text": "Ни одна прошедшая операция не помечается как включённая в итоговый failed.",
+   "check": "test",
+   "why_check": "Все успешные APP.OP.RESULT имеют listed_in_failed=false; запрет сочетания success=true и listed_in_failed=true доказывает исключение успешных номеров из failed.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.RESULT",
+      "detail.success": true,
+      "detail.listed_in_failed": false,
+      "detail.index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESULT",
+      "detail.success": true,
+      "detail.listed_in_failed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C16",
+   "text": "Итоговый failed содержит ровно номера сбойных операций, без повторов, в строго возрастающем порядке и с нулевой нумерацией позиций операций.",
+   "check": "test",
+   "why_check": "Итоговая сводка вычисляет и фиксирует уникальность, сортировку, точное соответствие результатам операций, количество результатов и соответствие индексов нумерованным с нуля позициям; запрет ложных значений этих проверок гарантирует корректный failed.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.FINAL.SUMMARY",
+      "detail.failed_unique": true,
+      "detail.failed_sorted_ascending": true,
+      "detail.failed_matches_results": true,
+      "detail.result_count_matches_ops": true,
+      "detail.result_indexes_unique": true,
+      "detail.indexes_are_zero_based_positions": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.FINAL.SUMMARY",
+      "detail.failed_unique": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FINAL.SUMMARY",
+      "detail.failed_sorted_ascending": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FINAL.SUMMARY",
+      "detail.failed_matches_results": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FINAL.SUMMARY",
+      "detail.result_count_matches_ops": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FINAL.SUMMARY",
+      "detail.result_indexes_unique": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.FINAL.SUMMARY",
+      "detail.indexes_are_zero_based_positions": false
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "stock": {"nut": 5},
+    "ops": [
+      {"op": "in", "sku": "nut", "qty": 2},
+      {"op": "out", "sku": "nut", "qty": 1},
+      {"op": "reserve", "id": "r1", "sku": "nut", "qty": 3},
+      {"op": "cancel", "id": "r1"}
+    ]
+  },
+  {
+    "stock": {},
+    "ops": [
+      {"op": "in", "sku": "box", "qty": 3},
+      {"op": "out", "sku": "box", "qty": 3},
+      {"op": "in", "sku": "box", "qty": 2},
+      {"op": "reserve", "id": "a", "sku": "box", "qty": 2},
+      {"op": "cancel", "id": "a"}
+    ]
+  },
+  {
+    "stock": {"x": 2},
+    "ops": [
+      {"op": "reserve", "id": "z", "sku": "x", "qty": 2},
+      {"op": "cancel", "id": "z"}
+    ]
+  }
+]

@@ -1,0 +1,159 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Успешная операция reserve переносит ровно запрошенное количество из свободного остатка в резерв и не допускает отрицательных остатков.",
+   "check": "test",
+   "why_check": "Лог успешного reserve фиксирует противоположные дельты, точность переноса и неотрицательные итоговые остатки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.RESERVE.OK",
+      "detail.outcome": "applied",
+      "detail.transfer_exact": true,
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OP.RESERVE.OK",
+      "detail.outcome": "applied",
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.reserved_after": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESERVE.OK",
+      "detail.transfer_exact": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESERVE.OK",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESERVE.OK",
+      "detail.reserved_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Reserve не проходит при нехватке свободного остатка, отсутствии товара или уже действующем id, при этом ничего не меняется.",
+   "check": "test",
+   "why_check": "Лог содержит каждый предусмотренный случай отказа с точной причиной, нулевыми дельтами и признаком отсутствия мутации.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.RESERVE.FAIL",
+      "detail.reason": "insufficient_free",
+      "detail.mutated": false,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OP.RESERVE.FAIL",
+      "detail.reason": "sku_not_found",
+      "detail.mutated": false,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OP.RESERVE.FAIL",
+      "detail.reason": "reserve_id_already_active",
+      "detail.mutated": false,
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESERVE.FAIL",
+      "detail.mutated": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESERVE.FAIL",
+      "detail.free_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESERVE.FAIL",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Успешная reserve никогда не создаёт резерв по уже действующему id и не делает свободный остаток отрицательным.",
+   "check": "test",
+   "why_check": "В логе успешных reserve состояние id до операции ложно, а итоговый свободный остаток неотрицателен.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP.RESERVE.OK",
+      "detail.id_active_before": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.RESERVE.OK",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Участник клуба без действующего купона получает скидку 5 % от subtotal с отбрасыванием доли рубля.",
+   "check": "test",
+   "why_check": "Для subtotal 999 и member=true без купона ожидаемая скидка — 49. Фактическая скидка видна в записи лога.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ3_MEMBER_NO_COUPON",
+      "detail.subtotal": 999,
+      "detail.discount": 49
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ3_MEMBER_NO_COUPON",
+      "detail.discount": {
+       "ne": 49
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Скидка участника клуба не складывается со скидкой купона SALE10.",
+   "check": "test",
+   "why_check": "Для subtotal 1000, member=true и SALE10 в логе должна быть только купонная скидка 100, а не 150.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ3_MEMBER_SALE10",
+      "detail.subtotal": 1000,
+      "detail.discount": 100
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ3_MEMBER_SALE10",
+      "detail.discount": {
+       "ne": 100
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
