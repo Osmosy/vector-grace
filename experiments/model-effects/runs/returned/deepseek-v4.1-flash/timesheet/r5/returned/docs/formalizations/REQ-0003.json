@@ -1,0 +1,80 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Переработка считается по сумме записей внутри дня и по дням складывается; недоработка другого дня её не уменьшает.",
+   "check": "test",
+   "why_check": "В тестовом случае overtime_rules при норме 8 часы anna по дням равны 10, 6 и 9. День 1 должен дать переработку 2 как сумма двух записей по 5 часов, день 2 — 0, день 3 — 1, а итоговая переработка — 3 без вычитания недоработки дня 2.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.SUMMARY",
+      "detail.case": "overtime_rules",
+      "detail.who": "anna",
+      "detail.day": 1,
+      "detail.total_hours": 10,
+      "detail.overtime": 2
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DAY.SUMMARY",
+      "detail.case": "overtime_rules",
+      "detail.who": "anna",
+      "detail.day": 2,
+      "detail.total_hours": 6,
+      "detail.overtime": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DAY.SUMMARY",
+      "detail.case": "overtime_rules",
+      "detail.who": "anna",
+      "detail.day": 3,
+      "detail.total_hours": 9,
+      "detail.overtime": 1
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "overtime_rules",
+      "detail.who": "anna",
+      "detail.overtime": 3
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.case": "overtime_rules",
+      "detail.who": "anna",
+      "detail.overtime": {
+       "ne": 3
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,82 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Номера ошибочных записей попадают в bad с нулевой нумерацией, без пропусков и по возрастанию.",
+   "check": "test",
+   "why_check": "Итоговое событие APP.BAD_FINAL сверяет bad с множеством отклонённых записей и фиксирует базовый индекс 0, уникальность и восходящий порядок.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BAD_FINAL",
+      "detail.index_base": 0,
+      "detail.bad_equals_rejected_indices": true,
+      "detail.sorted": "ascending",
+      "detail.unique": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BAD_FINAL",
+      "detail.bad_equals_rejected_indices": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Ошибочные записи не учитываются ни в часах, ни в днях.",
+   "check": "test",
+   "why_check": "APP.BAD_FINAL фиксирует исключение отклонённых записей, а запреты на агрегирование невалидных записей и на ненулевое число невалидных записей в дневных и личных итогах исключают их влияние.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BAD_FINAL",
+      "detail.rejected_excluded_from_totals": true,
+      "detail.rejected_counted_in_totals": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_AGGREGATED",
+      "detail.valid": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.invalid_records_count": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.invalid_records_count": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

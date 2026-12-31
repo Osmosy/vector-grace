@@ -1,0 +1,89 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Записи одного человека за один день сначала складываются, после чего переработка считается как превышение дневной суммы над нормой.",
+   "check": "test",
+   "why_check": "Дневной агрегат фиксирует число сложенных верных записей, дневную сумму, правило расчёта и неотрицательную переработку.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.AGGREGATED",
+      "detail.who": {
+       "exists": true
+      },
+      "detail.day": {
+       "exists": true
+      },
+      "detail.valid_record_count": {
+       "gte": 2
+      },
+      "detail.overtime_rule": "MAX_ZERO_SUMMED_DAY_HOURS_MINUS_NORM",
+      "detail.overtime": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY.AGGREGATED",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Переработка человека суммируется только из дневных превышений, а недоработка других дней её не уменьшает.",
+   "check": "test",
+   "why_check": "Событие сверки переработки фиксирует суммирование дневных превышений без переноса дефицита; запрещённые корректировки отсутствуют.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OVERTIME.RECONCILED",
+      "detail.daily_overtime_summed": true,
+      "detail.deficit_offset_applied": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIME.RECONCILED",
+      "detail.deficit_offset_applied": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.AGGREGATED",
+      "detail.overtime_offsets_deficit": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.AGGREGATED",
+      "detail.deficit_applied": true
+     }
+    }
+   ]
+  }
+ ]
+}

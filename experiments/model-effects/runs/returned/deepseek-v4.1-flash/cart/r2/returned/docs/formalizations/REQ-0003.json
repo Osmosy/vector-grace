@@ -1,0 +1,126 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Участник клуба без действующего купона получает скидку ровно 5% с отбрасыванием дробной части рубля.",
+   "check": "test",
+   "why_check": "APP.DISCOUNTSELECT содержит member, coupon_active, source, percent и remainder. При member=true и coupon_active=false выбирается MEMBER5 с percent=5, а remainder в диапазоне 0..99 подтверждает округление вниз.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNTSELECT",
+      "detail.member": true,
+      "detail.coupon_active": false,
+      "detail.source": "MEMBER5",
+      "detail.percent": 5,
+      "detail.discount": {
+       "exists": true
+      },
+      "detail.remainder": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNTSELECT",
+      "detail.member": true,
+      "detail.coupon_active": false,
+      "detail.source": {
+       "ne": "MEMBER5"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNTSELECT",
+      "detail.member": true,
+      "detail.coupon_active": false,
+      "detail.percent": {
+       "ne": 5
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNTSELECT",
+      "detail.member": true,
+      "detail.coupon_active": false,
+      "detail.remainder": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNTSELECT",
+      "detail.member": true,
+      "detail.coupon_active": false,
+      "detail.remainder": {
+       "gte": 100
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "При действующем купоне применяется только купонная скидка, скидка участника не складывается с ней.",
+   "check": "test",
+   "why_check": "APP.DISCOUNTSELECT при coupon_active=true обязан иметь source=SALE10 и percent=10; одновременно member_discount_applied=true или иной источник скидки запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNTSELECT",
+      "detail.coupon_active": true,
+      "detail.source": "SALE10",
+      "detail.percent": 10
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNTSELECT",
+      "detail.coupon_active": true,
+      "detail.member_discount_applied": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNTSELECT",
+      "detail.coupon_active": true,
+      "detail.source": {
+       "ne": "SALE10"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNTSELECT",
+      "detail.coupon_active": true,
+      "detail.percent": {
+       "ne": 10
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

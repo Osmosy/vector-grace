@@ -1,0 +1,89 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "'reserve' переносит qty из свободного остатка в резерв",
+   "check": "test",
+   "why_check": "в логе APP.RESERVE видно detail.free_before, detail.free_after, detail.reserved_after; free уменьшился ровно на qty, резерв вырос на qty",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE",
+      "detail.id": "r1",
+      "detail.sku": "nut",
+      "detail.qty": 3,
+      "detail.free_before": 6,
+      "detail.free_after": 3,
+      "detail.reserved_after": 3
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "'reserve' не проходит при нехватке, отсутствии товара или действующем id",
+   "check": "test",
+   "why_check": "APP.REJECT с detail.op='reserve' и соответствующими reason; повторный reserve с тем же id отклоняется с reason='duplicate_id'",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.op": "reserve",
+      "detail.reason": "insufficient_free"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.op": "reserve",
+      "detail.reason": "unknown_sku"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.op": "reserve",
+      "detail.reason": "duplicate_id",
+      "detail.id": "r1"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.reason": {
+       "exists": true
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

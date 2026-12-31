@@ -1,0 +1,75 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`subtotal` — сумма цен с учётом количества.",
+ "req_text_sha256": "73aef80076d3a5fc68fe68d6652be7aa056c637c030e3ebbf85bb5a66fb6bb32",
+ "tier": "algorithmic",
+ "statement": "`subtotal` — сумма цен с учётом количества.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "В логе зафиксирован subtotal, равный сумме price*qty по всем позициям",
+   "check": "test",
+   "why_check": "событие APP.SUBTOTAL содержит вычисленную сумму и её можно сверить с ожидаемой для набора позиций",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL",
+      "detail.amount": 1000
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Subtotal считается по каждой позиции с учётом qty (500*2=1000, а не 500)",
+   "check": "test",
+   "why_check": "если qty игнорируется, subtotal будет 500 и событие с 1000 не появится",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL",
+      "detail.amount": {
+       "eq": 1000
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SUBTOTAL",
+      "detail.amount": {
+       "eq": 500
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Для пустой корзины subtotal равен 0",
+   "check": "test",
+   "why_check": "пустой список позиций даёт событие APP.SUBTOTAL с нулевой суммой",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL",
+      "detail.amount": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

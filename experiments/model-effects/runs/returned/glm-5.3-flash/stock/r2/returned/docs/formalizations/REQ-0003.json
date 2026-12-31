@@ -1,0 +1,115 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "'reserve' переносит qty из свободного остатка в резерв",
+   "check": "test",
+   "why_check": "событие APP.RESERVE.OK показывает free_after == free_before - qty и reserved_after == reserved_before + qty",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.OK",
+      "detail.qty": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.OK",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "'reserve' не проходит при нехватке свободного остатка",
+   "check": "test",
+   "why_check": "появляется APP.OP.FAILED с op=reserve, reason=NO_FREE, и свободный остаток не уменьшился",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "reserve",
+      "detail.reason": "NO_FREE"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.OK",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "'reserve' не проходит с уже действующим id",
+   "check": "test",
+   "why_check": "появляется APP.OP.FAILED с reason=DUP_ID, и первый резерв с этим id остаётся действующим (виден в APP.RESERVE.ACTIVE)",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "reserve",
+      "detail.reason": "DUP_ID"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.RESERVE.ACTIVE",
+      "detail.id": "r1",
+      "detail.count": 1
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "'reserve' не проходит, если товара нет",
+   "check": "test",
+   "why_check": "появляется APP.OP.FAILED с op=reserve, reason=NO_SKU",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "reserve",
+      "detail.reason": "NO_SKU"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.OK",
+      "detail.sku": "x"
+     }
+    }
+   ]
+  }
+ ]
+}

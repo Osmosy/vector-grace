@@ -1,0 +1,87 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "reserve переносит qty из свободного остатка в резерв",
+   "check": "test",
+   "why_check": "В APP.RESERVE видны free до/после и reserved до/после: free падает на qty, reserved растёт на qty",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE",
+      "detail.free_delta": {
+       "lt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.RESERVE",
+      "detail.reserved_delta": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "reserve не проходит при нехватке, отсутствии товара или дублирующемся id",
+   "check": "test",
+   "why_check": "APP.REJECT с op=reserve и reasonами insufficient/no_sku/duplicate_id, при этом резервы и остатки не меняются",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.op": "reserve",
+      "detail.reason": "duplicate_id"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.op": "reserve",
+      "detail.reason": "insufficient"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.op": "reserve",
+      "detail.reason": "no_sku"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.op": "reserve",
+      "detail.free_delta": 0,
+      "detail.reserved_delta": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

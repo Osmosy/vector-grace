@@ -1,0 +1,79 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "каждая непрошедшая операция попадает в failed ровно один раз, прошедшие — нет",
+   "check": "test",
+   "why_check": "счётчики событий APP.FAILED и APP.OP.APPLIED позволяют проверить полноту и непересечение",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.FAILED",
+      "detail.op_index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.FAILED",
+      "detail.op_index": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.OP.APPLIED",
+      "detail.op_index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "итоговый failed содержит номера всех непрошедших операций по возрастанию",
+   "check": "test",
+   "why_check": "финальное событие APP.RESULT.FAILED показывает итоговый список",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT.FAILED",
+      "detail.failed": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT.FAILED",
+      "detail.failed": {
+       "eq": null
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

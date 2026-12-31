@@ -1,0 +1,22 @@
+{
+ "model": "glm-5.3-flash",
+ "task": "cart",
+ "run": 2,
+ "arm": "plain",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 23148,
+  "completion_tokens": 11144
+ },
+ "seconds": 100,
+ "problems_first": 1,
+ "problems": [
+  "REQ-0001#C1: [test] subtotal равен сумме price*qty по всем позициям — ожидалось ≥1 записей {\"event\": \"APP.LINE\", \"detail.amount\": {\"exists\": true}}, найдено 0",
+  "REQ-0002#C3: [test] Купон SALE10 даёт скидку floor(subtotal*0.10) — ожидалось ≥1 записей {\"event\": \"APP.COUPON\", \"detail.coupon\": \"SALE10\"}, найдено 0",
+  "REQ-0002#C4: [test] Любой другой купон не даёт скидки — ожидалось ≥1 записей {\"event\": \"APP.REJECT\"}, найдено 0",
+  "REQ-0003#C6: [test] Участник без купона получает floor(subtotal*0.05) — ожидалось ≥1 записей {\"event\": \"APP.MEMBER\"}, найдено 0",
+  "REQ-0003#C7: [test] Скидки не складываются: при действующем купоне членская скидка не при… — ожидалось ≥1 записей {\"event\": \"APP.COUPON\", \"detail.coupon\": \"SALE10\"}, найдено 0",
+  "REQ-0004#C9: [test] Доставка 300, если после скидки меньше 3000 — ожидалось ≥1 записей {\"event\": \"APP.SHIPPING\", \"detail.value\": 300}, найдено 0"
+ ],
+ "repairs": 3
+}

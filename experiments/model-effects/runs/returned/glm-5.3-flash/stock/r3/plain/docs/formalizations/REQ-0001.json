@@ -1,0 +1,71 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Операция 'in' увеличивает свободный остаток на qty, и это видно в логе",
+   "check": "test",
+   "why_check": "в логе фиксируются event APP.IN с detail.qty и detail.free_after — свободный остаток после операции; сравнение с prior free доказывает прирост",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN",
+      "detail.sku": "nut",
+      "detail.qty": 2,
+      "detail.free_after": 7
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.IN",
+      "detail.sku": "nut",
+      "detail.free_before": 5
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "'in' для товара, которого раньше не было, создаёт его",
+   "check": "test",
+   "why_check": "в логе для нового товара free_before = 0 и запись о добавлении SKU в stock",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN",
+      "detail.sku": "newsku",
+      "detail.free_before": 0,
+      "detail.free_after": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.STOCK_ADDED",
+      "detail.sku": "newsku"
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

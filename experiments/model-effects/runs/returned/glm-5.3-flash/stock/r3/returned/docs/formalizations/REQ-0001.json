@@ -1,0 +1,73 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Операция in увеличивает свободный остаток на qty, и это видно в логе",
+   "check": "test",
+   "why_check": "лог фиксирует применение in со свободным остатком до и после; разность равна qty",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN.APPLIED",
+      "detail.free_after": {
+       "exists": true
+      },
+      "detail.free_before": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.IN.APPLIED",
+      "detail.delta": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Товар, которого не было, появляется после первого in",
+   "check": "test",
+   "why_check": "запись APP.IN.APPLIED для нового sku показывает free_before = 0 и free_after > 0",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN.APPLIED",
+      "detail.free_before": 0,
+      "detail.free_after": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.REJECTED",
+      "detail.op": "in"
+     }
+    }
+   ]
+  }
+ ]
+}

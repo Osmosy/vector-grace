@@ -1,0 +1,87 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Количество дней человека считается по разным верным рабочим дням без повторного учёта.",
+   "check": "test",
+   "why_check": "Итог человека фиксирует основание подсчёта дней и отсутствие повторно учтённых дней, а дневные агрегаты помечаются как уникальные по паре человек-день.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.days_basis": "distinct_valid_days",
+      "detail.days_reconciled": true,
+      "detail.duplicate_days_counted": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.days_reconciled": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.duplicate_days_counted": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.day_counted_more_than_once": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Каждый день учитывается только при наличии хотя бы одной верной записи и даёт вклад в число дней.",
+   "check": "test",
+   "why_check": "Дневные итоги не создаются для пустых или неверных данных, а у каждого включённого человека число дней положительно и согласовано с множеством верных дней.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY_TOTAL",
+      "detail.distinct_day_key": true,
+      "detail.has_valid_record": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.has_valid_record": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.days": {
+       "lte": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

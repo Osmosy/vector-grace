@@ -1,0 +1,130 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Участник без купона при subtotal 1005 получает скидку 50: 5 % от 1005 с отбрасыванием 0,25 рубля.",
+   "check": "test",
+   "why_check": "APP.CART содержит признак member=true, отсутствие купона, тип скидки MEMBER и величину 50. Это доказывает ставку 5 % и отбрасывание доли рубля.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": null,
+      "detail.member": true,
+      "detail.discount_type": "MEMBER",
+      "detail.discount": 50,
+      "detail.after_discount": 955
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": null,
+      "detail.member": true,
+      "detail.discount": {
+       "ne": 50
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Участник с купоном SALE10 при subtotal 1005 получает только купонную скидку 100; членская скидка не складывается.",
+   "check": "test",
+   "why_check": "APP.CART фиксирует member=true, купон SALE10, тип скидки COUPON и сумму 100. Отсутствие другой суммы для этого случая и отсутствие типа MEMBER доказывают, что 5 % не добавляются.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": "SALE10",
+      "detail.member": true,
+      "detail.discount_type": "COUPON",
+      "detail.discount": 100,
+      "detail.after_discount": 905
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": "SALE10",
+      "detail.member": true,
+      "detail.discount": {
+       "ne": 100
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": "SALE10",
+      "detail.member": true,
+      "detail.discount_type": "MEMBER"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Участник с недействующим купоном SAVE20 при subtotal 1005 получает только членскую скидку 50.",
+   "check": "test",
+   "why_check": "APP.CART показывает member=true, купон SAVE20, тип MEMBER и скидку 50. Это подтверждает, что недействующий купон не считается активным и не складывается с членской скидкой.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": "SAVE20",
+      "detail.member": true,
+      "detail.discount_type": "MEMBER",
+      "detail.discount": 50
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": "SAVE20",
+      "detail.member": true,
+      "detail.discount": {
+       "ne": 50
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CART",
+      "detail.subtotal": 1005,
+      "detail.coupon": "SAVE20",
+      "detail.member": true,
+      "detail.discount_type": "COUPON"
+     }
+    }
+   ]
+  }
+ ]
+}

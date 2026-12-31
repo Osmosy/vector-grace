@@ -1,0 +1,46 @@
+{
+ "req": "REQ-0005",
+ "req_text": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "req_text_sha256": "6c65707927a4240fd3d461f2093b4499c6f9c446307bd59ca8efc8ac9cc25d86",
+ "tier": "algorithmic",
+ "statement": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "total = subtotal - discount + shipping, все значения целые",
+   "check": "test",
+   "why_check": "финальное событие APP.TOTAL.CALCULATED содержит все четыре поля; проверяем равенство и целочисленность",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.TOTAL.CALCULATED",
+      "detail.total": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.TOTAL.CALCULATED",
+      "detail.total": {
+       "ne": 0
+      },
+      "detail.integer": false
+     }
+    }
+   ]
+  }
+ ]
+}

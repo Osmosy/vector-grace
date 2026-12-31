@@ -1,0 +1,120 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая запись с концом не позже начала отклоняется, получает номер в bad и не влияет на часы и дни.",
+   "check": "test",
+   "why_check": "Событие отклонения показывает те же признаки, по которым запись ошибочна, а отсутствие противоречащих событий подтверждает, что она не была принята и не учтена.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.endAfterStart": false,
+      "detail.inBad": true,
+      "detail.zeroBased": true,
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.hoursCounted": 0,
+      "detail.dayCounted": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.endAfterStart": false,
+      "detail.inBad": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.endAfterStart": false,
+      "detail.hoursCounted": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.endAfterStart": false,
+      "detail.dayCounted": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ACCEPTED",
+      "detail.endAfterStart": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Итоговый список bad содержит все отклонённые нумерованные записи по возрастанию, без дублей и лишних записей.",
+   "check": "test",
+   "why_check": "Итоговое событие списка bad фиксирует порядок, полноту, нумерацию с нуля, отсутствие дублей и отсутствие лишних элементов; обратные признаки запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BADLIST",
+      "detail.sortedAscending": true,
+      "detail.containsAllRejected": true,
+      "detail.containsOnlyRejected": true,
+      "detail.zeroBased": true,
+      "detail.hasDuplicates": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BADLIST",
+      "detail.sortedAscending": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BADLIST",
+      "detail.containsAllRejected": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BADLIST",
+      "detail.containsOnlyRejected": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BADLIST",
+      "detail.zeroBased": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BADLIST",
+      "detail.hasDuplicates": true
+     }
+    }
+   ]
+  }
+ ]
+}

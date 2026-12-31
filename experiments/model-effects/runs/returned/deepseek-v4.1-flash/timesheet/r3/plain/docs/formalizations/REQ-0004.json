@@ -1,0 +1,73 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "days равно количеству разных дней, в которые у человека была хотя бы одна верная запись.",
+   "check": "test",
+   "why_check": "APP.DAY_SUMMARY создаётся по уникальной паре who/day, а APP.DAYS_AUDIT сравнивает число таких уникальных пар с итоговым days в APP.PERSON_SUMMARY. APP.CHECK_RESULT с кодом DISTINCT_WORK_DAYS_COUNTED подтверждает совпадение; запрещено учитывать дубликаты дней или оставлять days меньше единицы у включённого человека.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "DISTINCT_WORK_DAYS_COUNTED",
+      "detail.ok": true,
+      "detail.violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "DISTINCT_WORK_DAYS_COUNTED",
+      "detail.ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "DISTINCT_WORK_DAYS_COUNTED",
+      "detail.violations": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAYS_AUDIT",
+      "detail.equal": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAYS_AUDIT",
+      "detail.duplicate_days_counted": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_SUMMARY",
+      "detail.days": {
+       "lte": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

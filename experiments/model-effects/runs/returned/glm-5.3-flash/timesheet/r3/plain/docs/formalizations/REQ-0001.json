@@ -1,0 +1,70 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая запись с to <= from попадает в bad и не учитывается в часах и днях",
+   "check": "test",
+   "why_check": "Лог фиксирует APP.REC.BAD для каждого ошибочного индекса; у bob все записи ошибочны, и отсутствие APP.REC.OK для bob доказывает, что ошибочные записи исключены из расчётов",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REC.BAD",
+      "detail.who": "bob"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REC.OK",
+      "detail.who": "bob"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BAD",
+      "detail.x": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Номера в bad считаются с нуля и идут по возрастанию",
+   "check": "test",
+   "why_check": "APP.REC.BAD содержит detail.idx; проверка нижней границы idx >= 0 видна в логе",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REC.BAD",
+      "detail.idx": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REC.BAD",
+      "detail.idx": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

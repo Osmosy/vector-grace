@@ -1,0 +1,53 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Человека без единой верной записи в `people` нет.",
+ "req_text_sha256": "2a85b46cc864facb18d01eb990d5b90dc15e9e994382212e5c9e2df1e490d16a",
+ "tier": "algorithmic",
+ "statement": "Человека без единой верной записи в `people` нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Человек без единой верной записи отсутствует в people",
+   "check": "test",
+   "why_check": "APP.PEOPLE.FINAL логируется только при наличии верных записей; у bob все записи ошибочны, поэтому APP.PEOPLE.FINAL для bob не должно существовать",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REC.BAD",
+      "detail.who": "bob"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PEOPLE.FINAL",
+      "detail.who": "bob"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PEOPLE.FINAL",
+      "detail.days": 0
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PEOPLE.FINAL",
+      "detail.hours": 0
+     }
+    }
+   ]
+  }
+ ]
+}

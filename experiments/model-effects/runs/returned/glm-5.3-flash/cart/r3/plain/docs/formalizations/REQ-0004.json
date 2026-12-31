@@ -1,0 +1,83 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "доставка 300, если после скидки меньше 3000",
+   "check": "test",
+   "why_check": "событие расчёта доставки содержит сумму после скидки и стоимость доставки",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING.COMPUTED",
+      "detail.shipping": 300
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SHIPPING.COMPUTED",
+      "detail.after_discount": {
+       "lt": 3000
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "при сумме после скидки 3000 и более доставка 0",
+   "check": "test",
+   "why_check": "событие расчёта доставки с after_discount>=3000 и shipping=0",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING.COMPUTED",
+      "detail.after_discount": {
+       "gte": 3000
+      },
+      "detail.shipping": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "за пустую корзину доставку не берут",
+   "check": "test",
+   "why_check": "для пустой корзины видно событие пустой корзины и событие доставки с нулём",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CART.EMPTY"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SHIPPING.COMPUTED",
+      "detail.shipping": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

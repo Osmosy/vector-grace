@@ -1,0 +1,86 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "доставка стоит 300, если после скидки сумма меньше 3000",
+   "check": "test",
+   "why_check": "в тесте example лог содержит APP.SHIPPING со shipping=300",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.shipping": 300,
+      "detail.case": "example"
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "если после скидки получилось 3000 или больше — доставка 0",
+   "check": "test",
+   "why_check": "тесты free_shipping (3200) и free_shipping_edge (ровно 3000) содержат APP.SHIPPING со shipping=0 и free=true",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.shipping": 0,
+      "detail.free": true,
+      "detail.case": "free_shipping"
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.shipping": 0,
+      "detail.free": true,
+      "detail.case": "free_shipping_edge"
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "text": "за пустую корзину доставку не берут",
+   "check": "test",
+   "why_check": "тест empty_cart: лог содержит APP.SHIPPING со shipping=0 и empty=true; записи shipping=300 нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.shipping": 0,
+      "detail.empty": true,
+      "detail.case": "empty_cart"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.shipping": 300,
+      "detail.case": "empty_cart"
+     }
+    }
+   ]
+  }
+ ]
+}

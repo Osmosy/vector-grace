@@ -1,0 +1,72 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "overtime считается по каждому дню отдельно как сумма часов минус norm",
+   "check": "test",
+   "why_check": "событие APP.DAY.OVERTIME содержит день, дневную сумму и переработку; в кейсе 9-18 при norm 8 это 9 часов и 1 час переработки",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.OVERTIME",
+      "detail.who": "anna",
+      "detail.day": 1,
+      "detail.day_hours": 9,
+      "detail.overtime": 1
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Недоработка в один день не уменьшает переработку другого дня",
+   "check": "test",
+   "why_check": "в кейсе с днём 10 часов (переработка 2) и днём 7 часов (недоработка, overtime 0) итоговый overtime равен 2, а не 1",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.OVERTIME",
+      "detail.who": "anna",
+      "detail.day": 1,
+      "detail.overtime": 2
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DAY.OVERTIME",
+      "detail.who": "anna",
+      "detail.day": 2,
+      "detail.overtime": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PERSON.OVERTIME",
+      "detail.who": "anna",
+      "detail.overtime": 2
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

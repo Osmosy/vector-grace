@@ -1,0 +1,80 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`subtotal` — сумма цен с учётом количества.",
+ "req_text_sha256": "73aef80076d3a5fc68fe68d6652be7aa056c637c030e3ebbf85bb5a66fb6bb32",
+ "tier": "algorithmic",
+ "statement": "`subtotal` — сумма цен с учётом количества.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Стоимость каждой позиции залогирована как произведение цены на количество, а подытог — как сумма стоимостей позиций.",
+   "check": "test",
+   "why_check": "В логе присутствуют исходные price, qty и вычисленный line_total, а запись о подытоге содержит subtotal и признак сверки со строками.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM.PRICED",
+      "detail.formula": "PRICE_TIMES_QTY",
+      "detail.price": {
+       "exists": true
+      },
+      "detail.qty": {
+       "exists": true
+      },
+      "detail.line_total": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SUBTOTAL.COMPUTED",
+      "detail.rule": "SUM_ITEM_LINE_TOTALS",
+      "detail.subtotal": {
+       "exists": true
+      },
+      "detail.item_count": {
+       "exists": true
+      },
+      "detail.reconciles_line_totals": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SUBTOTAL.COMPUTED",
+      "detail.reconciles_line_totals": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Для пустой корзины подытог равен нулю.",
+   "check": "test",
+   "why_check": "Пустая корзина в логе имеет item_count=0 и subtotal=0.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL.COMPUTED",
+      "detail.item_count": 0,
+      "detail.subtotal": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

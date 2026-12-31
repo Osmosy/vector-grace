@@ -1,0 +1,162 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешная reserve переносит ровно qty из свободного остатка в резерв только при отсутствии действующего резерва с тем же id и при достаточном свободном остатке.",
+   "check": "test",
+   "why_check": "В записи применённой reserve видны sufficient_free, reservation_active_before, free_delta, reserved_delta, итоговые остатки и qty_balanced. Проверки запрещают успех при нехватке, повторном id, неверном направлении или размере переноса и при отрицательном остатке.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "applied",
+      "detail.sufficient_free": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "applied",
+      "detail.reservation_active_before": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "applied",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "applied",
+      "detail.reserved_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "applied",
+      "detail.qty_balanced": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "applied",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "applied",
+      "detail.reserved_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "reserve отклоняется, если товара нет либо свободного остатка недостаточно, а также если такой id уже действует.",
+   "check": "test",
+   "why_check": "В логе для reserve фиксируются sufficient_free и reservation_active_before. Единственное допустимое сочетание для успеха — sufficient_free=true и reservation_active_before=false; любое другое сочетание обязано приводить к failed.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "failed",
+      "detail.sufficient_free": true,
+      "detail.reservation_active_before": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Резервирование всего свободного остатка при свободном id разрешено.",
+   "check": "test",
+   "why_check": "При точном совпадении qty со свободным остатком выставляется qty_equals_free=true. Если id не действует, такая reserve не может быть отклонена.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "failed",
+      "detail.qty_equals_free": true,
+      "detail.reservation_active_before": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Не прошедшая reserve не изменяет складские остатки.",
+   "check": "test",
+   "why_check": "Для отклонённой reserve в логе должны отсутствовать признак changed=true и ненулевые free_delta или reserved_delta.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "failed",
+      "detail.changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "failed",
+      "detail.free_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "reserve",
+      "detail.outcome": "failed",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

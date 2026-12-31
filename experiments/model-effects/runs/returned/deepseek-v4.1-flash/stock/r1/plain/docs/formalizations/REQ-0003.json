@@ -1,0 +1,184 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "Успешный reserve переносит ровно qty из свободного остатка в резерв и активирует новый id.",
+   "check": "test",
+   "why_check": "Успешная запись reserve показывает отрицательную дельту free, положительную дельту reserved, неактивный до операции и активный после неё id, а также точное совпадение с qty; нарушения запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": true,
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": {
+       "gt": 0
+      },
+      "detail.id_active_before": false,
+      "detail.id_active_after": true,
+      "detail.deltas_match_qty": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": true,
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": true,
+      "detail.reserved_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": true,
+      "detail.id_active_before": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": true,
+      "detail.id_active_after": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": true,
+      "detail.deltas_match_qty": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "text": "reserve при недостатке свободного остатка не проходит.",
+   "check": "test",
+   "why_check": "Отказ фиксируется как insufficient_free без изменения остатков; успешный reserve при had_enough_free=false запрещён.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": false,
+      "detail.reason": "insufficient_free",
+      "detail.stock_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": true,
+      "detail.had_enough_free": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "reserve отсутствующего товара не проходит.",
+   "check": "test",
+   "why_check": "Отказ фиксируется как sku_not_found без изменения остатков; успешный reserve при sku_exists=false запрещён.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": false,
+      "detail.reason": "sku_not_found",
+      "detail.stock_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": true,
+      "detail.sku_exists": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "text": "reserve с уже действующим id не проходит.",
+   "check": "test",
+   "why_check": "Повторный активный id фиксируется причиной duplicate_active_reservation без изменения остатков; успешный reserve при id_active_before=true запрещён.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": false,
+      "detail.reason": "duplicate_active_reservation",
+      "detail.id_active_before": true,
+      "detail.stock_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": true,
+      "detail.id_active_before": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C14",
+   "text": "Непрошедший reserve не меняет ни свободный остаток, ни резерв.",
+   "check": "test",
+   "why_check": "Ни одна запись неуспешного reserve не может сообщать stock_changed=true.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.op": "reserve",
+      "detail.ok": false,
+      "detail.stock_changed": true
+     }
+    }
+   ]
+  }
+ ]
+}

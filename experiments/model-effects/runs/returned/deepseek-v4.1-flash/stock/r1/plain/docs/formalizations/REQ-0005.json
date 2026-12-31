@@ -1,0 +1,167 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C18",
+   "text": "Каждая входная операция получает запись результата со своим индексом от нуля.",
+   "check": "test",
+   "why_check": "Итоговая сводка подтверждает равенство числа записей числу операций и соответствие индексов позициям входа; отрицательные индексы и противоречащие признаки запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.results_count_matches_ops": true,
+      "detail.indices_match_input_positions": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.results_count_matches_ops": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.indices_match_input_positions": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.index": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C19",
+   "text": "Номер каждой непрошедшей операции включается в failed.",
+   "check": "test",
+   "why_check": "У непрошедших записей ok=false и in_failed=true; записи с ok=false и in_failed=false запрещены, а сводка подтверждает полноту включения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.ok": false,
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.in_failed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.ok": false,
+      "detail.in_failed": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.failed_membership_complete": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.failed_membership_complete": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C20",
+   "text": "Номер каждой прошедшей операции отсутствует в failed.",
+   "check": "test",
+   "why_check": "У успешных записей ok=true и in_failed=false; записи с ok=true и in_failed=true запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.ok": true,
+      "detail.in_failed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.ok": true,
+      "detail.in_failed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C21",
+   "text": "Итоговый failed совпадает с множеством непрошедших операций, не содержит дублей и расположен по возрастанию.",
+   "check": "test",
+   "why_check": "Сводка подтверждает точное совпадение списка с результатами операций и выходом, уникальность, неотрицательность и строгое возрастание индексов; любое false-значение запрещено.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.failed_list_matches_results": true,
+      "detail.failed_list_matches_output": true,
+      "detail.failed_indices_unique": true,
+      "detail.failed_indices_nonnegative": true,
+      "detail.failed_indices_strictly_ascending": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.failed_list_matches_results": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.failed_list_matches_output": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.failed_indices_unique": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.failed_indices_nonnegative": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RUN_SUMMARY",
+      "detail.failed_indices_strictly_ascending": false
+     }
+    }
+   ]
+  }
+ ]
+}

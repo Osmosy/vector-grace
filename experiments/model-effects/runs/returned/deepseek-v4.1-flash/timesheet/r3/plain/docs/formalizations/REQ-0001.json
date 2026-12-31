@@ -1,0 +1,121 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая запись, у которой конец не позже начала, признаётся ошибочной, попадает в bad, не учитывается в часах и не считается допустимой записью.",
+   "check": "test",
+   "why_check": "APP.RECORD_REJECTED фиксирует ошибочную запись с её индексом, признаком попадания в bad и признаком исключения из расчёта. APP.CHECK_RESULT с кодом INVALID_RECORD_EXCLUDED подтверждает, что все такие записи были сопоставлены с bad и исключены из подсчётов; отсутствие событий с обратными признаками и ненулевых нарушений доказывает выполнение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "INVALID_RECORD_EXCLUDED",
+      "detail.ok": true,
+      "detail.violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "INVALID_RECORD_EXCLUDED",
+      "detail.ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "INVALID_RECORD_EXCLUDED",
+      "detail.violations": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_REJECTED",
+      "detail.reason": "end_le_start",
+      "detail.in_bad": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_REJECTED",
+      "detail.reason": "end_le_start",
+      "detail.counted": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD_ACCEPTED",
+      "detail.duration": {
+       "lte": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Номера ошибочных записей в bad расположены по возрастанию.",
+   "check": "test",
+   "why_check": "APP.BAD_FINAL записывается после формирования итогового bad и содержит вычисленный признак sorted. Проверка BAD_INDICES_SORTED подтверждает сортировку; запрет sorted=false исключает неотсортированный итог.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BAD_FINAL",
+      "detail.sorted": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BAD_FINAL",
+      "detail.sorted": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "BAD_INDICES_SORTED",
+      "detail.ok": true,
+      "detail.violations": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "BAD_INDICES_SORTED",
+      "detail.ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CHECK_RESULT",
+      "detail.check": "BAD_INDICES_SORTED",
+      "detail.violations": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

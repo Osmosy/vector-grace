@@ -1,0 +1,148 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "При стоимости после скидки 2999 доставка стоит 300.",
+   "check": "test",
+   "why_check": "Лог доставки содержит сумму после скидки и рассчитанную стоимость доставки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.case": "ship_below",
+      "detail.subtotal": 2999,
+      "detail.discount": 0,
+      "detail.after_discount": 2999,
+      "detail.shipping": 300
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.case": "ship_below",
+      "detail.shipping": {
+       "ne": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "При стоимости после скидки 3000 и больше доставка бесплатна.",
+   "check": "test",
+   "why_check": "Проверяются граничное значение 3000 и значение выше границы 3001; лог показывает нулевую доставку в обоих случаях.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.case": "ship_threshold",
+      "detail.after_discount": 3000,
+      "detail.shipping": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.case": "ship_above",
+      "detail.after_discount": 3001,
+      "detail.shipping": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.case": "ship_threshold",
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.case": "ship_above",
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "text": "Порог бесплатной доставки проверяется после скидки: при subtotal 3200 и скидке 320 сумма после скидки 2880, поэтому доставка 300.",
+   "check": "test",
+   "why_check": "Сценарий специально имеет subtotal выше 3000, но сумму после скидки ниже 3000; лог фиксирует обе величины и доставку 300.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.case": "ship_after_discount",
+      "detail.subtotal": 3200,
+      "detail.discount": 320,
+      "detail.after_discount": 2880,
+      "detail.shipping": 300
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.case": "ship_after_discount",
+      "detail.shipping": {
+       "ne": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "Для пустой корзины доставка не берётся и равна 0.",
+   "check": "test",
+   "why_check": "Лог пустой корзины содержит item_count=0 и shipping=0.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.case": "empty",
+      "detail.item_count": 0,
+      "detail.subtotal": 0,
+      "detail.after_discount": 0,
+      "detail.shipping": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.case": "empty",
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

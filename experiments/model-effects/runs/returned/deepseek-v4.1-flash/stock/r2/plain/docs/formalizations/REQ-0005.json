@@ -1,0 +1,132 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C12",
+   "text": "Каждая непрошедшая операция помечена как включённая в failed, а каждая прошедшая — как не включённая.",
+   "check": "test",
+   "why_check": "Записи отклонённых операций имеют in_failed=true, записи применённых — in_failed=false. Запрет противоположных значений исключает пропуск отказа или включение успешной операции.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.in_failed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.in_failed": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.APPLIED",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.in_failed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.in_failed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "text": "Итоговый failed содержит ровно номера отклонённых операций, не содержит успешных, не имеет дублей, отсчитывается с нуля и упорядочен по возрастанию.",
+   "check": "test",
+   "why_check": "Итоговая запись результата содержит сверку множеств failed с отклонёнными и успешными операциями, а также признаки сортировки, уникальности и нумерации с нуля. Наличие непустого failed и запрет ложных признаков доказывают корректность при ошибках.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.failed_count": {
+       "gt": 0
+      },
+      "detail.failed_equals_rejected": true,
+      "detail.failed_excludes_applied": true,
+      "detail.failed_sorted": true,
+      "detail.failed_unique": true,
+      "detail.failed_zero_based": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.failed_equals_rejected": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.failed_excludes_applied": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.failed_sorted": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.failed_unique": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.failed_zero_based": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C14",
+   "text": "Если все операции прошли, итоговый failed пуст.",
+   "check": "test",
+   "why_check": "Запись результата для полностью успешного прогона имеет failed_count=0 и подтверждённые признаки равенства множеству отклонённых операций и исключения успешных. Это доказывает, что успешные операции не попадают в failed.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.failed_count": 0,
+      "detail.failed_equals_rejected": true,
+      "detail.failed_excludes_applied": true,
+      "detail.failed_sorted": true,
+      "detail.failed_unique": true,
+      "detail.failed_zero_based": true
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

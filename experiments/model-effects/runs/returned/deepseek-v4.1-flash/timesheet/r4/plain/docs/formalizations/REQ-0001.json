@@ -1,0 +1,93 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Запись с концом не позже начала отклоняется, её индекс добавляется в bad, а часы и дни по ней не учитываются.",
+   "check": "test",
+   "why_check": "Событие отказа связывает проверку границ, индекс записи, попадание в bad и отсутствие вклада в итоги.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RECORD.REJECTED",
+      "detail.reason": "END_NOT_AFTER_START",
+      "detail.index": {
+       "exists": true
+      },
+      "detail.added_to_bad": true,
+      "detail.included_in_hours": false,
+      "detail.included_in_days": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RECORD.REJECTED",
+      "detail.reason": "END_NOT_AFTER_START",
+      "detail.added_to_bad": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RECORD.ACCEPTED",
+      "detail.end_lte_start": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY.AGGREGATED",
+      "detail.invalid_records_included": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Индексы ошибочных записей в итоговом bad расположены по возрастанию и не содержат нарушений порядка.",
+   "check": "test",
+   "why_check": "Финальная проверка bad фиксирует возрастание, наличие отклонённого индекса и отсутствие обнаруженных инверсий.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.BAD.FINALIZED",
+      "detail.ascending": true,
+      "detail.contains_rejected_index": true,
+      "detail.count": {
+       "gte": 1
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.BAD.ORDER.VIOLATION",
+      "detail.detected": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.BAD.FINALIZED",
+      "detail.ascending": false
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "req_text_sha256": "369bd8f5f21db498649f3b8137f9a9964194506251efedc93e9f823950baa0fc",
+ "tier": "algorithmic",
+ "statement": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C12",
+   "text": "Успешная отмена возвращает весь резерв в свободный остаток, снимает действующий резерв и не допускает отрицательных остатков.",
+   "check": "test",
+   "why_check": "APP.CANCEL.APPLIED фиксирует найденный активный резерв, положительную дельту free, отрицательную дельту reserved, их совпадение по количеству, снятие резерва и неотрицательные остатки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.active_reservation_found": true,
+      "detail.reservation_removed": true,
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.reserved_delta": {
+       "lt": 0
+      },
+      "detail.free_delta_matches_qty": true,
+      "detail.reserved_delta_matches_negative_qty": true,
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.reserved_after": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.active_reservation_found": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.reserved_delta": {
+       "gte": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "text": "Отмена без действующего резерва с указанным id не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "APP.OP.FAILED с причиной no_active_reservation и state_changed=false подтверждает отказ; успешных отмен без найденного активного резерва нет.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "cancel",
+      "detail.reason": "no_active_reservation",
+      "detail.state_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "cancel",
+      "detail.reason": "no_active_reservation",
+      "detail.state_changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.CANCEL.APPLIED",
+      "detail.active_reservation_found": false
+     }
+    }
+   ]
+  }
+ ]
+}

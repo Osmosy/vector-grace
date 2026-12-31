@@ -1,0 +1,17 @@
+{
+ "model": "glm-5.3-flash",
+ "task": "timesheet",
+ "run": 1,
+ "arm": "returned",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 18828,
+  "completion_tokens": 9141
+ },
+ "seconds": 107,
+ "problems_first": 1,
+ "problems": [
+  "файл не сдан или не разбирается: [Errno 2] No such file or directory: '/work/experiments/model-effects/runs/returned/glm-5.3-flash/timesheet/r1/returned/claims.json'"
+ ],
+ "repairs": 3
+}

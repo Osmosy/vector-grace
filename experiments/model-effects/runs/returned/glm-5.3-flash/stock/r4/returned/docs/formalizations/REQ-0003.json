@@ -1,0 +1,60 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "reserve переносит qty из свободного остатка в резерв",
+   "check": "test",
+   "why_check": "запись STOCK.RESERVE содержит free_after и reserved_after, свободный уменьшается, резерв растёт",
+   "expect": [
+    {
+     "match": {
+      "event": "STOCK.RESERVE",
+      "detail.reserved_after": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "STOCK.RESERVE",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "reserve не проходит при нехватке, отсутствии товара или повторном действующем id",
+   "check": "test",
+   "why_check": "неуспешный reserve виден как OP.REJECT с op=reserve",
+   "expect": [
+    {
+     "match": {
+      "event": "OP.REJECT",
+      "detail.op": "reserve"
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

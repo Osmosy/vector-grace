@@ -1,0 +1,91 @@
+{
+  "REQ-0001": [
+    {
+      "id": "C1",
+      "text": "Операция in увеличивает свободный остаток на qty, даже если товара раньше не было",
+      "check": "test",
+      "why_check": "В логе видно событие APP.IN с detail.qty и detail.free_after; для нового товара free_after равен qty",
+      "expect": [
+        {"match": {"event": "APP.IN", "detail.sku": "nut", "detail.qty": 2, "detail.free_after": 7}, "min": 1},
+        {"match": {"event": "APP.IN", "detail.sku": "bolt", "detail.free_after": {"gte": 1}}, "min": 1}
+      ]
+    }
+  ],
+  "REQ-0002": [
+    {
+      "id": "C2",
+      "text": "Операция out списывает только из свободного остатка и не трогает резерв",
+      "check": "test",
+      "why_check": "APP.OUT содержит free_before/free_after; резерв до и после списания совпадает",
+      "expect": [
+        {"match": {"event": "APP.OUT", "detail.sku": "nut", "detail.free_before": 7, "detail.free_after": 6, "detail.qty": 1}, "min": 1},
+        {"match": {"event": "APP.OUT", "detail.reserved_after": 0}, "min": 1}
+      ]
+    },
+    {
+      "id": "C3",
+      "text": "out при нехватке свободного остатка или отсутствии товара не проходит и ничего не меняет",
+      "check": "test",
+      "why_check": "APP.REJECT с op=out виден, а успешного APP.OUT с free_after<0 нет",
+      "expect": [
+        {"match": {"event": "APP.REJECT", "detail.op": "out"}, "min": 1},
+        {"none": {"event": "APP.OUT", "detail.free_after": {"lt": 0}}}
+      ]
+    }
+  ],
+  "REQ-0003": [
+    {
+      "id": "C4",
+      "text": "reserve переносит qty из свободного остатка в резерв под данным id",
+      "check": "test",
+      "why_check": "APP.RESERVE показывает free_after = free_before - qty и reserved_after = reserved_before + qty",
+      "expect": [
+        {"match": {"event": "APP.RESERVE", "detail.id": "r1", "detail.sku": "nut", "detail.qty": 3, "detail.free_after": 3, "detail.reserved_after": 3}, "min": 1}
+      ]
+    },
+    {
+      "id": "C5",
+      "text": "reserve не проходит при нехватке, отсутствии товара или дублирующемся id",
+      "check": "test",
+      "why_check": "APP.REJECT с op=reserve виден, дублирующего APP.RESERVE с тем же id нет",
+      "expect": [
+        {"match": {"event": "APP.REJECT", "detail.op": "reserve"}, "min": 1},
+        {"none": {"event": "APP.RESERVE", "detail.id": "r1", "detail.qty": {"ne": 3}}}
+      ]
+    }
+  ],
+  "REQ-0004": [
+    {
+      "id": "C6",
+      "text": "cancel возвращает зарезервированное количество в свободный остаток",
+      "check": "test",
+      "why_check": "APP.CANCEL показывает free_after = free_before + qty и reserved_after = 0",
+      "expect": [
+        {"match": {"event": "APP.CANCEL", "detail.id": "r1", "detail.qty": 3, "detail.free_after": 6, "detail.reserved_after": 0}, "min": 1}
+      ]
+    },
+    {
+      "id": "C7",
+      "text": "cancel без действующего резерва с таким id не проходит",
+      "check": "test",
+      "why_check": "APP.REJECT с op=cancel виден, повторного APP.CANCEL с тем же id нет",
+      "expect": [
+        {"match": {"event": "APP.REJECT", "detail.op": "cancel"}, "min": 1},
+        {"none": {"event": "APP.CANCEL", "detail.id": "r1", "detail.qty": {"ne": 3}}}
+      ]
+    }
+  ],
+  "REQ-0005": [
+    {
+      "id": "C8",
+      "text": "Каждая непрошедшая операция попадает в failed с её номером, прошедшие — нет",
+      "check": "test",
+      "why_check": "APP.REJECT содержит detail.index; итоговый APP.RESULT содержит failed, совпадающий с набором индексов из APP.REJECT",
+      "expect": [
+        {"match": {"event": "APP.REJECT", "detail.index": {"gte": 0}}, "min": 1},
+        {"match": {"event": "APP.RESULT", "detail.failed": [1, 3]}, "min": 1},
+        {"none": {"event": "APP.REJECT", "detail.index": {"lt": 0}}}
+      ]
+    }
+  ]
+}

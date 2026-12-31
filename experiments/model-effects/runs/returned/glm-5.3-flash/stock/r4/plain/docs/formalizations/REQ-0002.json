@@ -1,0 +1,63 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "req_text_sha256": "94d659ad2771e7cd9becd0682573bf09db6160677395543cbd4e66ce65a55746",
+ "tier": "algorithmic",
+ "statement": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "out списывает из свободного остатка, до нуля включительно",
+   "check": "test",
+   "why_check": "запись APP.OUT с дельтой free, равной -qty",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT",
+      "detail.free_delta": {
+       "lt": 0
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "out при нехватке или отсутствии товара не проходит и ничего не меняет",
+   "check": "test",
+   "why_check": "запись APP.REJECT с op=out; для отклонённых номеров нет записи APP.OUT",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.op": "out"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT",
+      "detail.op_index": {
+       "in": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

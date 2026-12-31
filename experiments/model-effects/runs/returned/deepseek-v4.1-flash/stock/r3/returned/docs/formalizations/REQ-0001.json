@@ -1,0 +1,100 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая успешно выполненная операция in увеличивает свободный остаток на величину qty, не изменяет резерв и не делает остатки отрицательными.",
+   "check": "test",
+   "why_check": "В записи APP.OP для применённого in фиксируются фактические изменения free_delta и reserved_delta, итоговые остатки free_after и reserved_after, а также признак qty_balanced, означающий равенство |free_delta| величине qty. Проверки запрещают любые расхождения.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "in",
+      "detail.outcome": "applied",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "in",
+      "detail.outcome": "applied",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "in",
+      "detail.outcome": "applied",
+      "detail.qty_balanced": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "in",
+      "detail.outcome": "applied",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "in",
+      "detail.outcome": "applied",
+      "detail.reserved_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Операция in не отклоняется, в том числе для товара, которого не было до операции; при отсутствующем товаре создаётся запись склада.",
+   "check": "test",
+   "why_check": "В логе каждой попытки in фиксируется outcome, а также sku_existed и sku_created. Ни одна допустимая in не может иметь outcome failed, а применённая in для отсутствовавшего SKU обязана иметь sku_created=true.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "in",
+      "detail.outcome": "failed"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.op": "in",
+      "detail.outcome": "applied",
+      "detail.sku_existed": false,
+      "detail.sku_created": false
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Рабочим днём считается только день с хотя бы одной верной записью, и пара человек-день учитывается один раз.",
+   "check": "test",
+   "why_check": "События рабочих дней содержат положительное число верных записей, признак допустимого источника и признак однократного учёта; пустые или неверные рабочие дни запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAYWORKED",
+      "detail.validRecordCount": {
+       "gte": 1
+      },
+      "detail.fromValidOnly": true,
+      "detail.distinctPersonDay": true,
+      "detail.countedOnce": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAYWORKED",
+      "detail.validRecordCount": 0
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAYWORKED",
+      "detail.fromValidOnly": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAYWORKED",
+      "detail.countedOnce": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Число дней человека равно числу разных рабочих дней по верным записям; несколько записей за тот же день не увеличивают счётчик.",
+   "check": "test",
+   "why_check": "Сводка человека содержит сверенное число уникальных дней и подтверждение обработки нескольких записей за один день без двойного счёта; противоречащие признаки запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSONSUMMARY",
+      "detail.days": {
+       "gt": 0
+      },
+      "detail.daysReconciled": true,
+      "detail.daysDistinctValidOnly": true,
+      "detail.daysMethod": "UNIQUE_VALID_PERSON_DAY",
+      "detail.hadMultipleRecordsSameDay": true,
+      "detail.duplicateDayDoubleCounted": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSONSUMMARY",
+      "detail.daysReconciled": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSONSUMMARY",
+      "detail.daysDistinctValidOnly": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSONSUMMARY",
+      "detail.duplicateDayDoubleCounted": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSONSUMMARY",
+      "detail.daysMethod": {
+       "ne": "UNIQUE_VALID_PERSON_DAY"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+[
+  {
+    "scenario": "subtotal_multi",
+    "items": [
+      {"sku": "a", "price": 500, "qty": 2},
+      {"sku": "b", "price": 250, "qty": 3}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "scenario": "sale10_floor",
+    "items": [
+      {"sku": "a", "price": 1005, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": false
+  },
+  {
+    "scenario": "other_coupon",
+    "items": [
+      {"sku": "a", "price": 1000, "qty": 1}
+    ],
+    "coupon": "OTHER",
+    "member": false
+  },
+  {
+    "scenario": "no_coupon_guest",
+    "items": [
+      {"sku": "a", "price": 740, "qty": 1}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "scenario": "member_no_coupon",
+    "items": [
+      {"sku": "a", "price": 1051, "qty": 1}
+    ],
+    "coupon": null,
+    "member": true
+  },
+  {
+    "scenario": "member_with_sale10",
+    "items": [
+      {"sku": "a", "price": 1005, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": true
+  },
+  {
+    "scenario": "member_with_invalid_coupon",
+    "items": [
+      {"sku": "a", "price": 1000, "qty": 1}
+    ],
+    "coupon": "OTHER",
+    "member": true
+  },
+  {
+    "scenario": "shipping_below_threshold",
+    "items": [
+      {"sku": "a", "price": 2999, "qty": 1}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "scenario": "shipping_exact_threshold",
+    "items": [
+      {"sku": "a", "price": 3000, "qty": 1}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "scenario": "shipping_above_threshold",
+    "items": [
+      {"sku": "a", "price": 4500, "qty": 1}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "scenario": "shipping_empty_cart",
+    "items": [],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "scenario": "total_basic",
+    "items": [
+      {"sku": "a", "price": 500, "qty": 2}
+    ],
+    "coupon": "SALE10",
+    "member": false
+  },
+  {
+    "scenario": "total_free_shipping",
+    "items": [
+      {"sku": "a", "price": 4500, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": false
+  }
+]

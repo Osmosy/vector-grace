@@ -1,0 +1,166 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C6",
+   "text": "Стоимость доставки всегда сверяется с правилом в зависимости от пустоты корзины и суммы после скидки.",
+   "check": "test",
+   "why_check": "Событие APP.SHIPPING содержит empty, after_discount, фактическую shipping и expected_shipping; ok=true подтверждает совпадение, отсутствие ok=false исключает нарушения правила.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.ok": true,
+      "detail.after_discount": {
+       "exists": true
+      },
+      "detail.shipping": {
+       "exists": true
+      },
+      "detail.expected_shipping": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.ok": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Для непустой корзины с суммой после скидки меньше 3000 доставка стоит 300.",
+   "check": "test",
+   "why_check": "В логе присутствует соответствующий успешный расчёт с empty=false, after_discount<3000 и shipping=300; отсутствуют расчёты с иной стоимостью доставки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.empty": false,
+      "detail.after_discount": {
+       "lt": 3000
+      },
+      "detail.shipping": 300,
+      "detail.ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.empty": false,
+      "detail.after_discount": {
+       "lt": 3000
+      },
+      "detail.shipping": {
+       "ne": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "При сумме после скидки 3000 или больше доставка бесплатна.",
+   "check": "test",
+   "why_check": "В логе присутствует успешный расчёт с after_discount>=3000 и shipping=0; отсутствуют записи с ненулевой доставкой при такой сумме.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.empty": false,
+      "detail.after_discount": {
+       "gte": 3000
+      },
+      "detail.shipping": 0,
+      "detail.ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.after_discount": {
+       "gte": 3000
+      },
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Граница бесплатной доставки включительна: 3000 даёт доставку 0, а 2999 — доставку 300.",
+   "check": "test",
+   "why_check": "В логе отдельно зафиксированы расчёты ровно для after_discount=3000 с shipping=0 и для after_discount=2999 с shipping=300, поэтому ошибка на границе исключается.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.after_discount": 3000,
+      "detail.shipping": 0,
+      "detail.ok": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.after_discount": 2999,
+      "detail.shipping": 300,
+      "detail.ok": true
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "За пустую корзину доставка не берётся.",
+   "check": "test",
+   "why_check": "В логе есть успешный расчёт пустой корзины с empty=true, after_discount=0 и shipping=0; отсутствуют записи с ненулевой доставкой для пустой корзины.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.empty": true,
+      "detail.after_discount": 0,
+      "detail.shipping": 0,
+      "detail.ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.empty": true,
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

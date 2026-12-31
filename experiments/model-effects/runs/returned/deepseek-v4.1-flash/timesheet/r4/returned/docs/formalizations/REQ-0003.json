@@ -1,0 +1,147 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Для каждого рабочего дня часы агрегируются и сравниваются с дневной нормой; сверхурочные неотрицательны и равны превышению нормы.",
+   "check": "test",
+   "why_check": "Событие дневной агрегации видно с признаками применения нормы и проверенной формулы, а отрицательные или непроверенные сверхурочные запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAYAGGREGATED",
+      "detail.validRecordCount": {
+       "gte": 1
+      },
+      "detail.sumBeforeOvertime": true,
+      "detail.normApplied": true,
+      "detail.formulaVerified": true,
+      "detail.overtime": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAYAGGREGATED",
+      "detail.formulaVerified": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAYAGGREGATED",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Несколько верных записей за один день сначала складываются, и только затем определяется превышение нормы.",
+   "check": "test",
+   "why_check": "В логе присутствует дневная агрегация более чем из одной записи с подтверждённым суммированием до расчёта сверхурочных.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAYAGGREGATED",
+      "detail.validRecordCount": {
+       "gt": 1
+      },
+      "detail.sumBeforeOvertime": true,
+      "detail.formulaVerified": true
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Когда суммарные часы за день превышают норму, сверхурочные учитываются как превышение.",
+   "check": "test",
+   "why_check": "В логе есть дневная агрегация с положительным превышением нормы и положительными сверхурочными, рассчитанными по проверенной формуле.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAYAGGREGATED",
+      "detail.overNormHours": {
+       "gt": 0
+      },
+      "detail.overtime": {
+       "gt": 0
+      },
+      "detail.formulaVerified": true
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Недоработка в один день не уменьшает сверхурочные другого дня; итог складывается только из положительных дневных сверхурочных.",
+   "check": "test",
+   "why_check": "Лог содержит день с недоработкой и нулевыми сверхурочными, а также сверку человека, подтверждающую отсутствие междневного вычитания недостающих часов.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAYAGGREGATED",
+      "detail.underNormHours": {
+       "gt": 0
+      },
+      "detail.overtime": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OVERTIMECHECK",
+      "detail.hasUnderworkDay": true,
+      "detail.hasOvertimeDay": true,
+      "detail.underworkNetted": false,
+      "detail.dailyPositiveOnly": true,
+      "detail.overtimeReconciled": true,
+      "detail.overtime": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIMECHECK",
+      "detail.underworkNetted": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIMECHECK",
+      "detail.dailyPositiveOnly": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIMECHECK",
+      "detail.overtimeReconciled": false
+     }
+    }
+   ]
+  }
+ ]
+}

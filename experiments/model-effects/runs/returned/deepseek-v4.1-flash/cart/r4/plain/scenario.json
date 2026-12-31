@@ -1,0 +1,92 @@
+[
+  {
+    "items": [
+      {"sku": "a", "price": 500, "qty": 2},
+      {"sku": "b", "price": 150, "qty": 1}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "items": [],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "sale10-1000", "price": 1000, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "sale10-1055", "price": 1055, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "other10-1000", "price": 1000, "qty": 1}
+    ],
+    "coupon": "OTHER10",
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "plain-1000", "price": 1000, "qty": 1}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "member-1055", "price": 1055, "qty": 1}
+    ],
+    "coupon": null,
+    "member": true
+  },
+  {
+    "items": [
+      {"sku": "member-other10-1055", "price": 1055, "qty": 1}
+    ],
+    "coupon": "OTHER10",
+    "member": true
+  },
+  {
+    "items": [
+      {"sku": "member-sale10-1000", "price": 1000, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": true
+  },
+  {
+    "items": [
+      {"sku": "boundary-2999", "price": 2999, "qty": 1}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "boundary-3000", "price": 3000, "qty": 1}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "sale10-3300", "price": 3300, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "member-3600", "price": 3600, "qty": 1}
+    ],
+    "coupon": null,
+    "member": true
+  }
+]

@@ -1,0 +1,171 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C7",
+   "text": "Успешный reserve переносит ровно qty из свободного остатка в резерв и активирует резерв с указанным id.",
+   "check": "test",
+   "why_check": "Запись показывает уменьшение free, увеличение reserved, признак точного переноса, неотрицательные итоговые остатки и активный резерв с существующим id. Запреты противоположных дельт и неточного переноса исключают частичный или несбалансированный перенос.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.APPLIED",
+      "detail.op": "reserve",
+      "detail.id": {
+       "exists": true
+      },
+      "detail.effect": "free_to_reserved_qty",
+      "detail.exact_transfer": true,
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": {
+       "gt": 0
+      },
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.reserved_after": {
+       "gte": 0
+      },
+      "detail.reservation_active": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "reserve",
+      "detail.effect": {
+       "ne": "free_to_reserved_qty"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "reserve",
+      "detail.exact_transfer": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "reserve",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "reserve",
+      "detail.reserved_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "reserve",
+      "detail.reservation_active": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "reserve",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "text": "Reserve не проходит при нехватке свободного остатка, отсутствии товара или уже действующем id, и такой отказ не меняет склад.",
+   "check": "test",
+   "why_check": "Должны быть видны все три причины отказа: insufficient_free, missing_stock и duplicate_active_id, каждая с changed=false. Отсутствие отказов reserve с changed=true доказывает неизменность состояния.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.op": "reserve",
+      "detail.reason": "insufficient_free",
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.op": "reserve",
+      "detail.reason": "missing_stock",
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REJECTED",
+      "detail.op": "reserve",
+      "detail.reason": "duplicate_active_id",
+      "detail.changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.op": "reserve",
+      "detail.changed": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "После отмены резерва тот же id снова можно использовать, поскольку запрет относится только к действующему резерву.",
+   "check": "test",
+   "why_check": "Успешный reserve с reused_after_cancel=true доказывает, что ранее отменённый id не считается действующим и не блокирует новое резервирование.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.APPLIED",
+      "detail.op": "reserve",
+      "detail.reused_after_cancel": true,
+      "detail.exact_transfer": true,
+      "detail.reservation_active": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "reserve",
+      "detail.reused_after_cancel": true,
+      "detail.exact_transfer": false
+     }
+    }
+   ]
+  }
+ ]
+}

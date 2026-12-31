@@ -1,0 +1,61 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Запись с концом не позже начала помечается ошибочной, её номер попадает в bad",
+   "check": "test",
+   "why_check": "событие APP.RECORD.BAD с индексом записи видно в логе ровно для каждой неверной записи",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RECORD.BAD",
+      "detail.index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Неверная запись не даёт вклада в часы и дни",
+   "check": "test",
+   "why_check": "для каждой неверной записи есть APP.RECORD.EXCLUDED с нулевым вкладом, а среди верных записей нет ни одной с неположительной длительностью",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RECORD.EXCLUDED",
+      "detail.hours": 0,
+      "detail.days": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RECORD.ACCEPTED",
+      "detail.hours": {
+       "lte": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

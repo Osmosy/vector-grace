@@ -1,0 +1,19 @@
+{
+ "model": "glm-5.3-flash",
+ "task": "cart",
+ "run": 1,
+ "arm": "plain",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 22402,
+  "completion_tokens": 10897
+ },
+ "seconds": 168,
+ "problems_first": 1,
+ "problems": [
+  "REQ-0003#C8: [test] Участник с действующим купоном не получает членскую скидку — действуе… — найдено 1 записей, которых быть не должно: {\"event\": \"APP.MEMBER_DISCOUNT\", \"detail.discount\": {\"gt\": 0}}",
+  "REQ-0003#C9: [test] Не-участник без купона не получает никакой скидки — найдено 4 записей, которых быть не должно: {\"event\": \"APP.COUPON\", \"detail.discount\": {\"gt\": 0}}",
+  "REQ-0005#C15: [test] Итоговый ответ совпадает с расчётом и зафиксирован в логе — ожидалось ≥1 записей {\"event\": \"APP.RESULT\", \"detail.total\": 2700}, найдено 0"
+ ],
+ "repairs": 3
+}

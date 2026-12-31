@@ -1,0 +1,74 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "req_text_sha256": "94d659ad2771e7cd9becd0682573bf09db6160677395543cbd4e66ce65a55746",
+ "tier": "algorithmic",
+ "statement": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "out списывает из свободного остатка, резерв не трогает",
+   "check": "test",
+   "why_check": "после успешного out видно уменьшение free при неизменном reserved",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT.APPLIED",
+      "detail.sku": "nut",
+      "detail.qty": 1
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.STOCK.STATE",
+      "detail.sku": "nut",
+      "detail.free": 6,
+      "detail.reserved": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "out, когда свободного остатка не хватает или товара нет, не проходит и номер попадает в failed",
+   "check": "test",
+   "why_check": "видно событие отказа out без последующего изменения остатка",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT.REJECTED",
+      "detail.reason": {
+       "in": [
+        "no_sku",
+        "not_enough_free"
+       ]
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.FAILED",
+      "detail.op_index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

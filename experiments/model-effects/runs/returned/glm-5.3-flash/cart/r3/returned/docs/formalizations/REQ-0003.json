@@ -1,0 +1,51 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Участник без купона получает скидку 5% (доли отброшены); с купоном — только купонная скидка",
+   "check": "test",
+   "why_check": "в логе видно источник скидки (coupon/member) и её величину; проверяется, что при купоне членская скидка не начисляется",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.source": "member",
+      "detail.discount": 25
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.DISCOUNT",
+      "detail.source": "coupon",
+      "detail.discount": 100
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DISCOUNT",
+      "detail.source": "member",
+      "detail.with_coupon": true
+     }
+    }
+   ]
+  }
+ ]
+}

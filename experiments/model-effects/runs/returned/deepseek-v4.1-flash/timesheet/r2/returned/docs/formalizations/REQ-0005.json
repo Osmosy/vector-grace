@@ -1,0 +1,65 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Человека без единой верной записи в `people` нет.",
+ "req_text_sha256": "2a85b46cc864facb18d01eb990d5b90dc15e9e994382212e5c9e2df1e490d16a",
+ "tier": "algorithmic",
+ "statement": "Человека без единой верной записи в `people` нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "В итоговый результат не попадает человек без единой верной записи.",
+   "check": "test",
+   "why_check": "Каждое событие итога человека содержит положительное число верных записей, а сводка сборки результата показывает нулевое число людей без верных записей, включённых в результат.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.valid_record_count": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.has_valid_record": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.RESULT_ASSEMBLED",
+      "detail.filter_rule": "requires_valid_record",
+      "detail.zero_valid_people_included": 0,
+      "detail.only_people_with_valid_records": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT_ASSEMBLED",
+      "detail.zero_valid_people_included": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT_ASSEMBLED",
+      "detail.only_people_with_valid_records": false
+     }
+    }
+   ]
+  }
+ ]
+}

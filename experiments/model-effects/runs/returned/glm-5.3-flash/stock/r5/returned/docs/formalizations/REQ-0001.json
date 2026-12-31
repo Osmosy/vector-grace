@@ -1,0 +1,61 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Операция 'in' увеличивает свободный остаток: после прихода 2 шт. на товар с остатком 5 свободный остаток становится 7",
+   "check": "test",
+   "why_check": "лог фиксирует каждую операцию 'in' с qty и свободным остатком после операции (free_after), что напрямую показывает увеличение",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.STOCK.IN",
+      "detail.sku": "nut",
+      "detail.qty": 2,
+      "detail.free_after": 7
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Приход не создаёт резерва и не трогает чужие товары: резерв после 'in' не меняется",
+   "check": "test",
+   "why_check": "запись о приходе содержит reserved_after; если приход менял резерв, это было бы видно в логе",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.STOCK.IN",
+      "detail.sku": "nut",
+      "detail.reserved_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.CREATED",
+      "detail.id": {
+       "eq": null
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

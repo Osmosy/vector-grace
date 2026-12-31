@@ -1,0 +1,149 @@
+{
+ "req": "REQ-0003",
+ "req_text": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "req_text_sha256": "4de2b05689e6f0e9d8a32c5075dbff1ad243eb5008e946549c9aa444782a50b3",
+ "tier": "algorithmic",
+ "statement": "Участник клуба без действующего купона получает скидку 5 % от `subtotal`, доли рубля отбрасываются. С купоном она не складывается: действует только купон.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Участник клуба без действующего купона получает скидку 5 процентов от subtotal с отбрасыванием дробной части рубля.",
+   "check": "test",
+   "why_check": "APP.MEMBER связывает статус участника, наличие действующего купона, применяемость скидки, ставку и сумму скидки. Флаги подтверждают округление вниз и выполнение правила.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.MEMBER",
+      "detail.member_rule_ok": true,
+      "detail.member": {
+       "exists": true
+      },
+      "detail.valid_coupon_present": {
+       "exists": true
+      },
+      "detail.member_applies": {
+       "exists": true
+      },
+      "detail.rate_percent": {
+       "exists": true
+      },
+      "detail.member_discount": {
+       "exists": true
+      },
+      "detail.floor_ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.MEMBER",
+      "detail.member": true,
+      "detail.valid_coupon_present": false,
+      "detail.member_applies": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.MEMBER",
+      "detail.member": true,
+      "detail.valid_coupon_present": false,
+      "detail.rate_percent": {
+       "ne": 5
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.MEMBER",
+      "detail.member_rule_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.MEMBER",
+      "detail.floor_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.MEMBER",
+      "detail.member": true,
+      "detail.valid_coupon_present": false,
+      "detail.member_discount": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "При действующем купоне клубная скидка не применяется и не суммируется с купонной.",
+   "check": "test",
+   "why_check": "При valid_coupon_present=true запрещены записи о применении клубной скидки, ненулевой ставке участника и ненулевой клубной скидке.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.MEMBER",
+      "detail.valid_coupon_present": true,
+      "detail.member_applies": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.MEMBER",
+      "detail.valid_coupon_present": true,
+      "detail.member_discount": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.MEMBER",
+      "detail.member": true,
+      "detail.valid_coupon_present": true,
+      "detail.rate_percent": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Участник, не входящий в клуб, клубную скидку не получает.",
+   "check": "test",
+   "why_check": "Для записей с member=false запрещены применение клубной скидки и положительная сумма скидки.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.MEMBER",
+      "detail.member": false,
+      "detail.member_applies": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.MEMBER",
+      "detail.member": false,
+      "detail.member_discount": {
+       "gt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,122 @@
+<!-- model: glm-5.3-flash temperature: 0.7 finish: stop usage: {"prompt_tokens": 689, "completion_tokens": 1462, "total_tokens": 2151, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 41}, "cost": 0, "opencode": {"billing_source": "go", "list_cost": 0.00083435, "allowance": 0.00083435, "tokens": {"input": 689, "output": 1462, "reasoning": 41, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0}}} -->
+```json
+{
+  "REQ-0001": [
+    {
+      "id": "C1",
+      "text": "Запись с to <= from попадает в bad и не учитывается в часах",
+      "check": "test",
+      "why_check": "Событие APP.REC.BAD фиксирует индекс ошибочной записи; отсутствие APP.REC.ACCEPT для того же индекса доказывает, что часы не начислены",
+      "expect": [
+        {"match": {"event": "APP.REC.BAD", "detail.index": {"gte": 0}}, "min": 1},
+        {"none": {"event": "APP.REC.ACCEPT", "detail.bad": true}}
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "bad отсортирован по возрастанию и содержит все ошибочные индексы",
+      "check": "test",
+      "why_check": "Событие APP.BAD.FINAL содержит итоговый список; проверка равенства отсортированному варианту",
+      "expect": [
+        {"match": {"event": "APP.BAD.FINAL", "detail.sorted": true}, "min": 1}
+      ]
+    },
+    {
+      "id": "C3",
+      "text": "Ошибочная запись не создаёт день и не влияет на days/hours",
+      "check": "test",
+      "why_check": "APP.DAY.SUM создаётся только для верных записей; для ошибочного (кто, день) пары события быть не должно",
+      "expect": [
+        {"none": {"event": "APP.DAY.SUM", "detail.from_bad": true}}
+      ]
+    }
+  ],
+  "REQ-0002": [
+    {
+      "id": "C4",
+      "text": "hours равна сумме (to - from) по всем верным записям человека",
+      "check": "test",
+      "why_check": "APP.PERSON.DONE содержит итоговые hours, а сумма APP.REC.ACCEPT.detail.hours по логу должна совпасть",
+      "expect": [
+        {"match": {"event": "APP.PERSON.DONE", "detail.hours": {"gte": 0}}, "min": 1},
+        {"match": {"event": "APP.HOURS.CHECK", "detail.equal": true}, "min": 1}
+      ]
+    },
+    {
+      "id": "C5",
+      "text": "Каждая верная запись вносит положительный вклад в часы",
+      "check": "test",
+      "why_check": "У каждой APP.REC.ACCEPT hours строго больше нуля (to > from гарантирует REQ-0001)",
+      "expect": [
+        {"match": {"event": "APP.REC.ACCEPT", "detail.hours": {"gt": 0}}, "min": 1},
+        {"none": {"event": "APP.REC.ACCEPT", "detail.hours": {"lte": 0}}}
+      ]
+    }
+  ],
+  "REQ-0003": [
+    {
+      "id": "C6",
+      "text": "Переработка считается по каждому дню отдельно и складывается по записям одного дня",
+      "check": "test",
+      "why_check": "APP.DAY.SUM содержит сумму часов за день и overtime дня = max(0, day_total - norm); отрицательные значения недопустимы",
+      "expect": [
+        {"match": {"event": "APP.DAY.SUM", "detail.overtime": {"gte": 0}}, "min": 1},
+        {"none": {"event": "APP.DAY.SUM", "detail.overtime": {"lt": 0}}}
+      ]
+    },
+    {
+      "id": "C7",
+      "text": "Недоработка в один день не уменьшает переработку другого дня",
+      "check": "test",
+      "why_check": "APP.PERSON.DONE.overtime равен сумме дневных overtime из APP.DAY.SUM, а не разности сумм; проверка равенства",
+      "expect": [
+        {"match": {"event": "APP.OVERTIME.CHECK", "detail.equal": true}, "min": 1}
+      ]
+    }
+  ],
+  "REQ-0004": [
+    {
+      "id": "C8",
+      "text": "days равен числу уникальных дней с верными записями",
+      "check": "test",
+      "why_check": "APP.PERSON.DONE.days сравнивается с числом событий APP.DAY.SUM этого человека",
+      "expect": [
+        {"match": {"event": "APP.PERSON.DONE", "detail.days": {"gte": 1}}, "min": 1},
+        {"match": {"event": "APP.DAYS.CHECK", "detail.equal": true}, "min": 1}
+      ]
+    },
+    {
+      "id": "C9",
+      "text": "Несколько записей в один день дают один день, а не несколько",
+      "check": "test",
+      "why_check": "APP.DAY.SUM агрегирует все записи пары (кто, день) в одно событие; дублей пары быть не должно",
+      "expect": [
+        {"none": {"event": "APP.DAY.SUM", "detail.duplicate": true}}
+      ]
+    }
+  ],
+  "REQ-0005": [
+    {
+      "id": "C10",
+      "text": "Человек без верных записей отсутствует в people",
+      "check": "test",
+      "why_check": "APP.PERSON.DONE выдаётся только при days >= 1; лица с нулём верных записей фиксируются как APP.PERSON.SKIPPED",
+      "expect": [
+        {"none": {"event": "APP.PERSON.DONE", "detail.days": 0}},
+        {"none": {"event": "APP.PERSON.DONE", "detail.hours": 0, "detail.days": {"exists": false}}}
+      ]
+    },
+    {
+      "id": "C11",
+      "text": "Каждый человек в people имеет хотя бы одно событие APP.REC.ACCEPT",
+      "check": "test",
+      "why_check": "Сопоставление APP.PERSON.DONE с APP.REC.ACCEPT по полю who",
+      "expect": [
+        {"match": {"event": "APP.PERSON.DONE", "detail.has_accepted": true}, "min": 1},
+        {"none": {"event": "APP.PERSON.DONE", "detail.has_accepted": false}}
+      ]
+    }
+  ]
+}
+```
+

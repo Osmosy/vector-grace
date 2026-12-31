@@ -1,0 +1,87 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Номер каждой непрошедшей операции есть в failed, номера прошедших — нет",
+   "check": "test",
+   "why_check": "каждая запись лога несёт detail.index; APP.REJECT помечен detail.accepted=false, APP.OP_DONE — accepted=true; наборы не пересекаются",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.accepted": false
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OP_DONE",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.accepted": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_DONE",
+      "detail.accepted": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.REJECT",
+      "detail.accepted": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Итоговый failed отсортирован по возрастанию и содержит ровно индексы отклонённых операций",
+   "check": "test",
+   "why_check": "в конце лога запись APP.RESULT с detail.failed; количество APP.REJECT совпадает с длиной failed",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.failed": [
+       3,
+       5,
+       6
+      ]
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.stock.nut.reserved": 0,
+      "detail.stock.nut.free": 6
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

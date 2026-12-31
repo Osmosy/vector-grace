@@ -1,0 +1,75 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "reserve переносит qty из free в reserved",
+   "check": "test",
+   "why_check": "после успешного reserve free уменьшается на qty, reserved увеличивается на qty",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.id": "r1",
+      "detail.sku": "nut",
+      "detail.qty": 3
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.STOCK.STATE",
+      "detail.sku": "nut",
+      "detail.free": 3,
+      "detail.reserved": 3
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "reserve не проходит при нехватке свободного остатка, отсутствии товара или повторном действующем id",
+   "check": "test",
+   "why_check": "видно событие отказа reserve с одной из этих причин и запись в failed",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.REJECTED",
+      "detail.reason": {
+       "in": [
+        "no_sku",
+        "not_enough_free",
+        "duplicate_id"
+       ]
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE.APPLIED",
+      "detail.id": {
+       "eq": "dup"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

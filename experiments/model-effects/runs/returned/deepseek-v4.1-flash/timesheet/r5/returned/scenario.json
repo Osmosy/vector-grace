@@ -1,0 +1,71 @@
+[
+  {
+    "case": "reject_before",
+    "norm": 8,
+    "records": [
+      {"who": "anna", "day": 1, "from": 9, "to": 12},
+      {"who": "anna", "day": 2, "from": 10, "to": 9}
+    ]
+  },
+  {
+    "case": "reject_equal",
+    "norm": 8,
+    "records": [
+      {"who": "anna", "day": 1, "from": 9, "to": 10},
+      {"who": "anna", "day": 2, "from": 10, "to": 10}
+    ]
+  },
+  {
+    "case": "bad_order",
+    "norm": 8,
+    "records": [
+      {"who": "anna", "day": 1, "from": 12, "to": 9},
+      {"who": "anna", "day": 2, "from": 9, "to": 11},
+      {"who": "anna", "day": 3, "from": 10, "to": 10}
+    ]
+  },
+  {
+    "case": "hours_sum",
+    "norm": 8,
+    "records": [
+      {"who": "anna", "day": 1, "from": 9, "to": 11},
+      {"who": "anna", "day": 1, "from": 11, "to": 14},
+      {"who": "anna", "day": 2, "from": 9, "to": 12},
+      {"who": "anna", "day": 3, "from": 9, "to": 11}
+    ]
+  },
+  {
+    "case": "overtime_rules",
+    "norm": 8,
+    "records": [
+      {"who": "anna", "day": 1, "from": 8, "to": 13},
+      {"who": "anna", "day": 1, "from": 13, "to": 18},
+      {"who": "anna", "day": 2, "from": 9, "to": 15},
+      {"who": "anna", "day": 3, "from": 8, "to": 17}
+    ]
+  },
+  {
+    "case": "distinct_days",
+    "norm": 8,
+    "records": [
+      {"who": "anna", "day": 1, "from": 9, "to": 11},
+      {"who": "anna", "day": 1, "from": 11, "to": 12},
+      {"who": "anna", "day": 2, "from": 9, "to": 10}
+    ]
+  },
+  {
+    "case": "absent_people",
+    "norm": 8,
+    "records": [
+      {"who": "anna", "day": 1, "from": 9, "to": 12},
+      {"who": "bob", "day": 2, "from": 10, "to": 9}
+    ]
+  },
+  {
+    "case": "only_invalid",
+    "norm": 8,
+    "records": [
+      {"who": "anna", "day": 1, "from": 10, "to": 9}
+    ]
+  }
+]

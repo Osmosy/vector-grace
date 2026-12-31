@@ -1,0 +1,107 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "req_text_sha256": "94d659ad2771e7cd9becd0682573bf09db6160677395543cbd4e66ce65a55746",
+ "tier": "algorithmic",
+ "statement": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Прошедшая операция out списывает только свободный остаток и позволяет довести его до нуля.",
+   "check": "test",
+   "why_check": "APP.OUT_APPLIED содержит отрицательное изменение только свободного остатка, признак равенства списания количеству операции и запись с free_after = 0; отсутствие отрицательного free_after исключает уход остатка ниже нуля.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT_APPLIED",
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.qty_equals_abs_free_delta": true,
+      "detail.reserved_delta": 0,
+      "detail.free_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT_APPLIED",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT_APPLIED",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT_APPLIED",
+      "detail.qty_equals_abs_free_delta": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Операция out при недостатке свободного остатка или отсутствии товара не проходит и ничего не меняет.",
+   "check": "test",
+   "why_check": "Для обоих запрещённых случаев должны быть записи APP.OUT_REJECTED с причиной и признаком неизменности состояния; отсутствуют прошедшие out с невыполненным предусловием и отклонённые out с изменённым состоянием.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUT_REJECTED",
+      "detail.reason": "insufficient_free",
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OUT_REJECTED",
+      "detail.reason": "unknown_sku",
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUT_REJECTED",
+      "detail.state_unchanged": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT_APPLIED",
+      "detail.precondition_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUT_APPLIED",
+      "detail.free_before_lt_qty": true
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Операция 'reserve' переносит количество из свободного остатка в резерв: резерв r1 на 3 шт. даёт free 6->3, reserved 0->3",
+   "check": "test",
+   "why_check": "лог фиксирует создание резерва с id, qty и обоими остатками после операции, что доказывает перенос между free и reserved",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE.CREATED",
+      "detail.id": "r1",
+      "detail.sku": "nut",
+      "detail.qty": 3,
+      "detail.free_after": 3,
+      "detail.reserved_after": 3
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Резерв уменьшает свободный остаток ровно на qty: свободный остаток после резерва меньше свободного остатка до него на qty",
+   "check": "test",
+   "why_check": "в записях APP.STOCK.OUT (free_after=6) и APP.RESERVE.CREATED (free_after=3) видно, что свободный остаток уменьшился ровно на 3",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.STOCK.OUT",
+      "detail.free_after": 6
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.RESERVE.CREATED",
+      "detail.free_after": 3
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

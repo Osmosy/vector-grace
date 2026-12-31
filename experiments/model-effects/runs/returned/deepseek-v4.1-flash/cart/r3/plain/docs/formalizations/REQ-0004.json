@@ -1,0 +1,117 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C8",
+   "text": "Для непустой корзины с суммой после скидки меньше 3000 доставка стоит 300",
+   "check": "test",
+   "why_check": "При post_discount = 2999 записана доставка 300; общий запрет отсекает любой иной размер доставки для непустых заказов ниже порога.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.scenario": "shipping_below_threshold",
+      "detail.empty": false,
+      "detail.post_discount": 2999,
+      "detail.shipping": 300
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.empty": false,
+      "detail.post_discount": {
+       "lt": 3000
+      },
+      "detail.shipping": {
+       "ne": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "text": "Для непустой корзины с суммой после скидки 3000 или больше доставка бесплатна",
+   "check": "test",
+   "why_check": "Проверено точное граничное значение 3000 и значение выше него; обе записи имеют доставку 0, а общий запрет исключает платную доставку на всём диапазоне >= 3000.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.scenario": "shipping_exact_threshold",
+      "detail.empty": false,
+      "detail.post_discount": 3000,
+      "detail.shipping": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.scenario": "shipping_above_threshold",
+      "detail.empty": false,
+      "detail.post_discount": 4500,
+      "detail.shipping": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.empty": false,
+      "detail.post_discount": {
+       "gte": 3000
+      },
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "За пустую корзину доставка не берётся",
+   "check": "test",
+   "why_check": "Запись для пустой корзины имеет shipping = 0, а общий запрет исключает ненулевую доставку при empty = true.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING",
+      "detail.scenario": "shipping_empty_cart",
+      "detail.empty": true,
+      "detail.post_discount": 0,
+      "detail.shipping": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SHIPPING",
+      "detail.empty": true,
+      "detail.shipping": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

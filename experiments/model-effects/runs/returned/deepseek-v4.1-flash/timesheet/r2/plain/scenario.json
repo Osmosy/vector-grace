@@ -1,0 +1,13 @@
+[
+  {
+    "norm": 8,
+    "records": [
+      {"who": "anna", "day": 1, "from": 9, "to": 18},
+      {"who": "anna", "day": 1, "from": 18, "to": 20},
+      {"who": "anna", "day": 2, "from": 10, "to": 14},
+      {"who": "bob", "day": 1, "from": 8, "to": 8},
+      {"who": "bob", "day": 1, "from": 12, "to": 10},
+      {"who": "carl", "day": 1, "from": 9, "to": 8}
+    ]
+  }
+]

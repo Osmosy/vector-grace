@@ -1,0 +1,184 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешный reserve переносит ровно qty из свободного остатка в резерв и становится действующим резервом с указанным id.",
+   "check": "test",
+   "why_check": "Событие APP.RESERVE фиксирует отрицательную дельту free, положительную дельту reserved, равенство перенесённой величины qty и активность резерва; запрещающие условия исключают неверное или частичное резервирование.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE",
+      "detail.status": "applied",
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": {
+       "gt": 0
+      },
+      "detail.transfer_eq_qty": true,
+      "detail.active": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "applied",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "applied",
+      "detail.reserved_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "applied",
+      "detail.transfer_eq_qty": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "applied",
+      "detail.active": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "applied",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "reserve при нехватке свободного остатка отклоняется и ничего не меняет.",
+   "check": "test",
+   "why_check": "В логе должно быть отклонение reserve с причиной insufficient_free и state_unchanged=true; запрещается ненулевое изменение free или reserved при таком отказе.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE",
+      "detail.status": "rejected",
+      "detail.reason": "insufficient_free",
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "rejected",
+      "detail.state_unchanged": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "rejected",
+      "detail.free_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "rejected",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "reserve для отсутствующего товара отклоняется без изменения состояния.",
+   "check": "test",
+   "why_check": "В логе должно быть отклонение reserve с причиной unknown_sku и признаком неизменности состояния.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE",
+      "detail.status": "rejected",
+      "detail.reason": "unknown_sku",
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "rejected",
+      "detail.reason": "unknown_sku",
+      "detail.state_unchanged": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "reserve с уже действующим id отклоняется и не создаёт второй активный резерв.",
+   "check": "test",
+   "why_check": "В логе должно быть отклонение duplicate_active_id при id_was_active=true и неизменном состоянии; успешный reserve с уже активным id запрещён.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE",
+      "detail.status": "rejected",
+      "detail.reason": "duplicate_active_id",
+      "detail.id_was_active": true,
+      "detail.state_unchanged": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "applied",
+      "detail.id_was_active": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.status": "rejected",
+      "detail.reason": "duplicate_active_id",
+      "detail.state_unchanged": false
+     }
+    }
+   ]
+  }
+ ]
+}

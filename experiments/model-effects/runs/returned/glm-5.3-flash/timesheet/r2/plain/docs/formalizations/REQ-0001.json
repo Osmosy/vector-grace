@@ -1,0 +1,65 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая запись с концом не позже начала помечается как ошибочная с её индексом",
+   "check": "test",
+   "why_check": "Событие APP.REC.BAD содержит индекс записи и видно в логе прогона",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REC.BAD",
+      "detail.index": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.REC.BAD",
+      "detail.reason": "to_not_after_from"
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Ошибочная запись (индекс 0 в каждом сценарии) не даёт события успешного учёта часов",
+   "check": "test",
+   "why_check": "Во всех сценариях запись с индексом 0 ошибочна; если бы она учитывалась, появилось бы APP.REC.OK с detail.index=0, а его быть не должно",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REC.BAD",
+      "detail.index": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REC.OK",
+      "detail.index": 0
+     }
+    }
+   ]
+  }
+ ]
+}

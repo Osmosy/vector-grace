@@ -1,0 +1,89 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "req_text_sha256": "d1d340feecb9daf41f85ab2408dc84d803b4759e65c10fcf36e94621f149ba2f",
+ "tier": "algorithmic",
+ "statement": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Купон SALE10 даёт скидку 10% от subtotal с отбрасыванием долей рубля",
+   "check": "test",
+   "why_check": "событие APP.COUPON фиксирует применённый купон и размер скидки; при subtotal=1000 скидка обязана быть 100",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COUPON",
+      "detail.code": "SALE10",
+      "detail.discount": 100
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Дробная часть скидки отбрасывается: subtotal=555 даёт скидку 55, а не 55.5",
+   "check": "test",
+   "why_check": "в логе видно целое значение скидки; значение 55.5 или 56 доказало бы нарушение",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.COUPON",
+      "detail.code": "SALE10",
+      "detail.discount": 55
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.COUPON",
+      "detail.discount": 55.5
+     }
+    },
+    {
+     "none": {
+      "event": "APP.COUPON",
+      "detail.discount": 56
+     }
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Незнакомый купон не даёт скидки",
+   "check": "test",
+   "why_check": "событие APP.COUPON с нулевой скидкой для неизвестного кода",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.COUPON",
+      "detail.code": "NOPE",
+      "detail.discount": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "match": {
+      "event": "APP.COUPON",
+      "detail.code": "NOPE",
+      "detail.discount": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

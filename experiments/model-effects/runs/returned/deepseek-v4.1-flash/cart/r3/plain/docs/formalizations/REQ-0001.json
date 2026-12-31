@@ -1,0 +1,96 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`subtotal` — сумма цен с учётом количества.",
+ "req_text_sha256": "73aef80076d3a5fc68fe68d6652be7aa056c637c030e3ebbf85bb5a66fb6bb32",
+ "tier": "algorithmic",
+ "statement": "`subtotal` — сумма цен с учётом количества.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Стоимость каждой строки корзины равна цене товара, умноженной на его количество",
+   "check": "test",
+   "why_check": "В логе каждой строки фиксируются цена, количество и полученная стоимость; тест содержит количество больше одного и несколько строк.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM",
+      "detail.scenario": "subtotal_multi",
+      "detail.sku": "a",
+      "detail.price": 500,
+      "detail.qty": 2,
+      "detail.line_total": 1000
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.ITEM",
+      "detail.scenario": "subtotal_multi",
+      "detail.sku": "b",
+      "detail.price": 250,
+      "detail.qty": 3,
+      "detail.line_total": 750
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEM",
+      "detail.scenario": "subtotal_multi",
+      "detail.sku": "a",
+      "detail.line_total": {
+       "ne": 1000
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.ITEM",
+      "detail.scenario": "subtotal_multi",
+      "detail.sku": "b",
+      "detail.line_total": {
+       "ne": 750
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Subtotal равен сумме стоимостей всех строк корзины",
+   "check": "test",
+   "why_check": "Запись APP.SUBTOTAL содержит итог 1000 + 750 = 1750 и число строк 2 для того же сценария.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL",
+      "detail.scenario": "subtotal_multi",
+      "detail.item_count": 2,
+      "detail.subtotal": 1750
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SUBTOTAL",
+      "detail.scenario": "subtotal_multi",
+      "detail.subtotal": {
+       "ne": 1750
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,91 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Для каждого человека и дня верные записи сначала суммируются, после чего overtime считается как max(0, сумма дня - norm).",
+   "check": "test",
+   "why_check": "APP.DAY.TOTAL содержит итог дня и неотрицательный overtime, вычисленный после агрегации, а APP.OVERTIME.AUDIT подтверждает применение этой формулы ко всем дням.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.TOTAL",
+      "detail.aggregated_before_overtime": true,
+      "detail.formula": "MAX(0,DAY_TOTAL-NORM)",
+      "detail.overtime": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OVERTIME.AUDIT",
+      "detail.daily_aggregation_before_overtime": true,
+      "detail.formula": "MAX(0,DAY_TOTAL-NORM)",
+      "detail.all_days_checked": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY.TOTAL",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIME.AUDIT",
+      "detail.daily_aggregation_before_overtime": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Недоработка одного дня не уменьшает overtime другого дня; межсуточная компенсация не применяется.",
+   "check": "test",
+   "why_check": "APP.OVERTIME.AUDIT отдельно подтверждает отсутствие межсуточной компенсации и изоляцию недоработки по дням, а события смещения с cross_day=true запрещены.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OVERTIME.AUDIT",
+      "detail.cross_day_offset": false,
+      "detail.underwork_offset": false,
+      "detail.underwork_isolated": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIME.OFFSET.APPLIED",
+      "detail.cross_day": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIME.OFFSET.APPLIED",
+      "detail.from_underwork_day": true
+     }
+    }
+   ]
+  }
+ ]
+}

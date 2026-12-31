@@ -1,0 +1,6 @@
+[
+  {"norm": 8, "records": [{"who": "anna", "day": 1, "from": 9, "to": 18}]},
+  {"norm": 8, "records": [{"who": "bob", "day": 1, "from": 18, "to": 9}]},
+  {"norm": 8, "records": [{"who": "carol", "day": 1, "from": 9, "to": 18}, {"who": "carol", "day": 1, "from": 10, "to": 11}]},
+  {"norm": 8, "records": [{"who": "dave", "day": 1, "from": 9, "to": 15}, {"who": "dave", "day": 2, "from": 9, "to": 17}]}
+]

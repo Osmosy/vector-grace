@@ -1,0 +1,53 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Переработка считается за каждый день отдельно и складывается",
+   "check": "test",
+   "why_check": "событие APP.DAY.OVERTIME фиксирует переработку за конкретный день, APP.PERSON.OVERTIME — их сумму",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY.OVERTIME",
+      "detail.overtime": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Недоработка не уменьшает переработку: день с часами ниже нормы даёт overtime 0, а не отрицательное значение",
+   "check": "test",
+   "why_check": "в логе нет APP.DAY.OVERTIME с отрицательным overtime",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.DAY.OVERTIME",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+{
+ "req": "REQ-0005",
+ "req_text": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "req_text_sha256": "6c65707927a4240fd3d461f2093b4499c6f9c446307bd59ca8efc8ac9cc25d86",
+ "tier": "algorithmic",
+ "statement": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C11",
+   "text": "Итоговая сумма всегда сверяется с формулой subtotal − discount + shipping.",
+   "check": "test",
+   "why_check": "Событие APP.TOTAL содержит subtotal, discount, shipping, total и expected_total; ok=true выставляется только при равенстве total ожидаемому значению формулы, а записей с ok=false нет.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.TOTAL",
+      "detail.ok": true,
+      "detail.subtotal": {
+       "exists": true
+      },
+      "detail.discount": {
+       "exists": true
+      },
+      "detail.shipping": {
+       "exists": true
+      },
+      "detail.total": {
+       "exists": true
+      },
+      "detail.expected_total": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.TOTAL",
+      "detail.ok": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "Контрольный пример из условия даёт subtotal=1000, discount=100, shipping=300 и total=1200.",
+   "check": "test",
+   "why_check": "Все четыре итоговых значения одновременно видны в одной записи APP.TOTAL с ok=true, что непосредственно подтверждает ожидаемый результат контрольного примера.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.TOTAL",
+      "detail.subtotal": 1000,
+      "detail.discount": 100,
+      "detail.shipping": 300,
+      "detail.total": 1200,
+      "detail.expected_total": 1200,
+      "detail.ok": true
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

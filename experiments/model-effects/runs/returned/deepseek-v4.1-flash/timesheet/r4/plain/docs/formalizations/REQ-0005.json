@@ -1,0 +1,52 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Человека без единой верной записи в `people` нет.",
+ "req_text_sha256": "2a85b46cc864facb18d01eb990d5b90dc15e9e994382212e5c9e2df1e490d16a",
+ "tier": "algorithmic",
+ "statement": "Человека без единой верной записи в `people` нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C8",
+   "text": "В итоговый people попадают только люди, имеющие хотя бы одну верную запись; люди без верных записей исключены.",
+   "check": "test",
+   "why_check": "Событие фильтрации фиксирует удаление людей с нулём верных записей, а среди итоговых людей нет записей с нулевым или отрицательным счётчиком.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUTPUT.PEOPLE.FILTERED",
+      "detail.removed_zero_valid_people": true,
+      "detail.final_contains_zero_valid": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT.PERSON",
+      "detail.valid_record_count": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.AGGREGATED",
+      "detail.valid_record_count": {
+       "lte": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

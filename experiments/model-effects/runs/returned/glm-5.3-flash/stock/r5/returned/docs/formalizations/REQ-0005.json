@@ -1,0 +1,86 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C9",
+   "text": "Все четыре операции примера прошли успешно: список failed пуст, отклонённых операций нет",
+   "check": "test",
+   "why_check": "каждая непрошедшая операция порождает запись APP.OP.REJECTED с её номером; отсутствие таких записей означает пустой failed",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.OP.REJECTED"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "text": "Каждая операция логируется со своим номером (индексом), что позволяет формировать failed по возрастанию номеров",
+   "check": "test",
+   "why_check": "записи о применённых операциях содержат detail.index; по ним можно проверить, что номера прошедших операций 0..3 не попали в failed",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.STOCK.IN",
+      "detail.index": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.STOCK.OUT",
+      "detail.index": 1
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.RESERVE.CREATED",
+      "detail.index": 2
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.RESERVE.CANCELLED",
+      "detail.index": 3
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "text": "Итоговое состояние соответствует пройденным операциям: free=6, reserved=0",
+   "check": "test",
+   "why_check": "финальный снимок остатка в логе подтверждает, что ни одна операция не была применена ошибочно и failed пуст",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.STOCK.SNAPSHOT",
+      "detail.sku": "nut",
+      "detail.free": 6,
+      "detail.reserved": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

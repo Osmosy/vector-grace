@@ -1,0 +1,122 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Записи одного человека за один день сначала суммируются в общий дневной итог.",
+   "check": "test",
+   "why_check": "Дневной агрегат явно фиксирует группировку по человеку и дню, суммирование всех верных записей и порядок 'сначала сумма, затем сверхурочные'.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY_TOTAL",
+      "detail.grouping": "who_day",
+      "detail.aggregation": "sum_then_overtime",
+      "detail.all_valid_records_summed": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.all_valid_records_summed": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.aggregation": {
+       "ne": "sum_then_overtime"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Сверхурочные считаются только как положительное превышение нормы за конкретный день.",
+   "check": "test",
+   "why_check": "Для каждого дневного итога проверяется корректность формулы и отсутствие отрицательных сверхурочных; это исключает превращение превышения в отрицательное значение.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DAY_TOTAL",
+      "detail.formula": "max(0,total_hours-norm)",
+      "detail.formula_ok": true,
+      "detail.overtime": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.formula_ok": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Недоработка другого дня не уменьшает сверхурочные, а итог по человеку равен сумме дневных сверхурочных.",
+   "check": "test",
+   "why_check": "Отсутствие междневного зачёта и нулевое расхождение итоговых сверхурочных с суммой дневных сверхурочных доказывают независимость дней.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.cross_day_offset": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.underwork_offset": true
+     }
+    },
+    {
+     "match": {
+      "event": "APP.TOTAL_RECONCILED",
+      "detail.metric": "overtime",
+      "detail.basis": "sum_day_overtime",
+      "detail.delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.TOTAL_RECONCILED",
+      "detail.metric": "overtime",
+      "detail.delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

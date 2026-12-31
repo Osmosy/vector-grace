@@ -1,0 +1,72 @@
+{
+ "req": "REQ-0002",
+ "req_text": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "req_text_sha256": "d1d340feecb9daf41f85ab2408dc84d803b4759e65c10fcf36e94621f149ba2f",
+ "tier": "algorithmic",
+ "statement": "Купон `SALE10` даёт скидку 10 % от `subtotal`, доли рубля отбрасываются. Любой другой купон не даёт ничего.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C2",
+   "text": "Купон SALE10 даёт скидку 10 % от subtotal с отбрасыванием доли рубля.",
+   "check": "test",
+   "why_check": "Для subtotal 999 ожидаемая скидка — 99, а не 99.9 или 100. Запись содержит фактически применённую скидку.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ2_SALE10_FLOOR",
+      "detail.subtotal": 999,
+      "detail.discount": 99
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ2_SALE10_FLOOR",
+      "detail.discount": {
+       "ne": 99
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Купон, отличный от SALE10, не даёт скидки.",
+   "check": "test",
+   "why_check": "Для купона SPRING20 и subtotal 1000 в логе должна быть зафиксирована нулевая скидка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ2_OTHER_COUPON",
+      "detail.subtotal": 1000,
+      "detail.discount": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.CALCULATED",
+      "detail.case": "REQ2_OTHER_COUPON",
+      "detail.discount": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,102 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешная операция in логируется событием APP.OP_SUCCEEDED с op=in, положительным изменением свободного остатка, неизменным резервом и подтверждением, что изменение равно количеству операции.",
+   "check": "test",
+   "why_check": "Событие фиксирует переход остатка после успешной операции; отсутствие записей с неположительным приростом или изменённым резервом исключает неверное применение in.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "in",
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.reserved_delta": 0,
+      "detail.qty_delta_match": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "in",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "in",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "in",
+      "detail.qty_delta_match": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "in",
+      "detail.qty_delta_match": {
+       "exists": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Операция in для ранее отсутствовавшего SKU создаёт товар: в логе есть успешная in с признаком sku_created=true и положительным приростом свободного остатка.",
+   "check": "test",
+   "why_check": "Признак создания SKU и положительный free_delta показывают, что отсутствие товара не мешает in и новый товар появляется в остатках.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "in",
+      "detail.sku_created": true,
+      "detail.free_delta": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "in",
+      "detail.sku_created": {
+       "exists": false
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

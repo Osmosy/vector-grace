@@ -1,0 +1,103 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Человека без единой верной записи в `people` нет.",
+ "req_text_sha256": "2a85b46cc864facb18d01eb990d5b90dc15e9e994382212e5c9e2df1e490d16a",
+ "tier": "algorithmic",
+ "statement": "Человека без единой верной записи в `people` нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "В people присутствует только человек хотя бы с одной верной записью.",
+   "check": "test",
+   "why_check": "Сводка человека содержит число его верных записей; положительное значение у каждой сводки и отсутствие сводок с нулём или отрицательным значением доказывают условие включения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.valid_record_count": {
+       "gte": 1
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.valid_record_count": {
+       "lte": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Человек без единой верной записи фиксируется как исключённый и не получает итоговую сводку.",
+   "check": "test",
+   "why_check": "Событие исключения указывает причину и отсутствие вывода; отсутствие сводки с той же причиной подтверждает, что такой человек не попал в people.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON.SKIPPED",
+      "detail.reason": "NO_VALID_RECORDS",
+      "detail.output_emitted": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SKIPPED",
+      "detail.output_emitted": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.SUMMARY",
+      "detail.reason": "NO_VALID_RECORDS"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Выходной аудит подтверждает, что ни один человек без верных записей не был выведен.",
+   "check": "test",
+   "why_check": "Итоговое событие содержит флаг проверки отсутствия пустых людей в people и счётчик таких людей.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OUTPUT.AUDITED",
+      "detail.people_without_valid_records_emitted": 0,
+      "detail.no_empty_people_in_output": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT.AUDITED",
+      "detail.people_without_valid_records_emitted": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OUTPUT.AUDITED",
+      "detail.no_empty_people_in_output": false
+     }
+    }
+   ]
+  }
+ ]
+}

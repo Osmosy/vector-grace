@@ -1,0 +1,80 @@
+{
+ "req": "REQ-0001",
+ "req_text": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "req_text_sha256": "a821a90c2bbbc25a4f37b3f474d3a856525651262043370a8cf7627bdb947fb3",
+ "tier": "algorithmic",
+ "statement": "Запись, у которой конец не позже начала, ошибочна: её номер попадает в `bad`, в часах и днях она не учитывается.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Запись с концом не позже начала помечается как ошибочная с её номером",
+   "check": "test",
+   "why_check": "событие APP.REC.BAD содержит индекс записи и границы, по нему видно, что именно эта запись попала в bad",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REC.BAD",
+      "detail.index": 0,
+      "detail.from": 18,
+      "detail.to": 9
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Ошибочная запись не даёт вклада в часы и дни",
+   "check": "test",
+   "why_check": "в кейсе, где у единственного человека bob одна плохая запись, события APP.PERSON.HOURS и APP.PERSON.DAYS для bob отсутствуют — он не попал в people",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REC.BAD",
+      "detail.index": 0,
+      "detail.who": "bob"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.HOURS",
+      "detail.who": "bob"
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON.DAYS",
+      "detail.who": "bob"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Верная запись не попадает в bad",
+   "check": "test",
+   "why_check": "итоговое событие APP.SUMMARY содержит итоговый список bad из ответа; в кейсе из одной верной записи он пуст",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUMMARY",
+      "detail.bad": []
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

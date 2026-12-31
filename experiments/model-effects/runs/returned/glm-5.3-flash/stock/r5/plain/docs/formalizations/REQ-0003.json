@@ -1,0 +1,63 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "req_text_sha256": "d5e14d6c76cc580a03aa3f61f90acd8f7561b58c26362b0b098f2c13412e8819",
+ "tier": "algorithmic",
+ "statement": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "reserve переносит qty из свободного остатка в резерв под данным id",
+   "check": "test",
+   "why_check": "APP.RESERVE показывает free_after = free_before - qty и reserved_after = reserved_before + qty",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESERVE",
+      "detail.id": "r1",
+      "detail.sku": "nut",
+      "detail.qty": 3,
+      "detail.free_after": 3,
+      "detail.reserved_after": 3
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "reserve не проходит при нехватке, отсутствии товара или дублирующемся id",
+   "check": "test",
+   "why_check": "APP.REJECT с op=reserve виден, дублирующего APP.RESERVE с тем же id нет",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.REJECT",
+      "detail.op": "reserve"
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESERVE",
+      "detail.id": "r1",
+      "detail.qty": {
+       "ne": 3
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,94 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`subtotal` — сумма цен с учётом количества.",
+ "req_text_sha256": "73aef80076d3a5fc68fe68d6652be7aa056c637c030e3ebbf85bb5a66fb6bb32",
+ "tier": "algorithmic",
+ "statement": "`subtotal` — сумма цен с учётом количества.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Для двух позиций subtotal равен сумме price*qty: 500*2 + 200*3 = 1000 + 600 = 1600.",
+   "check": "test",
+   "why_check": "В логе видны рассчитанные стоимости каждой позиции и итоговый subtotal для одного и того же сценария.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM",
+      "detail.case": "sum_multi",
+      "detail.sku": "a",
+      "detail.price": 500,
+      "detail.qty": 2,
+      "detail.line_total": 1000
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.ITEM",
+      "detail.case": "sum_multi",
+      "detail.sku": "b",
+      "detail.price": 200,
+      "detail.qty": 3,
+      "detail.line_total": 600
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SUBTOTAL",
+      "detail.case": "sum_multi",
+      "detail.item_count": 2,
+      "detail.subtotal": 1600
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SUBTOTAL",
+      "detail.case": "sum_multi",
+      "detail.subtotal": {
+       "ne": 1600
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Для пустого списка позиций subtotal равен 0.",
+   "check": "test",
+   "why_check": "Лог пустой корзины фиксирует количество позиций и итоговый subtotal.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL",
+      "detail.case": "empty",
+      "detail.item_count": 0,
+      "detail.subtotal": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SUBTOTAL",
+      "detail.case": "empty",
+      "detail.subtotal": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+{"req_id": "REQ-0001", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "`in` увеличивает свободный остаток; товара раньше могло не быть."}
+{"req_id": "REQ-0002", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит."}
+{"req_id": "REQ-0003", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "`reserve` переносит количество из свободного остатка в резерв. Не хватает, товара нет или такой `id` уже действует — операция не проходит."}
+{"req_id": "REQ-0004", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "`cancel` возвращает резерв в свободный остаток. Нет действующего резерва с таким `id` — операция не проходит."}
+{"req_id": "REQ-0005", "rev": 1, "kind": "requirement", "strength": "must", "status": "elicited", "raw_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет."}

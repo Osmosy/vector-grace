@@ -1,0 +1,72 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`subtotal` — сумма цен с учётом количества.",
+ "req_text_sha256": "73aef80076d3a5fc68fe68d6652be7aa056c637c030e3ebbf85bb5a66fb6bb32",
+ "tier": "algorithmic",
+ "statement": "`subtotal` — сумма цен с учётом количества.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Для каждой обработанной строки корзины стоимость строки равна price*qty.",
+   "check": "test",
+   "why_check": "Событие APP.ITEMTOTAL содержит difference = line_total - price*qty; нулевая разница подтверждает умножение цены на количество, а отсутствие ненулевых разниц — корректность всех строк.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEMTOTAL",
+      "detail.difference": 0,
+      "detail.line_total": {
+       "exists": true
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.ITEMTOTAL",
+      "detail.difference": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "subtotal равен сумме стоимостей всех строк корзины.",
+   "check": "test",
+   "why_check": "Событие APP.SUBTOTAL содержит subtotal и difference = subtotal - сумма line_total; нулевая разница и отсутствие ненулевых подтверждают REQ-0001.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SUBTOTAL",
+      "detail.subtotal": {
+       "exists": true
+      },
+      "detail.difference": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.SUBTOTAL",
+      "detail.difference": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

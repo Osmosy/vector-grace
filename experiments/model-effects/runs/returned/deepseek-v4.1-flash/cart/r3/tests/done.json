@@ -1,0 +1,13 @@
+{
+ "model": "glm-5.3-flash",
+ "task": "cart",
+ "run": 3,
+ "arm": "tests",
+ "temperature": 0.7,
+ "usage": {
+  "prompt_tokens": 422,
+  "completion_tokens": 1193
+ },
+ "seconds": 20,
+ "problems": []
+}

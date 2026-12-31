@@ -1,0 +1,99 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "Записи одного человека за один день складываются, а дневная переработка равна max(сумма часов за день - norm, 0).",
+   "check": "test",
+   "why_check": "APP.PEOPLE_FINAL фиксирует правило группировки и расчёта, а запреты на несовпадение дневного расчёта, отрицательную переработку и неверную группировку исключают ошибочные дневные итоги.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PEOPLE_FINAL",
+      "detail.day_grouping": "person_day",
+      "detail.overtime_rule": "max(sum_valid_record_hours_for_person_day_minus_norm,0)",
+      "detail.overtime_reconciled_all": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.overtime_consistent": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.records_grouped_by_person_day": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Недоработка в один день не уменьшает переработку в другой день.",
+   "check": "test",
+   "why_check": "APP.PEOPLE_FINAL требует, чтобы личная переработка была суммой дневных переработок и число междневных зачётов было нулевым; запреты исключают применение такого зачёта.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PEOPLE_FINAL",
+      "detail.person_overtime_equals_sum_daily_overtime": true,
+      "detail.cross_day_underwork_offsets": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PEOPLE_FINAL",
+      "detail.cross_day_underwork_offsets": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.overtime_equals_sum_daily": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.cross_day_underwork_offset_applied": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.underwork_from_other_day_applied": true
+     }
+    }
+   ]
+  }
+ ]
+}

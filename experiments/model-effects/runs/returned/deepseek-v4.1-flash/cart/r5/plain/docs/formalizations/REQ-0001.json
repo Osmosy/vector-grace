@@ -1,0 +1,56 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`subtotal` — сумма цен с учётом количества.",
+ "req_text_sha256": "73aef80076d3a5fc68fe68d6652be7aa056c637c030e3ebbf85bb5a66fb6bb32",
+ "tier": "algorithmic",
+ "statement": "`subtotal` — сумма цен с учётом количества.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Для товаров a (цена 500, количество 2) и b (цена 5, количество 1) в логе видны суммы строк 1000 и 5, а subtotal корзины равен 1005.",
+   "check": "test",
+   "why_check": "События APP.ITEM фиксируют цену, количество и сумму каждой строки, а APP.CART — итоговый subtotal. Совпадение 1000 + 5 = 1005 доказывает, что количество учтено.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.ITEM",
+      "detail.sku": "a",
+      "detail.price": 500,
+      "detail.qty": 2,
+      "detail.line_total": 1000
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.ITEM",
+      "detail.sku": "b",
+      "detail.price": 5,
+      "detail.qty": 1,
+      "detail.line_total": 5
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.CART",
+      "detail.item_count": 2,
+      "detail.subtotal": 1005
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+[
+  {
+    "items": [
+      {"sku": "a", "price": 500, "qty": 2},
+      {"sku": "b", "price": 150, "qty": 3}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "s", "price": 999, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "w", "price": 1000, "qty": 1}
+    ],
+    "coupon": "WELCOME",
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "m", "price": 1010, "qty": 1}
+    ],
+    "coupon": null,
+    "member": true
+  },
+  {
+    "items": [
+      {"sku": "mi", "price": 1000, "qty": 1}
+    ],
+    "coupon": "WELCOME",
+    "member": true
+  },
+  {
+    "items": [
+      {"sku": "ms", "price": 1000, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": true
+  },
+  {
+    "items": [
+      {"sku": "n", "price": 1000, "qty": 1}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "low", "price": 2999, "qty": 1}
+    ],
+    "coupon": null,
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "tc", "price": 1000, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "exact", "price": 3333, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": false
+  },
+  {
+    "items": [
+      {"sku": "below", "price": 3100, "qty": 1}
+    ],
+    "coupon": "SALE10",
+    "member": false
+  },
+  {
+    "items": [],
+    "coupon": null,
+    "member": false
+  }
+]

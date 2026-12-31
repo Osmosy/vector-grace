@@ -1,0 +1,88 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешная операция in увеличивает свободный остаток на qty и не изменяет резерв.",
+   "check": "test",
+   "why_check": "В логе фиксируется фактический эффект операции: формула free_after=free_before+qty, положительная дельта свободного остатка и отсутствие изменения резерва. Запрет обратных эффектов исключает увеличение не на ту величину или затронутый резерв.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.APPLIED",
+      "detail.op": "in",
+      "detail.effect": "free_plus_qty",
+      "detail.reserved_changed": false,
+      "detail.free_after_nonnegative": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "in",
+      "detail.effect": {
+       "ne": "free_plus_qty"
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "in",
+      "detail.reserved_changed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.APPLIED",
+      "detail.op": "in",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Операция in может создать ранее отсутствовавший товар с нулевым резервом.",
+   "check": "test",
+   "why_check": "Запись о применении in с stock_created=true и reserved_after=0 доказывает создание нового SKU. Отсутствие отказа по причине missing_stock у in подтверждает, что отсутствие товара не является ошибкой для пополнения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.APPLIED",
+      "detail.op": "in",
+      "detail.stock_created": true,
+      "detail.effect": "free_plus_qty",
+      "detail.reserved_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.REJECTED",
+      "detail.op": "in",
+      "detail.reason": "missing_stock"
+     }
+    }
+   ]
+  }
+ ]
+}

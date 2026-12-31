@@ -1,0 +1,69 @@
+{
+ "req": "REQ-0005",
+ "req_text": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "req_text_sha256": "6c65707927a4240fd3d461f2093b4499c6f9c446307bd59ca8efc8ac9cc25d86",
+ "tier": "algorithmic",
+ "statement": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C11",
+   "text": "Total равен subtotal минус discount плюс shipping",
+   "check": "test",
+   "why_check": "В записи APP.TOTAL одновременно присутствуют все компоненты и balance_delta = total - (subtotal - discount + shipping); для базового примера delta равна 0 и total равна 1200.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.TOTAL",
+      "detail.scenario": "total_basic",
+      "detail.subtotal": 1000,
+      "detail.discount": 100,
+      "detail.shipping": 300,
+      "detail.total": 1200,
+      "detail.balance_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.TOTAL",
+      "detail.scenario": "total_free_shipping",
+      "detail.subtotal": 4500,
+      "detail.discount": 450,
+      "detail.shipping": 0,
+      "detail.total": 4050,
+      "detail.balance_delta": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.TOTAL",
+      "detail.scenario": "total_basic",
+      "detail.total": {
+       "ne": 1200
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.TOTAL",
+      "detail.balance_delta": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

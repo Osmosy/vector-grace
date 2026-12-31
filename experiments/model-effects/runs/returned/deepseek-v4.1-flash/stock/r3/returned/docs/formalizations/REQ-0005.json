@@ -1,0 +1,137 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая операция получает индекс от нуля и ровно один результат applied либо failed в логе.",
+   "check": "test",
+   "why_check": "В каждой записи APP.OP присутствуют index и outcome, а итоговая запись APP.RESULT подтверждает, что все входные операции были залогированы и что нумерация начинается с нуля. Запрещены отсутствующие поля и отрицательные индексы.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.all_ops_logged": true,
+      "detail.index_base": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.all_ops_logged": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.index_base": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.index": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.outcome": {
+       "exists": false
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP",
+      "detail.index": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Номера в failed уникальны и расположены строго по возрастанию.",
+   "check": "test",
+   "why_check": "Итоговая запись APP.RESULT вычисляет и фиксирует флаги failed_sorted и failed_unique. Они обязаны присутствовать со значением true и нигде не могут быть false.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.failed_sorted": true,
+      "detail.failed_unique": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.failed_sorted": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.failed_unique": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "Массив failed в выходном результате совпадает с множеством операций, получивших failed в логе: каждая неуспешная операция включена, ни одна успешная не включена.",
+   "check": "test",
+   "why_check": "После формирования выходного результата запись APP.RESULT фиксирует результат сверки списка failed с outcome всех APP.OP. Флаги failed_matches_output, all_failed_ops_listed и failed_excludes_applied должны быть true; любое их значение false запрещено.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT",
+      "detail.failed_matches_output": true,
+      "detail.all_failed_ops_listed": true,
+      "detail.failed_excludes_applied": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.failed_matches_output": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.all_failed_ops_listed": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT",
+      "detail.failed_excludes_applied": false
+     }
+    }
+   ]
+  }
+ ]
+}

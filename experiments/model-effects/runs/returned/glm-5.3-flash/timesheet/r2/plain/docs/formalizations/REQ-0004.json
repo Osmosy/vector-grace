@@ -1,0 +1,38 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C5",
+   "text": "Дни считаются как число уникальных дней с верными записями",
+   "check": "test",
+   "why_check": "APP.PERSON.DONE содержит days, а события APP.REC.OK с разными detail.day позволяют проверить это число",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.PERSON.DONE",
+      "detail.who": "anna",
+      "detail.days": {
+       "eq": 1
+      }
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

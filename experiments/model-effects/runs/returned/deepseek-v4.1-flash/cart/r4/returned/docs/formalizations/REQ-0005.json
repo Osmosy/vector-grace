@@ -1,0 +1,72 @@
+{
+ "req": "REQ-0005",
+ "req_text": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "req_text_sha256": "6c65707927a4240fd3d461f2093b4499c6f9c446307bd59ca8efc8ac9cc25d86",
+ "tier": "algorithmic",
+ "statement": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C16",
+   "text": "Итоговая сумма вычисляется как subtotal минус discount плюс shipping.",
+   "check": "test",
+   "why_check": "Каждая запись об итоге содержит все операнды и результат, имя формулы и успешный результат проверки соотношения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.TOTAL.COMPUTED",
+      "detail.formula": "SUBTOTAL_MINUS_DISCOUNT_PLUS_SHIPPING",
+      "detail.subtotal": {
+       "exists": true
+      },
+      "detail.discount": {
+       "exists": true
+      },
+      "detail.shipping": {
+       "exists": true
+      },
+      "detail.total": {
+       "exists": true
+      },
+      "detail.relation_ok": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.TOTAL.COMPUTED",
+      "detail.relation_ok": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C17",
+   "text": "Для контрольного примера из постановки итог равен 1200.",
+   "check": "test",
+   "why_check": "В логе зафиксирован расчёт с subtotal=1000, discount=100, shipping=300 и total=1200.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.TOTAL.COMPUTED",
+      "detail.subtotal": 1000,
+      "detail.discount": 100,
+      "detail.shipping": 300,
+      "detail.total": 1200
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

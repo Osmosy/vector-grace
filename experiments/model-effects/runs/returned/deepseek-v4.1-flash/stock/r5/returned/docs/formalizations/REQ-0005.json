@@ -1,0 +1,121 @@
+{
+ "req": "REQ-0005",
+ "req_text": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "req_text_sha256": "3725c92fca65b0473ad028f5f2df1c41f39f5ede563d27d5b5dcef49b4646615",
+ "tier": "algorithmic",
+ "statement": "Номер каждой непрошедшей операции есть в `failed`, номера прошедших — нет.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "Каждая непрошедшая операция присутствует в failed, а каждая прошедшая отсутствует в нём.",
+   "check": "test",
+   "why_check": "Для каждой операции пишется APP.OP_RESULT с её индексом, исходом и признаком включения в failed; запрещены несовпадающие комбинации исхода и включения.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.outcome": "failure",
+      "detail.listed_in_failed": true
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OP_RESULT",
+      "detail.index": {
+       "gte": 0
+      },
+      "detail.outcome": "success",
+      "detail.listed_in_failed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.outcome": "failure",
+      "detail.listed_in_failed": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.outcome": "success",
+      "detail.listed_in_failed": true
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_RESULT",
+      "detail.index": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "text": "Номера в failed считаются с нуля, идут по возрастанию, не дублируются и соответствуют всем непрошедшим операциям.",
+   "check": "test",
+   "why_check": "Итоговая запись APP.RESULT_EMITTED фиксирует нулевую базу индексов, обработку всех операций, упорядоченность и уникальность failed, а также их соответствие исходам операций.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.RESULT_EMITTED",
+      "detail.zero_based": true,
+      "detail.all_ops_accounted": true,
+      "detail.failed_sorted_ascending": true,
+      "detail.failed_unique": true,
+      "detail.failed_matches_outcomes": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.RESULT_EMITTED",
+      "detail.zero_based": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT_EMITTED",
+      "detail.all_ops_accounted": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT_EMITTED",
+      "detail.failed_sorted_ascending": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT_EMITTED",
+      "detail.failed_unique": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.RESULT_EMITTED",
+      "detail.failed_matches_outcomes": false
+     }
+    }
+   ]
+  }
+ ]
+}

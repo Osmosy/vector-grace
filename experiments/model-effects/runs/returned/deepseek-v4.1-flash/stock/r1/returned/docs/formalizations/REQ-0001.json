@@ -1,0 +1,90 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Успешная операция in для уже известного товара увеличивает свободный остаток на положительную величину и не создаёт товар заново.",
+   "check": "test",
+   "why_check": "Событие APP.IN.APPLIED содержит признак created и величину изменения свободного остатка free_delta. Наличие положительного free_delta и отсутствие неположительных изменений для существующего товара показывают рост свободного остатка.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN.APPLIED",
+      "detail.created": false,
+      "detail.qty": {
+       "gt": 0
+      },
+      "detail.free_delta": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.IN.APPLIED",
+      "detail.created": false,
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Операция in может создать отсутствовавший товар: до операции свободный остаток равен нулю, после неё он положителен.",
+   "check": "test",
+   "why_check": "Событие APP.IN.APPLIED с created=true и free_before=0 фиксирует первоначальное отсутствие товара, а положительные free_delta и free_after — его появление с ненулевым свободным остатком.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN.APPLIED",
+      "detail.created": true,
+      "detail.free_before": 0,
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.free_after": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.IN.APPLIED",
+      "detail.created": true,
+      "detail.free_before": {
+       "gt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.IN.APPLIED",
+      "detail.created": true,
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

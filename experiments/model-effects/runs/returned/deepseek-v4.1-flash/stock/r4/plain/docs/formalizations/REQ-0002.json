@@ -1,0 +1,135 @@
+{
+ "req": "REQ-0002",
+ "req_text": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "req_text_sha256": "94d659ad2771e7cd9becd0682573bf09db6160677395543cbd4e66ce65a55746",
+ "tier": "algorithmic",
+ "statement": "`out` списывает только из свободного остатка; списать всё до нуля можно. Не хватает или товара нет — операция не проходит.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C3",
+   "text": "Успешная операция out уменьшает только свободный остаток на величину операции и никогда не оставляет его отрицательным.",
+   "check": "test",
+   "why_check": "Событие успешной out содержит отрицательный free_delta, нулевой reserved_delta и неотрицательный free_after; запрещающие условия исключают списание из резерва и уход остатка ниже нуля.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "out",
+      "detail.free_delta": {
+       "lt": 0
+      },
+      "detail.reserved_delta": 0,
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.qty_delta_match": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "out",
+      "detail.free_delta": {
+       "gte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "out",
+      "detail.reserved_delta": {
+       "ne": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "out",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "out",
+      "detail.qty_delta_match": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Свободный остаток можно списать полностью: в логе присутствует успешная out, после которой free_after=0.",
+   "check": "test",
+   "why_check": "Нулевой итоговый свободный остаток у успешной out доказывает допустимость списания всего остатка, а запрет отрицательного free_after сохраняет границу.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "out",
+      "detail.free_after": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_SUCCEEDED",
+      "detail.op": "out",
+      "detail.free_after": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "Неуспешная out из-за нехватки свободного остатка или отсутствия SKU логируется как APP.OP_FAILED с соответствующим reason и state_changed=false; ни одна неуспешная out не меняет состояние.",
+   "check": "test",
+   "why_check": "Отдельные записи о двух причинах отказа и признак отсутствия изменения состояния показывают, что операция отклонена без побочных эффектов.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OP_FAILED",
+      "detail.op": "out",
+      "detail.reason": "insufficient_free",
+      "detail.state_changed": false
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.OP_FAILED",
+      "detail.op": "out",
+      "detail.reason": "sku_missing",
+      "detail.state_changed": false
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OP_FAILED",
+      "detail.op": "out",
+      "detail.state_changed": true
+     }
+    }
+   ]
+  }
+ ]
+}

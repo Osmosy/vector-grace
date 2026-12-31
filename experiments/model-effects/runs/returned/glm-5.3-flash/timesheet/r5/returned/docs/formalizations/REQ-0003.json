@@ -1,0 +1,53 @@
+{
+ "req": "REQ-0003",
+ "req_text": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "req_text_sha256": "d58b23ac2c8e408c5abf36b4efe9523af473c38ec6c6a641abc7b0e58a43f599",
+ "tier": "algorithmic",
+ "statement": "`overtime` — часы сверх `norm` за день. Записей за один день может быть несколько: они складываются. Недоработка в другой день переработку не уменьшает.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C4",
+   "text": "overtime считается за каждый день отдельно как превышение нормы, без компенсации недоработкой другого дня",
+   "check": "test",
+   "why_check": "Событие APP.OVERTIME.DAY логирует переработку за конкретный день; итоговое APP.PERSON.RESULT содержит сумму дневных переработок",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.OVERTIME.DAY",
+      "detail.who": "anna",
+      "detail.day": 1,
+      "detail.overtime": 1
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.PERSON.RESULT",
+      "detail.who": "anna",
+      "detail.overtime": 1
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.OVERTIME.DAY",
+      "detail.overtime": {
+       "lt": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

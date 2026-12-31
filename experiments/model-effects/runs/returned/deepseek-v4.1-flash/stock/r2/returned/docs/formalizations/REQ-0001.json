@@ -1,0 +1,132 @@
+{
+ "req": "REQ-0001",
+ "req_text": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "req_text_sha256": "7309958af774bef76bfd0c6f8dac5d91a6a723a3c55ef970a877a0afcdeb046c",
+ "tier": "algorithmic",
+ "statement": "`in` увеличивает свободный остаток; товара раньше могло не быть.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Каждая успешная операция in фиксируется в APP.IN.APPLIED с положительным приростом свободного остатка, равным количеству операции; операция in никогда не попадает в сбойные и не даёт отрицательного остатка.",
+   "check": "test",
+   "why_check": "Событие содержит фактический free_delta, флаг совпадения с qty и остаток после применения, поэтому проверка лога подтверждает увеличение свободного остатка именно операцией in.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN.APPLIED",
+      "detail.free_delta": {
+       "gt": 0
+      },
+      "detail.delta_matches_qty": true,
+      "detail.free_after": {
+       "gte": 0
+      },
+      "detail.index": {
+       "gte": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.IN.APPLIED",
+      "detail.free_delta": {
+       "lte": 0
+      }
+     }
+    },
+    {
+     "none": {
+      "event": "APP.IN.APPLIED",
+      "detail.delta_matches_qty": false
+     }
+    },
+    {
+     "none": {
+      "event": "APP.OP.FAILED",
+      "detail.op": "in"
+     }
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "Операция in для ранее отсутствовавшего товара создаёт товар с нулевого свободного остатка и увеличивает его положительным количеством.",
+   "check": "test",
+   "why_check": "В логе видно, что до операции SKU не существовал, free_before равен нулю, created_sku установлен, а free_after положителен.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.IN.APPLIED",
+      "detail.sku_existed_before": false,
+      "detail.created_sku": true,
+      "detail.free_before": 0,
+      "detail.free_after": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.IN.APPLIED",
+      "detail.sku_existed_before": false,
+      "detail.created_sku": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "В итоговый stock попадают все товары, которые были в начале или пришли операцией in.",
+   "check": "test",
+   "why_check": "APP.STOCK.OUTPUT содержит запись о товаре в выдаче с допустимым происхождением, а итоговая сводка подтверждает, что ни один известный складской SKU не потерян.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.STOCK.OUTPUT",
+      "detail.present": true,
+      "detail.origin": {
+       "in": [
+        "initial",
+        "incoming",
+        "initial_and_incoming"
+       ]
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.STOCK.OUTPUT",
+      "detail.present": false
+     }
+    },
+    {
+     "match": {
+      "event": "APP.FINAL.SUMMARY",
+      "detail.all_known_skus_in_output": true
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.FINAL.SUMMARY",
+      "detail.all_known_skus_in_output": false
+     }
+    }
+   ]
+  }
+ ]
+}

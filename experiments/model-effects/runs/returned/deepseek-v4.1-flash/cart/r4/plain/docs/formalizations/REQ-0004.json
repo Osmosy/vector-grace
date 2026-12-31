@@ -1,0 +1,112 @@
+{
+ "req": "REQ-0004",
+ "req_text": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "req_text_sha256": "114705780e9d054cb26556b88369a7384378d0d1faa14075af3952443f0a5ccc",
+ "tier": "algorithmic",
+ "statement": "Доставка стоит 300; если после скидки получилось 3000 или больше — 0. За пустую корзину доставку не берут.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "Для непустой корзины с суммой после скидки ниже 3000 доставка стоит 300.",
+   "check": "test",
+   "why_check": "Запись расчёта доставки связывает сумму после скидки 1000, непустую корзину и начисление 300 по стандартному правилу.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING.COMPUTED",
+      "detail.afterDiscount": 1000,
+      "detail.empty": false,
+      "detail.rule": "standard",
+      "detail.amount": 300
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "text": "Граница бесплатной доставки равна 3000: при 2999 доставка 300, при 3000 доставка 0.",
+   "check": "test",
+   "why_check": "Две записи по соседним значениям после скидки одновременно фиксируют платную доставку ниже порога и бесплатную доставку при достижении порога.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING.COMPUTED",
+      "detail.afterDiscount": 2999,
+      "detail.empty": false,
+      "detail.rule": "standard",
+      "detail.amount": 300
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SHIPPING.COMPUTED",
+      "detail.afterDiscount": 3000,
+      "detail.empty": false,
+      "detail.rule": "free",
+      "detail.amount": 0
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "text": "Порог доставки проверяется после скидки: при subtotal 3300 и скидке 330 сумма после скидки 2970, поэтому доставка стоит 300.",
+   "check": "test",
+   "why_check": "В логе одновременно видны купонная скидка 330 и начисление доставки 300 при afterDiscount=2970, хотя исходный subtotal больше 3000; это доказывает, что порог зависит от суммы после скидки.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.DISCOUNT.COMPUTED",
+      "detail.coupon": "SALE10",
+      "detail.source": "coupon",
+      "detail.base": 3300,
+      "detail.amount": 330
+     },
+     "min": 1
+    },
+    {
+     "match": {
+      "event": "APP.SHIPPING.COMPUTED",
+      "detail.afterDiscount": 2970,
+      "detail.empty": false,
+      "detail.rule": "standard",
+      "detail.amount": 300
+     },
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "text": "Для пустой корзины доставка не берётся и равна 0.",
+   "check": "test",
+   "why_check": "Запись содержит признак пустой корзины, нулевую сумму после скидки и нулевую доставку по правилу empty.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.SHIPPING.COMPUTED",
+      "detail.afterDiscount": 0,
+      "detail.empty": true,
+      "detail.rule": "empty",
+      "detail.amount": 0
+     },
+     "min": 1
+    }
+   ]
+  }
+ ]
+}

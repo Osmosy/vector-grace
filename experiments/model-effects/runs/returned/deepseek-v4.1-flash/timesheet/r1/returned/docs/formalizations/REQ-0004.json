@@ -1,0 +1,55 @@
+{
+ "req": "REQ-0004",
+ "req_text": "`days` — сколько разных дней человек работал.",
+ "req_text_sha256": "f0838f13332c333aa1ddd2aedf9583d5e4adcf487055e68ad8c89caf82440eb1",
+ "tier": "algorithmic",
+ "statement": "`days` — сколько разных дней человек работал.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "days равен количеству разных дней, в которые человек имел верные записи, а не количеству записей или дневных итогов-дублей.",
+   "check": "test",
+   "why_check": "APP.DAY_TOTAL не содержит дублей дня одного человека, а APP.PERSON_TOTAL содержит нулевую разницу между days и числом различных дней и демонстрирует человека с несколькими разными днями.",
+   "expect": [
+    {
+     "none": {
+      "event": "APP.DAY_TOTAL",
+      "detail.duplicate_day_summary": true
+     }
+    },
+    {
+     "match": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.distinct_day_count": {
+       "gt": 1
+      },
+      "detail.days_delta_from_distinct_days": 0,
+      "detail.days": {
+       "gt": 0
+      }
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.PERSON_TOTAL",
+      "detail.days_delta_from_distinct_days": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "req": "REQ-0005",
+ "req_text": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "req_text_sha256": "6c65707927a4240fd3d461f2093b4499c6f9c446307bd59ca8efc8ac9cc25d86",
+ "tier": "algorithmic",
+ "statement": "`total` — это `subtotal` минус `discount` плюс `shipping`.",
+ "choices": [
+  {
+   "question": "Прочтение?",
+   "chosen": "дословно",
+   "by": "human:experiment"
+  }
+ ],
+ "not_covered": [
+  "условия замера"
+ ],
+ "approved_by": "human:experiment",
+ "claims": [
+  {
+   "id": "C10",
+   "text": "Итоговая сумма равна subtotal - discount + shipping для каждого расчёта.",
+   "check": "test",
+   "why_check": "Событие APP.TOTAL содержит subtotal, discount, shipping, total и difference = total - (subtotal - discount + shipping); нулевая разница и отсутствие ненулевых доказывают формулу.",
+   "expect": [
+    {
+     "match": {
+      "event": "APP.TOTAL",
+      "detail.subtotal": {
+       "exists": true
+      },
+      "detail.discount": {
+       "exists": true
+      },
+      "detail.shipping": {
+       "exists": true
+      },
+      "detail.total": {
+       "exists": true
+      },
+      "detail.difference": 0
+     },
+     "min": 1
+    },
+    {
+     "none": {
+      "event": "APP.TOTAL",
+      "detail.difference": {
+       "ne": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
