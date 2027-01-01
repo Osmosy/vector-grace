@@ -23,7 +23,7 @@ def flips(before: dict, after: dict) -> dict[str, str]:
 
 def cell(repo: Path, work: Path, c: dict, d: Path, wrap: str) -> dict:
     done = load(d / "done.json")
-    out = {k: done[k] for k in ("case", "model", "run", "arm", "usable")} | {"tokens": sum(done["usage"].values())}
+    out = {k: done[k] for k in ("case", "model", "run", "arm", "usable")} | {"tokens": sum(done["usage"].values()), "cut": done.get("finish", []).count("length")}
     if not done["usable"]:
         return out
     declared = set(read_json(d / "bugs.json") or {})
@@ -82,12 +82,12 @@ def report(cells: list[dict], s: dict, errata: dict[str, list[str]]) -> str:
            f"| Те же доказательства, когда среди входов есть воспроизводящий ошибку | {pc(s['trigger'])} (верхняя граница, вывода по ней не делаем) |", "",
            "| Случай | Ошибки | Доказательства | Новые тесты | С нужным входом |", "|---|---|---|---|---|"]
     out += [f"| {r['case']} | {' '.join(errata.get(r['case'], []))} | {pc(r['evidence'])} из {r['n'][0]} | {pc(r['tests'])} из {r['n'][1]} | {pc(r['trigger'])} |" for r in s["cases"]]
-    out += ["", "| Модель | Ветка | Годных | Поймали | Проверок в среднем | Лишних тревог | Токенов |", "|---|---|---|---|---|---|---|"]
+    out += ["", "| Модель | Ветка | Годных | Поймали | Проверок в среднем | Лишних тревог | Обрезанных ответов | Токенов |", "|---|---|---|---|---|---|---|---|"]
     for m, arm in sorted({(x["model"], x["arm"]) for x in cells}):
         xs = [x for x in cells if (x["model"], x["arm"]) == (m, arm)]
         ok = [x for x in xs if x["usable"]]
         out.append(f"| {m} | {arm} | {len(ok)} из {len(xs)} | {sum(bool(x['caught']) for x in ok)} | {mean(x['checks'] for x in ok):.1f} | "
-                   f"{mean(x['false'] for x in ok):.1f} | {mean(x['tokens'] for x in xs):.0f} |")
+                   f"{mean(x['false'] for x in ok):.1f} | {sum(x.get('cut', 0) for x in xs)} | {mean(x['tokens'] for x in xs):.0f} |")
     out += ["", "## Что именно поймано", "", "Прочитать глазами: случай засчитан по смене цвета, а не по смыслу.", ""]
     out += [f"- {x['case']} {x['model']} r{x['run']} {x['arm']}: `{k}` — {why[:200]}" for x in cells if x["usable"] for k, why in x["caught"].items()] or ["Ничего."]
     return "\n".join(out) + "\n"

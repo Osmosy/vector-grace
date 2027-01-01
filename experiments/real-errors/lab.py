@@ -74,7 +74,7 @@ def run_tests(root: Path, tests: list[str], provers: list[Path] = (), wrap: str 
         cmd = [*wrap.split(), sys.executable, "-m", "pytest", "-q", "-p", "probe", "-p", "no:cacheprovider", "--rootdir", str(root),
                "-m", MARK, "--continue-on-collection-errors", *tests]
         try:
-            p = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, timeout=timeout, preexec_fn=_limits)
+            p = subprocess.run(cmd, cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout, preexec_fn=_limits)
         except subprocess.TimeoutExpired:
             return {"rc": None, "tests": {}, "logs": [None for _ in provers], "tail": "превышено время"}
         res = Path(td) / "tests.json"
