@@ -13,6 +13,7 @@ import argparse
 import ast
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -49,11 +50,26 @@ def materials(repo: Path, c: dict) -> list[tuple[str, str]]:
     return [*cut(c["docs"], CAP_DOCS), *((p, show(repo, c["base"], p)) for p in c["modules"]), *cut(c["old_tests"], CAP_TESTS)]
 
 
-def files_in(text: str, allowed: tuple[str, ...]) -> dict[str, str]:
-    from run_models import FILE_RE
-    out = {}
-    for m in FILE_RE.finditer(text):
-        name, lines = Path(m[1].strip().strip("`")).name, m[2].strip("\n").split("\n")
+OPEN = re.compile(r"^[ \t]*(?:```\w*[ \t]*)?<<<FILE[ \t]+(.+?)[ \t]*$", re.M)
+CLOSE = re.compile(r"^[ \t]*(?:>>>|<<<)[ \t]*$", re.M)
+
+
+def files_in(text: str, allowed: tuple[str, ...], cut: bool = False) -> dict[str, str]:
+    """Файл кончается закрывающей строкой или началом следующего: DeepSeek иногда ставит одно `>>>` на весь ответ.
+
+    cut — ответ оборван по длине: незакрытый последний файл тогда не берём, он неполный.
+    """
+    out, heads = {}, list(OPEN.finditer(text))
+    for i, m in enumerate(heads):
+        body = text[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+        end = CLOSE.search(body)
+        if end:
+            body = body[:end.start()]
+        elif body.rstrip().endswith(">>>"):
+            body = body.rstrip()[:-3]
+        elif cut and i + 1 == len(heads):
+            continue
+        name, lines = Path(m[1].strip("`")).name, body.strip("\n").split("\n")
         if len(lines) > 1 and lines[0].startswith("```") and lines[-1].startswith("```"):
             lines = lines[1:-1]
         if name in allowed:
@@ -144,7 +160,8 @@ def one(a, call, c: dict, model: str, run: int, arm: str) -> str:
     try:
         prompt = asks.first(materials(a.repo, c), arm)
         for left in range(REPAIRS, -1, -1):
-            for name, body in files_in(chat.ask(prompt), FILES[arm]).items():
+            text = chat.ask(prompt)
+            for name, body in files_in(text, FILES[arm], chat.finish[-1] == "length").items():
                 (d / name).write_text(body, encoding="utf-8")
             notes, usable = check(root, c, d, a.wrap)
             counts.append(len(notes))
