@@ -1,0 +1,1266 @@
+{
+ "repo": "https://github.com/Osmosy/vector-geo-site",
+ "head": "454149e1530cf7c4825bc02004593ba251226744",
+ "cases": [
+  {
+   "id": "fbeaf18",
+   "errata": [
+    "E-004",
+    "E-005"
+   ],
+   "fix": "fbeaf18a09669c792301467f2e7a3a0e512a68f0",
+   "base": "c4f193615a0192791897c5e2aacc46192eb10520",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/terrain.py",
+    "src/geosite/dem.py"
+   ],
+   "docs": [
+    "README.md"
+   ],
+   "old_tests": [
+    "tests/test_pack.py",
+    "tests/test_terrain.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [],
+   "leak": [],
+   "usable": false,
+   "why": "нет теста, который падает до и проходит после по AssertionError",
+   "trigger": [],
+   "other_failures": {},
+   "old_passed": 23,
+   "old_failed": []
+  },
+  {
+   "id": "0e34ad1",
+   "errata": [
+    "E-001",
+    "E-002"
+   ],
+   "fix": "0e34ad1d4de5fe4828fbacdc68eefce1211eccd5",
+   "base": "fbeaf18a09669c792301467f2e7a3a0e512a68f0",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md"
+   ],
+   "old_tests": [
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_water.py::test_mouth_flat_plane_is_null"
+   ],
+   "other_failures": {
+    "tests/test_water.py::test_loop_ratio_threshold_constant": "NewInterface"
+   },
+   "old_passed": 11,
+   "old_failed": []
+  },
+  {
+   "id": "c80369c",
+   "errata": [
+    "E-003"
+   ],
+   "fix": "c80369cefe1ec9c3721187b35819ae45b3f68cc3",
+   "base": "0e34ad1d4de5fe4828fbacdc68eefce1211eccd5",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md"
+   ],
+   "old_tests": [
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_water.py::test_confluence_cap_per_line"
+   ],
+   "other_failures": {
+    "tests/test_water.py::test_canal_junction_kind": "KeyError",
+    "tests/test_water.py::test_y_junction_gives_single_confluence": "KeyError"
+   },
+   "old_passed": 17,
+   "old_failed": []
+  },
+  {
+   "id": "5df3ecd",
+   "errata": [
+    "E-006",
+    "E-007"
+   ],
+   "fix": "5df3ecd38003b69b171ffaf180b99e969c82b74a",
+   "base": "c80369cefe1ec9c3721187b35819ae45b3f68cc3",
+   "modules": [
+    "src/geosite/pack.py",
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md"
+   ],
+   "old_tests": [
+    "tests/test_pack.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_validate.py"
+   ],
+   "leak": [],
+   "usable": false,
+   "why": "нет теста, который падает до и проходит после по AssertionError",
+   "trigger": [],
+   "other_failures": {},
+   "old_passed": 49,
+   "old_failed": []
+  },
+  {
+   "id": "8c4de7d",
+   "errata": [
+    "E-008"
+   ],
+   "fix": "8c4de7df28417711994b862c81185a62771c774b",
+   "base": "524f328f4e2852ee5f34b77396d442e444d86920",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md"
+   ],
+   "old_tests": [
+    "tests/test_golden.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_golden.py",
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_golden.py::test_golden_site[nizhny-novgorod-strelka]",
+    "tests/test_golden.py::test_golden_site[sankt-goar-rhine]",
+    "tests/test_water.py::test_merge_kind_priority_river_over_stream",
+    "tests/test_water.py::test_relation_closed_flag_only_for_rings"
+   ],
+   "other_failures": {
+    "tests/test_water.py::test_clip_near_keeps_boundary_points": "NewInterface",
+    "tests/test_water.py::test_confluence_found_on_second_chunk_of_same_river": "TypeError",
+    "tests/test_water.py::test_loop_not_taken_from_far_reach": "TypeError",
+    "tests/test_water.py::test_merge_gives_unique_uid_per_chunk": "AttributeError",
+    "tests/test_water.py::test_relation_ways_drop_far_members": "AttributeError",
+    "tests/test_water.py::test_relation_ways_take_name_from_relation": "AttributeError"
+   },
+   "old_passed": 35,
+   "old_failed": []
+  },
+  {
+   "id": "d1849d5",
+   "errata": [
+    "E-009"
+   ],
+   "fix": "d1849d5f5dea5e7a4e115310a1ce0fca1f18df50",
+   "base": "e444c6fa7468a03e0e6f7014f3409ef080fa9d41",
+   "modules": [
+    "src/geosite/validate.py",
+    "src/geosite/water_pack.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/water_mouth.md"
+   ],
+   "old_tests": [
+    "tests/test_pack.py",
+    "tests/test_validate.py"
+   ],
+   "fix_tests": [
+    "tests/test_pack.py",
+    "tests/test_validate.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_pack.py::test_mouth_confidence_reaches_pack",
+    "tests/test_validate.py::test_i10_requires_confidence_pair"
+   ],
+   "other_failures": {},
+   "old_passed": 27,
+   "old_failed": []
+  },
+  {
+   "id": "cc22586",
+   "errata": [
+    "E-010"
+   ],
+   "fix": "cc2258637569dc19c20883239aca528438fe2c62",
+   "base": "d1849d5f5dea5e7a4e115310a1ce0fca1f18df50",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/validate.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/water_mouth.md"
+   ],
+   "old_tests": [
+    "tests/test_golden.py",
+    "tests/test_pack.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_validate.py::test_i07_same_mountains",
+    "tests/test_water.py::test_alias_names_merge"
+   ],
+   "other_failures": {
+    "tests/test_water.py::test_hidden_share_hides_from_visible": "AttributeError"
+   },
+   "old_passed": 55,
+   "old_failed": []
+  },
+  {
+   "id": "13ea7ca",
+   "errata": [
+    "E-011",
+    "E-012",
+    "E-013"
+   ],
+   "fix": "13ea7ca0822eff609127ae43e8f2448a0a0b60da",
+   "base": "1f466b7fea1c083bcaefa99950f27393b471b94f",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_cli_offline.py::test_measure_water_uses_payload_not_cache",
+    "tests/test_water.py::test_culvert_gets_no_flow_rule",
+    "tests/test_water.py::test_hidden_predicates_agree_on_both_tag_spellings"
+   ],
+   "other_failures": {
+    "tests/test_cli_offline.py::test_water_command_offline_from_file": "SystemExit",
+    "tests/test_water.py::test_clip_runs_inside_window_is_whole_line": "NewInterface",
+    "tests/test_water.py::test_clip_runs_keep_original_vertices": "NewInterface"
+   },
+   "old_passed": 58,
+   "old_failed": []
+  },
+  {
+   "id": "7c29314",
+   "errata": [
+    "E-014"
+   ],
+   "fix": "7c29314113a478a3daed94ef740457a5be8215bd",
+   "base": "52452885208fe92471b7bb3475f76b05e7491d5f",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_golden.py",
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_water.py::test_island_channels_stay_separate_lines"
+   ],
+   "other_failures": {
+    "tests/test_water.py::test_one_entry_per_name_prefers_main_channel_over_nearest_stub": "TypeError"
+   },
+   "old_passed": 64,
+   "old_failed": []
+  },
+  {
+   "id": "5556bfa",
+   "errata": [
+    "E-015",
+    "E-016"
+   ],
+   "fix": "5556bfa99ea93a712c2e51c8b177668f4e0b3849",
+   "base": "60679dcc33fef5536dfe658eced76383c36e861d",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_water.py::test_confluence_found_in_shorter_arm_of_horseshoe"
+   ],
+   "other_failures": {
+    "tests/test_water.py::test_tidal_null_has_reason_when_wide_payload_absent": "AttributeError"
+   },
+   "old_passed": 68,
+   "old_failed": []
+  },
+  {
+   "id": "d6c4073",
+   "errata": [
+    "E-017"
+   ],
+   "fix": "d6c40737188d4fabc2ddac124f271449f8bc2d92",
+   "base": "5a531ee31f3efd9a1a43ab0d65b64798f0c582b9",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": false,
+   "why": "нет теста, который падает до и проходит после по AssertionError",
+   "trigger": [],
+   "other_failures": {
+    "tests/test_water.py::test_area_polygon_never_joins_confluence_search": "AttributeError",
+    "tests/test_water.py::test_closed_waterway_with_area_no_stays_a_line": "AttributeError",
+    "tests/test_water.py::test_waterbody_outlines_do_not_make_confluences": "AttributeError"
+   },
+   "old_passed": 73,
+   "old_failed": []
+  },
+  {
+   "id": "e34cda7",
+   "errata": [
+    "E-018"
+   ],
+   "fix": "e34cda7e551414a77394a0f7a9e3edd125061ecf",
+   "base": "90d2d2d62a0e7e91345e70faefbf3ba7a7e61c6b",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/pack.py",
+    "src/geosite/water_pack.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py",
+    "tests/test_water_share.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_water.py::test_area_polygon_never_joins_confluence_search"
+   ],
+   "other_failures": {
+    "tests/test_water.py::test_area_gets_only_waterbody_fields": "StopIteration"
+   },
+   "old_passed": 82,
+   "old_failed": []
+  },
+  {
+   "id": "7b4ddf1",
+   "errata": [
+    "E-020"
+   ],
+   "fix": "7b4ddf16e97c8f84c12a0954e39458fae3f5253d",
+   "base": "e34cda7e551414a77394a0f7a9e3edd125061ecf",
+   "modules": [
+    "src/geosite/validate.py",
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_validate.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_validate.py::test_i07_ignores_area_and_far_water",
+    "tests/test_validate.py::test_i07b_short_course_is_warning_not_violation"
+   ],
+   "other_failures": {},
+   "old_passed": 103,
+   "old_failed": []
+  },
+  {
+   "id": "f212c11",
+   "errata": [
+    "E-021"
+   ],
+   "fix": "f212c116cda8968e67f31e87899669738464ab57",
+   "base": "7b4ddf16e97c8f84c12a0954e39458fae3f5253d",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": false,
+   "why": "нет теста, который падает до и проходит после по AssertionError",
+   "trigger": [],
+   "other_failures": {
+    "tests/test_water.py::test_loop_confidence_margins": "NewInterface"
+   },
+   "old_passed": 79,
+   "old_failed": []
+  },
+  {
+   "id": "64ac1cc",
+   "errata": [
+    "E-022"
+   ],
+   "fix": "64ac1cc1454e37817f4058885e6c3ea102c41e9c",
+   "base": "ce9ac0a3b2fc77944b39cd61d2cf1c6c4062ac4f",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_water.py::test_unnamed_riverbank_links_to_named_line"
+   ],
+   "other_failures": {
+    "tests/test_water.py::test_multipolygon_area_excludes_holes": "TypeError",
+    "tests/test_water.py::test_multipolygon_is_clipped_to_sampling_circle": "TypeError",
+    "tests/test_water.py::test_relation_multipolygon_becomes_one_area": "TypeError",
+    "tests/test_water.py::test_relation_surface_counts_in_water_share": "TypeError"
+   },
+   "old_passed": 113,
+   "old_failed": []
+  },
+  {
+   "id": "b4ce521",
+   "errata": [
+    "E-023"
+   ],
+   "fix": "b4ce521988dee955e5cc508ebcedad5f53a52785",
+   "base": "37e7e267d3386a3ded1c99779d2dd0b3fa972b21",
+   "modules": [
+    "src/geosite/pack.py",
+    "src/geosite/dem.py",
+    "src/geosite/validate.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/dem.md",
+    "docs/calc/invariants.md"
+   ],
+   "old_tests": [
+    "tests/test_calibrate.py",
+    "tests/test_dem.py",
+    "tests/test_pack.py",
+    "tests/test_sun.py",
+    "tests/test_terrain.py",
+    "tests/test_validate.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_dem_meta.py",
+    "tests/test_pack.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_dem_meta.py::test_i10_requires_dem_layer_on_relief_fields",
+    "tests/test_dem_meta.py::test_i10_requires_warning_when_relief_confidence_is_low",
+    "tests/test_pack.py::test_pack_roundtrip"
+   ],
+   "other_failures": {
+    "tests/test_dem_meta.py::test_file_block_copernicus": "NewInterface",
+    "tests/test_dem_meta.py::test_file_block_keeps_explicit_kind": "NewInterface",
+    "tests/test_dem_meta.py::test_file_block_srtm_is_surface_too": "NewInterface",
+    "tests/test_dem_meta.py::test_p7_dsm_confidence_by_built[0.0-high]": "NewInterface",
+    "tests/test_dem_meta.py::test_p7_dsm_confidence_by_built[0.19-high]": "NewInterface",
+    "tests/test_dem_meta.py::test_p7_dsm_confidence_by_built[0.2-medium]": "NewInterface",
+    "tests/test_dem_meta.py::test_p7_dsm_confidence_by_built[0.49-medium]": "NewInterface",
+    "tests/test_dem_meta.py::test_p7_dsm_confidence_by_built[0.5-low]": "NewInterface",
+    "tests/test_dem_meta.py::test_p7_dsm_confidence_by_built[0.82-low]": "NewInterface",
+    "tests/test_dem_meta.py::test_p7_dtm_is_better_but_not_perfect_in_city": "NewInterface",
+    "tests/test_dem_meta.py::test_p7_without_land_cover_assumes_open": "NewInterface"
+   },
+   "old_passed": 127,
+   "old_failed": []
+  },
+  {
+   "id": "fde0a17",
+   "errata": [
+    "E-024"
+   ],
+   "fix": "fde0a171c66e9a48e79c04a1427266d710aaad2f",
+   "base": "da84afca6a96ddf850f42556743bfb5b2e32e33c",
+   "modules": [
+    "src/geosite/pack.py",
+    "src/geosite/validate.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md"
+   ],
+   "old_tests": [
+    "tests/test_pack.py",
+    "tests/test_validate.py"
+   ],
+   "fix_tests": [
+    "tests/test_pack.py",
+    "tests/test_validate.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_pack.py::test_algo_is_built_from_module_versions"
+   ],
+   "other_failures": {
+    "tests/test_validate.py::test_apply_to_pack_marks_invalid": "NewInterface",
+    "tests/test_validate.py::test_clean_pack_has_no_violations": "NewInterface",
+    "tests/test_validate.py::test_i01_azimuth_out_of_range": "NewInterface",
+    "tests/test_validate.py::test_i01_bad_mountain_name": "NewInterface",
+    "tests/test_validate.py::test_i02_distance_beyond_radius": "NewInterface",
+    "tests/test_validate.py::test_i02_negative_distance": "NewInterface",
+    "tests/test_validate.py::test_i03_share_out_of_range": "NewInterface",
+    "tests/test_validate.py::test_i04_closure_with_both_sides_capped": "NewInterface",
+    "tests/test_validate.py::test_i05_loop_ok": "NewInterface",
+    "tests/test_validate.py::test_i05_loop_ratio_too_small": "NewInterface",
+    "tests/test_validate.py::test_i05_loop_without_ratio": "NewInterface",
+    "tests/test_validate.py::test_i06_duplicate_confluence": "NewInterface",
+    "tests/test_validate.py::test_i06_two_distinct_confluences_allowed": "NewInterface",
+    "tests/test_validate.py::test_i07_ignores_area_and_far_water": "NewInterface",
+    "tests/test_validate.py::test_i07_same_mountain_in_and_out": "NewInterface",
+    "tests/test_validate.py::test_i07_same_mountains": "NewInterface",
+    "tests/test_validate.py::test_i07a_long_course_with_same_mountain_is_violation": "NewInterface",
+    "tests/test_validate.py::test_i07b_short_course_is_warning_not_violation": "NewInterface",
+    "tests/test_validate.py::test_i08_flow_without_rule": "NewInterface",
+    "tests/test_validate.py::test_i09_elevation_must_match_dem": "NewInterface",
+    "tests/test_validate.py::test_i09_elevation_out_of_range": "NewInterface",
+    "tests/test_validate.py::test_i10_low_confidence_needs_warning": "NewInterface",
+    "tests/test_validate.py::test_i10_low_confidence_with_warning_ok": "NewInterface",
+    "tests/test_validate.py::test_i10_requires_confidence_pair": "NewInterface",
+    "tests/test_validate.py::test_i11_ignores_modules_missing_from_old_pack": "NewInterface",
+    "tests/test_validate.py::test_i11_missing_algo": "NewInterface",
+    "tests/test_validate.py::test_i11_version_mismatch_is_violation": "NewInterface",
+    "tests/test_validate.py::test_i12_zero_with_cap_flag": "NewInterface",
+    "tests/test_validate.py::test_multiple_violations_reported_together": "NewInterface"
+   },
+   "old_passed": 34,
+   "old_failed": []
+  },
+  {
+   "id": "b1f7568",
+   "errata": [
+    "E-025"
+   ],
+   "fix": "b1f756849a7b9f695c908e4d1db7135724ebe20d",
+   "base": "de7daabf1d73792567b87d384ccff43d01ec1094",
+   "modules": [
+    "src/geosite/cli.py",
+    "src/geosite/pack.py",
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "fix_tests": [
+    "tests/test_dtm.py",
+    "tests/test_pack.py",
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_water.py::test_mouth_capped_side_has_no_zero_height"
+   ],
+   "other_failures": {
+    "tests/test_pack.py::test_algo_is_built_from_module_versions": "ImportError"
+   },
+   "old_passed": 89,
+   "old_failed": []
+  },
+  {
+   "id": "ae861a4",
+   "errata": [
+    "E-026",
+    "E-032",
+    "E-033"
+   ],
+   "fix": "ae861a41af165c4d7ec6af346988c19bcc5fb832",
+   "base": "8de465981e46bce45ff9d89afa5b6231347540e2",
+   "modules": [
+    "src/geosite/dem.py",
+    "src/geosite/geo.py",
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/dem.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_climate.py",
+    "tests/test_dem.py",
+    "tests/test_dem_meta.py",
+    "tests/test_dtm.py",
+    "tests/test_geo.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_landcover.py",
+    "tests/test_pack.py",
+    "tests/test_sun.py",
+    "tests/test_terrain.py",
+    "tests/test_water.py",
+    "tests/test_water_share.py"
+   ],
+   "fix_tests": [
+    "tests/test_crs.py",
+    "tests/test_dem.py",
+    "tests/test_dtm.py",
+    "tests/test_golden.py",
+    "tests/test_landcover.py",
+    "tests/test_pack.py",
+    "tests/test_water.py",
+    "tests/test_water_share.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_pack.py::test_algo_is_built_from_module_versions"
+   ],
+   "other_failures": {
+    "tests/test_crs.py::test_aeqd_azimuth_is_exact_without_correction": "NewInterface",
+    "tests/test_crs.py::test_antimeridian_is_detected": "NewInterface",
+    "tests/test_crs.py::test_bbox_parts_do_not_leave_the_globe": "NewInterface",
+    "tests/test_crs.py::test_bearing_in_utm_is_corrected_to_true_north": "NewInterface",
+    "tests/test_crs.py::test_compass_is_unreliable_near_the_magnetic_pole": "KeyError",
+    "tests/test_crs.py::test_convergence_matches_measured_rotation": "NewInterface",
+    "tests/test_crs.py::test_negative_elevation_is_allowed": "TypeError",
+    "tests/test_crs.py::test_polar_uses_aeqd": "NewInterface",
+    "tests/test_crs.py::test_radius_over_50_km_goes_aeqd": "NewInterface",
+    "tests/test_crs.py::test_small_site_stays_in_utm": "NewInterface",
+    "tests/test_crs.py::test_split_bbox_halves_the_query": "NewInterface",
+    "tests/test_crs.py::test_target_grid_is_centred_and_stable": "NewInterface",
+    "tests/test_crs.py::test_voids_are_counted_and_do_not_become_zero": "TypeError",
+    "tests/test_crs.py::test_zone_boundary_goes_aeqd": "NewInterface",
+    "tests/test_dem.py::test_load_dem_falls_back_to_srtm": "TypeError",
+    "tests/test_dem.py::test_load_dem_reports_both_sources_when_none_work": "TypeError",
+    "tests/test_dtm.py::test_none_mode_gives_no_dtm_and_reason": "TypeError",
+    "tests/test_dtm.py::test_offline_without_cache_is_none_not_zero": "TypeError",
+    "tests/test_golden.py::test_golden_site[kingston-upon-thames]": "NewInterface",
+    "tests/test_golden.py::test_golden_site[london-city]": "NewInterface",
+    "tests/test_golden.py::test_golden_site[london-isle-of-dogs]": "NewInterface",
+    "tests/test_golden.py::test_golden_site[moscow-kremlin]": "NewInterface",
+    "tests/test_golden.py::test_golden_site[nizhny-novgorod-strelka]": "NewInterface",
+    "tests/test_golden.py::test_golden_site[sankt-goar-rhine]": "NewInterface",
+    "tests/test_landcover.py::test_all_water_gives_share_one": "NewInterface",
+    "tests/test_landcover.py::test_groups_split_by_class": "NewInterface",
+    "tests/test_landcover.py::test_london_fixture_matches_satellite": "NewInterface",
+    "tests/test_landcover.py::test_offline_without_cache_returns_none": "NewInterface",
+    "tests/test_landcover.py::test_river_sector_seen_by_both_sources": "NewInterface",
+    "tests/test_landcover.py::test_wetland_is_not_open_water": "NewInterface",
+    "tests/test_pack.py::test_london_sectors_are_reproducible": "TypeError",
+    "tests/test_pack.py::test_london_terrain_matches_known_ground": "TypeError",
+    "tests/test_pack.py::test_london_vein_goes_uphill": "TypeError",
+    "tests/test_water.py::test_almost_fully_buried_river_is_a_culvert": "TypeError",
+    "tests/test_water.py::test_area_gets_only_waterbody_fields": "TypeError",
+    "tests/test_water.py::test_area_polygon_never_joins_confluence_search": "TypeError",
+    "tests/test_water.py::test_canal_junction_kind": "NewInterface",
+    "tests/test_water.py::test_confluence_cap_per_line": "NewInterface",
+    "tests/test_water.py::test_confluence_found_in_short_arm_real_data_gloucester_streams": "TypeError",
+    "tests/test_water.py::test_confluence_found_in_shorter_arm_of_horseshoe": "TypeError",
+    "tests/test_water.py::test_confluence_found_on_second_chunk_of_same_river": "NewInterface",
+    "tests/test_water.py::test_confluences_found": "NewInterface",
+    "tests/test_water.py::test_culvert_gets_no_flow_rule": "TypeError",
+    "tests/test_water.py::test_dock_channel_links_to_area_and_gets_low": "TypeError",
+    "tests/test_water.py::test_double_crossing_gives_two_confluences": "NewInterface",
+    "tests/test_water.py::test_far_course_has_no_entry_and_exit_mountains": "TypeError",
+    "tests/test_water.py::test_hidden_share_hides_from_visible": "TypeError",
+    "tests/test_water.py::test_london_thames_metrics": "NewInterface",
+    "tests/test_water.py::test_multipolygon_area_excludes_holes": "TypeError",
+    "tests/test_water.py::test_near_duplicate_intersections_are_merged": "NewInterface",
+    "tests/test_water.py::test_one_entry_per_name_prefers_main_channel_over_nearest_stub": "TypeError",
+    "tests/test_water.py::test_partly_buried_river_is_not_a_culvert": "TypeError",
+    "tests/test_water.py::test_relation_surface_counts_in_water_share": "TypeError",
+    "tests/test_water.py::test_same_river_pieces_are_not_a_confluence": "TypeError",
+    "tests/test_water.py::test_tidal_null_has_reason_when_wide_payload_absent": "TypeError",
+    "tests/test_water.py::test_tidal_tag_reaches_flow_rule": "TypeError",
+    "tests/test_water.py::test_unnamed_riverbank_links_to_named_line": "TypeError",
+    "tests/test_water.py::test_waterbody_outlines_do_not_make_confluences": "TypeError",
+    "tests/test_water.py::test_y_junction_gives_single_confluence": "NewInterface",
+    "tests/test_water_share.py::test_invalid_polygon_is_repaired_not_dropped": "NewInterface",
+    "tests/test_water_share.py::test_linear_length_is_metres_not_degrees": "NewInterface",
+    "tests/test_water_share.py::test_ring_area_matches_geometry": "NewInterface",
+    "tests/test_water_share.py::test_share_ignores_lines_and_tiny_ponds": "NewInterface",
+    "tests/test_water_share.py::test_share_lands_in_the_sector_where_the_water_is": "NewInterface"
+   },
+   "old_passed": 162,
+   "old_failed": []
+  },
+  {
+   "id": "5eb073a",
+   "errata": [
+    "E-027",
+    "E-028",
+    "E-029"
+   ],
+   "fix": "5eb073a66e7a83cbdd4d1470b96019d61bd5f862",
+   "base": "75ee38fdd95dc52971575cf5aafcad81b91918f6",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py",
+    "src/geosite/calibrate.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_calibrate.py",
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py",
+    "tests/test_world_names.py"
+   ],
+   "fix_tests": [
+    "tests/test_calibrate.py",
+    "tests/test_water.py",
+    "tests/test_world_smoke.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_calibrate.py::test_reasons_cover_tz_list",
+    "tests/test_water.py::test_relation_ways_take_name_from_relation",
+    "tests/test_world_smoke.py::test_relation_query_asks_for_area_water_not_only_named_rivers",
+    "tests/test_world_smoke.py::test_sea_never_replaces_osm_with_the_snapshot"
+   ],
+   "other_failures": {
+    "tests/test_water.py::test_relation_ways_drop_far_members": "KeyError",
+    "tests/test_world_smoke.py::test_coast_distance_is_a_measurement_not_a_guess": "NewInterface",
+    "tests/test_world_smoke.py::test_facing_picks_the_tallest_and_ignores_nulls": "TypeError",
+    "tests/test_world_smoke.py::test_facing_survives_empty_rings": "TypeError",
+    "tests/test_world_smoke.py::test_sea_reason_wins_over_stale_osm": "TypeError"
+   },
+   "old_passed": 127,
+   "old_failed": []
+  },
+  {
+   "id": "a96c479",
+   "errata": [
+    "E-038"
+   ],
+   "fix": "a96c479d13dd4b88afc5ee3a3d409febc900c9c3",
+   "base": "c4320da6edd49620af1d92195a8f29b26c9deecf",
+   "modules": [
+    "src/geosite/cli.py",
+    "src/geosite/dtm.py",
+    "src/geosite/terrain.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/dtm.md",
+    "docs/calc/dtm_comparison.md",
+    "docs/calc/invariants.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_crs.py",
+    "tests/test_dtm.py",
+    "tests/test_gedtm30.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_pack.py",
+    "tests/test_terrain.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_golden_world.py",
+    "tests/test_sea.py"
+   ],
+   "leak": [],
+   "usable": false,
+   "why": "новые тесты не загружаются на старом коде",
+   "trigger": [],
+   "other_failures": {},
+   "old_passed": 134,
+   "old_failed": []
+  },
+  {
+   "id": "e98b4f5",
+   "errata": [
+    "E-034",
+    "E-039"
+   ],
+   "fix": "e98b4f5ff73497918629bd3a1f5e58dda486b827",
+   "base": "95412566962fe671ba4ab95270da280d1cc9c0f2",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/dem.py",
+    "src/geosite/geo.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/dem.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_climate.py",
+    "tests/test_crs.py",
+    "tests/test_dem.py",
+    "tests/test_dem_meta.py",
+    "tests/test_geo.py",
+    "tests/test_golden.py",
+    "tests/test_hydro.py",
+    "tests/test_landcover.py",
+    "tests/test_pack.py",
+    "tests/test_sun.py",
+    "tests/test_terrain.py",
+    "tests/test_water.py",
+    "tests/test_water_share.py",
+    "tests/test_world_names.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_golden.py",
+    "tests/test_golden_world.py"
+   ],
+   "leak": [],
+   "usable": false,
+   "why": "нет теста, который падает до и проходит после по AssertionError",
+   "trigger": [],
+   "other_failures": {
+    "tests/test_golden.py::test_golden_site[hong-kong]": "CRSError",
+    "tests/test_golden.py::test_golden_site[taveuni]": "CRSError",
+    "tests/test_golden.py::test_world_coverage_documented": "Failed",
+    "tests/test_golden.py::test_world_golden[hong-kong]": "CRSError",
+    "tests/test_golden.py::test_world_golden[taveuni]": "CRSError",
+    "tests/test_golden_world.py::test_world_coverage_documented": "Failed",
+    "tests/test_golden_world.py::test_world_golden[hong-kong]": "CRSError",
+    "tests/test_golden_world.py::test_world_golden[taveuni]": "CRSError"
+   },
+   "old_passed": 197,
+   "old_failed": []
+  },
+  {
+   "id": "053cf5c",
+   "errata": [
+    "E-035",
+    "E-037",
+    "E-040",
+    "E-041",
+    "E-042",
+    "E-043",
+    "E-044"
+   ],
+   "fix": "053cf5cafb37559743b0f1b909ecfe114adaab5a",
+   "base": "6d6165adbc48f02af812f6eefb20fc25e1f91816",
+   "modules": [
+    "src/geosite/cli.py",
+    "src/geosite/pack.py",
+    "src/geosite/sea.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/sea.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_crs.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_pack.py",
+    "tests/test_sea.py",
+    "tests/test_skill_e2e.py",
+    "tests/test_water.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_crs.py",
+    "tests/test_pack.py",
+    "tests/test_pack_world_fields.py",
+    "tests/test_skill_e2e.py",
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_pack.py::test_algo_is_built_from_module_versions",
+    "tests/test_pack_world_fields.py::test_area_keeps_tidal_in_pack",
+    "tests/test_pack_world_fields.py::test_bend_kind_reaches_example",
+    "tests/test_pack_world_fields.py::test_declination_date_is_recorded_and_pinnable",
+    "tests/test_pack_world_fields.py::test_sea_matches_expect[hong-kong]",
+    "tests/test_pack_world_fields.py::test_sea_matches_expect[sydney]",
+    "tests/test_pack_world_fields.py::test_sea_unknown_without_evidence",
+    "tests/test_skill_e2e.py::test_north_pack_gets_one_interpretation[beijing]",
+    "tests/test_skill_e2e.py::test_south_pack_gets_two_interpretations[buenos-aires]",
+    "tests/test_skill_e2e.py::test_south_pack_gets_two_interpretations[rio-de-janeiro]",
+    "tests/test_skill_e2e.py::test_south_pack_gets_two_interpretations[suva]",
+    "tests/test_skill_e2e.py::test_south_pack_gets_two_interpretations[taveuni]",
+    "tests/test_skill_e2e.py::test_south_report_has_school_sections"
+   ],
+   "other_failures": {
+    "tests/test_pack_world_fields.py::test_sea_matches_expect[singapore]": "SystemExit",
+    "tests/test_skill_e2e.py::test_south_pack_gets_two_interpretations[sydney]": "SystemExit"
+   },
+   "old_passed": 229,
+   "old_failed": []
+  },
+  {
+   "id": "ba3f95f",
+   "errata": [
+    "E-045"
+   ],
+   "fix": "ba3f95fd7d60a26058d145a4ed36edf52fb1ab21",
+   "base": "359f7e9b0f6422febc1ea05c20a93b5c07e63732",
+   "modules": [
+    "src/geosite/cli.py",
+    "src/geosite/sea.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/sea.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_pack.py",
+    "tests/test_pack_world_fields.py",
+    "tests/test_sea.py",
+    "tests/test_skill_e2e.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_pack_world_fields.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_pack_world_fields.py::test_sea_without_polygons_does_not_guess_the_kind",
+    "tests/test_pack_world_fields.py::test_sea_without_wide_coast_is_not_an_absence"
+   ],
+   "other_failures": {},
+   "old_passed": 161,
+   "old_failed": []
+  },
+  {
+   "id": "caef949",
+   "errata": [
+    "E-046"
+   ],
+   "fix": "caef9494794404d728302ec657538d08b686c07f",
+   "base": "2c4a5a5f4f6d04cac93600424faa0d9583444605",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_pack_world_fields.py",
+    "tests/test_skill_e2e.py",
+    "tests/test_water.py",
+    "tests/test_world_names.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_examples_fields.py",
+    "tests/test_golden_world.py",
+    "tests/test_pack_world_fields.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_pack_world_fields.py::test_tidal_survives_without_near_coast_file"
+   ],
+   "other_failures": {
+    "tests/test_golden_world.py::test_world_golden[amsterdam]": "NewInterface",
+    "tests/test_golden_world.py::test_world_golden[arctic-ocean]": "NewInterface",
+    "tests/test_golden_world.py::test_world_golden[beijing]": "NewInterface",
+    "tests/test_golden_world.py::test_world_golden[cairo]": "NewInterface",
+    "tests/test_golden_world.py::test_world_golden[chongqing-jiefangbei]": "NewInterface",
+    "tests/test_golden_world.py::test_world_golden[hangzhou-west-lake]": "NewInterface",
+    "tests/test_golden_world.py::test_world_golden[kyoto-imperial-palace]": "NewInterface",
+    "tests/test_golden_world.py::test_world_golden[singapore]": "NewInterface",
+    "tests/test_golden_world.py::test_world_sea_by_evidence[amsterdam]": "NewInterface",
+    "tests/test_golden_world.py::test_world_sea_by_evidence[arctic-ocean]": "NewInterface",
+    "tests/test_golden_world.py::test_world_sea_by_evidence[beijing]": "NewInterface",
+    "tests/test_golden_world.py::test_world_sea_by_evidence[cairo]": "NewInterface",
+    "tests/test_golden_world.py::test_world_sea_by_evidence[chongqing-jiefangbei]": "NewInterface",
+    "tests/test_golden_world.py::test_world_sea_by_evidence[hangzhou-west-lake]": "NewInterface",
+    "tests/test_golden_world.py::test_world_sea_by_evidence[kyoto-imperial-palace]": "NewInterface",
+    "tests/test_golden_world.py::test_world_sea_by_evidence[singapore]": "NewInterface"
+   },
+   "old_passed": 244,
+   "old_failed": []
+  },
+  {
+   "id": "e39cf20",
+   "errata": [
+    "E-047"
+   ],
+   "fix": "e39cf207e5870bbcc2bcdf6713c4e20396196e49",
+   "base": "a3b6172f8743847471ff0755c4ed3f90334c5b63",
+   "modules": [
+    "src/geosite/water.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_water.py",
+    "tests/test_world_names.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_water.py::test_river_name_comes_from_waterway_relation"
+   ],
+   "other_failures": {},
+   "old_passed": 226,
+   "old_failed": []
+  },
+  {
+   "id": "0a98be6",
+   "errata": [
+    "E-048"
+   ],
+   "fix": "0a98be69153c5e03a66681d09a373bf29ec8f80f",
+   "base": "c376cb7374b904a3236dcd97d8882c6d5d2e9a16",
+   "modules": [
+    "src/geosite/water.py",
+    "src/geosite/cli.py"
+   ],
+   "docs": [
+    "README.md",
+    "docs/calc/invariants.md",
+    "docs/calc/water_mouth.md",
+    "docs/calc/water_share.md",
+    "docs/calc/water_share_calibration.md"
+   ],
+   "old_tests": [
+    "tests/test_cli_offline.py",
+    "tests/test_golden.py",
+    "tests/test_golden_world.py",
+    "tests/test_hydro.py",
+    "tests/test_pack.py",
+    "tests/test_pack_world_fields.py",
+    "tests/test_skill_e2e.py",
+    "tests/test_water.py",
+    "tests/test_world_names.py",
+    "tests/test_world_smoke.py"
+   ],
+   "fix_tests": [
+    "tests/test_pack_world_fields.py",
+    "tests/test_water.py"
+   ],
+   "leak": [],
+   "usable": true,
+   "why": "",
+   "trigger": [
+    "tests/test_pack_world_fields.py::test_area_keeps_tidal_in_pack"
+   ],
+   "other_failures": {
+    "tests/test_water.py::test_tidal_null_always_carries_a_reason": "NewInterface"
+   },
+   "old_passed": 244,
+   "old_failed": []
+  }
+ ]
+}
