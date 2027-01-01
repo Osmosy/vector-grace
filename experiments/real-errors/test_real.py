@@ -200,6 +200,20 @@ class Rules(unittest.TestCase):
                                env={"PATH": os.environ["PATH"], "OPENCODE_GO_API_KEY": "secret-key"})
         self.assertEqual(p.stdout.split(), ["False", "1"], p.stderr[-500:])
 
+    def test_answer_formats(self):
+        names, want = run.FILES["evidence"], {"claims.json": "{}\n", "provers.py": "x = 1\n"}
+        for text in ("<<<FILE claims.json\n{}\n>>>\n<<<FILE provers.py\nx = 1\n>>>", "<<<FILE claims.json\n{}\n\n<<<FILE provers.py\nx = 1\n>>>",
+                     "<<<FILE claims.json\n```json\n{}\n```\n>>>\n\n<<<FILE `provers.py`\n```python\nx = 1\n```\n>>>\nпояснение",
+                     "<<<FILE claims.json\n{}>>>\n<<<FILE provers.py\nx = 1\n<<<",
+                     "```<<<FILE claims.json\n{}\n>>>\n```<<<FILE provers.py\nx = 1\n>>>\n```"):
+            self.assertEqual(run.files_in(text, names), want, text)
+        half = "<<<FILE claims.json\n{}\n>>>\n<<<FILE provers.py\nx = 1"
+        self.assertEqual(run.files_in(half, names), want)
+        self.assertEqual(list(run.files_in(half, names, cut=True)), ["claims.json"])
+        doc = 'def f():\n    """\n    >>> f()\n    1\n    """\n'
+        self.assertEqual(run.files_in(f"<<<FILE provers.py\n{doc}>>>", names)["provers.py"], doc)  # доктест — не конец файла
+        self.assertEqual(run.files_in("<<<FILE ../../x.py\n1\n>>>", names), {})
+
     def test_prompts_do_not_hint(self):
         text = asks.first([("README.md", "x")], "evidence") + asks.first([("README.md", "x")], "tests")
         self.assertNotIn("errata", text)

@@ -34,6 +34,7 @@ def check(repo: Path, work: Path, c: dict, wrap: str = "") -> dict:
     turned = {n: r["error"] for n, r in before.items() if r["outcome"] == "failed" and after.get(n, {}).get("outcome") == "passed"}
     asserted = [n for n, e in turned.items() if e == "AssertionError"]
     seen = real(asserted)
+    dropped = {"trigger_before_review": sorted(asserted)} if len(seen) != len(asserted) else {}
     files = {n for n in before if before[n]["error"] == "CollectError"}
     why = ""
     if not c["modules"]:
@@ -45,7 +46,7 @@ def check(repo: Path, work: Path, c: dict, wrap: str = "") -> dict:
     elif not seen:
         why = "новые тесты не загружаются на старом коде" if files else "нет теста, который падает до и проходит после по AssertionError"
     return {**c, "usable": not why, "why": why, "trigger": seen, "other_failures": {n: e for n, e in sorted(turned.items()) if e != "AssertionError"},
-            "old_passed": sum(r["outcome"] == "passed" for r in old["tests"].values()), "old_failed": sorted(bad(old["tests"]))}
+            "old_passed": sum(r["outcome"] == "passed" for r in old["tests"].values()), "old_failed": sorted(bad(old["tests"])), **dropped}
 
 
 def main() -> None:
