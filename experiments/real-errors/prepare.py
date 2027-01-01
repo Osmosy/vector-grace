@@ -17,6 +17,14 @@ from lab import CASES, CHECKED, bad, load, run_tests, save, tree
 
 
 MAX_OLD_FAILED = 0.1
+# Тесты, которые меняют цвет, но расчёта не касаются: список версий, перечень кодов, готовый файл примера.
+NOT_THE_ERROR = {"test_algo_is_built_from_module_versions", "test_reasons_cover_tz_list", "test_bend_kind_reaches_example"}
+
+WRONG_TEST = "цвет меняет только тест, который не касается расчёта"
+
+
+def real(tests: list[str]) -> list[str]:
+    return sorted(t for t in tests if t.split("::")[-1].split("[")[0] not in NOT_THE_ERROR)
 
 
 def check(repo: Path, work: Path, c: dict, wrap: str = "") -> dict:
@@ -24,13 +32,16 @@ def check(repo: Path, work: Path, c: dict, wrap: str = "") -> dict:
     before = run_tests(tree(repo, work, c["base"], c["fix"]), c["fix_tests"], wrap=wrap, shim=True)["tests"] if c["fix_tests"] else {}
     after = run_tests(tree(repo, work, c["fix"], c["fix"]), c["fix_tests"], wrap=wrap, shim=True)["tests"] if c["fix_tests"] else {}
     turned = {n: r["error"] for n, r in before.items() if r["outcome"] == "failed" and after.get(n, {}).get("outcome") == "passed"}
-    seen = sorted(n for n, e in turned.items() if e == "AssertionError")
+    asserted = [n for n, e in turned.items() if e == "AssertionError"]
+    seen = real(asserted)
     files = {n for n in before if before[n]["error"] == "CollectError"}
     why = ""
     if not c["modules"]:
         why = "исправление не трогает код расчёта"
     elif not any(r["outcome"] == "passed" for r in old["tests"].values()):
         why = "прежние тесты не запустились"
+    elif asserted and not seen:
+        why = WRONG_TEST
     elif not seen:
         why = "новые тесты не загружаются на старом коде" if files else "нет теста, который падает до и проходит после по AssertionError"
     return {**c, "usable": not why, "why": why, "trigger": seen, "other_failures": {n: e for n, e in sorted(turned.items()) if e != "AssertionError"},

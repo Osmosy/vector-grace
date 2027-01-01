@@ -51,7 +51,7 @@ FEEDBACK = """Проверка `grace7 gate` (профиль strict) нашла 
 
 
 def call_messages(key: str, model: str, messages: list[dict], temperature: float,
-                  max_tokens: int, session: str) -> dict:
+                  max_tokens: int, session: str, timeout: int = 900) -> dict:
     """Один вызов API с переданной историей сообщений (ср. rm.call — там один промпт)."""
     body = {"model": model, "messages": messages,
             "temperature": temperature, "max_tokens": max_tokens}
@@ -63,7 +63,7 @@ def call_messages(key: str, model: str, messages: list[dict], temperature: float
             "Authorization": f"Bearer {key}", "Content-Type": "application/json",
             "User-Agent": "grace-markup-stability/1.0", "x-opencode-session": session})
         try:
-            with urllib.request.urlopen(req, timeout=900) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             last = f"HTTP {e.code}: {e.read().decode()[:300]}"

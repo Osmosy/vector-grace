@@ -180,6 +180,26 @@ class Rules(unittest.TestCase):
         self.assertEqual([c["id"] for c in data["cases"] if c["leak"]], [])
         self.assertFalse([d for c in data["cases"] for d in c["docs"] if "errata" in d or "CHANGELOG" in d])
 
+    def test_trigger_must_touch_the_calculation(self):
+        self.assertEqual(prepare.real(["t.py::test_algo_is_built_from_module_versions", "t.py::test_x[a::b]", "t.py::test_ok"]), ["t.py::test_ok", "t.py::test_x[a::b]"])
+        for c in lab.load(lab.CHECKED)["cases"]:
+            self.assertEqual(c["trigger"], prepare.real(c["trigger"]), c["id"])
+            self.assertTrue(c["trigger"] or not c["usable"], c["id"])
+
+    @unittest.skipUnless(sys.platform == "linux", "только Linux")
+    def test_key_is_closed_for_model_code(self):
+        code = ("import os, subprocess, sys; sys.path.insert(0, sys.argv[1]); import run; os.getuid() or os.setuid(65534); run.hide_memory(); "
+                "r = subprocess.run(['cat', f'/proc/{os.getpid()}/environ'], capture_output=True); print(b'secret-key' in r.stdout, r.returncode)")
+        import os
+        import shutil
+        with tempfile.TemporaryDirectory() as td:  # каталог, который виден и непривилегированному пользователю
+            os.chmod(td, 0o755)
+            for src in (lab.HERE, lab.HERE.parent / "markup-stability", lab.REPO / "tools" / "grace7"):
+                shutil.copytree(src, Path(td) / src.relative_to(lab.REPO), ignore=shutil.ignore_patterns("runs*", "__pycache__", "tests", "examples"))
+            p = subprocess.run([sys.executable, "-B", "-c", code, str(Path(td) / lab.HERE.relative_to(lab.REPO))], cwd="/", capture_output=True, text=True,
+                               env={"PATH": os.environ["PATH"], "OPENCODE_GO_API_KEY": "secret-key"})
+        self.assertEqual(p.stdout.split(), ["False", "1"], p.stderr[-500:])
+
     def test_prompts_do_not_hint(self):
         text = asks.first([("README.md", "x")], "evidence") + asks.first([("README.md", "x")], "tests")
         self.assertNotIn("errata", text)

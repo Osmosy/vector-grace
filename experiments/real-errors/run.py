@@ -2,8 +2,8 @@
 """Собирает проверки моделей. Числа считает measure.py.
 
     python3 run.py cases  --repo … --work … --plan                       # объём запросов, без API
-    OPENCODE_GO_API_KEY=… python3 run.py cases  --repo … --work … --runs 2
-    OPENCODE_GO_API_KEY=… python3 run.py mutants --repo … --work …       # доказательства для части 2
+    … | python3 run.py cases   --repo … --work … --runs 2 --env-file /dev/stdin
+    … | python3 run.py mutants --repo … --work … --env-file /dev/stdin       # доказательства для части 2
 
 Прерванный прогон продолжается той же командой. Код моделей ЗАПУСКАЕТСЯ: только в контейнере или с --wrap "unshare -rn".
 """
@@ -24,6 +24,7 @@ import asks
 from lab import CASES, CHECKED, HERE, bad, forms, load, related, run_tests, save, show, tree, verdict
 
 REPAIRS = 2
+API_TIMEOUT = 2400  # ответ приходит целиком, а не потоком: длинное рассуждение идёт десятки минут
 FILES = {"evidence": ("claims.json", "provers.py", "test_scenario.py", "bugs.json"), "tests": ("test_model.py", "bugs.json")}
 CAP_DOCS, CAP_TESTS = 45_000, 60_000
 MUTANT_MODULES = ("water", "terrain", "sun", "sea", "islands", "validate", "silhouette", "hydro", "water_pack", "calibrate")
@@ -117,10 +118,12 @@ class Chat:
     def __init__(self, call, model: str, where: Path, a):
         self.call, self.model, self.where, self.a, self.msgs = call, model, where, a, []
         self.session, self.usage = f"real-{uuid.uuid4().hex[:10]}", {"prompt_tokens": 0, "completion_tokens": 0}
+        self.finish: list[str] = []
 
     def ask(self, prompt: str) -> str:
         self.msgs.append({"role": "user", "content": prompt})
-        r = self.call(self.a.key, self.model, self.msgs, self.a.temperature, self.a.max_tokens, self.session)
+        r = self.call(self.a.key, self.model, self.msgs, self.a.temperature, self.a.max_tokens, self.session, API_TIMEOUT)
+        self.finish.append(str(r["choices"][0].get("finish_reason")))
         text, u = r["choices"][0]["message"].get("content") or "", r.get("usage") or {}
         self.msgs.append({"role": "assistant", "content": text})
         for k in self.usage:
@@ -151,9 +154,17 @@ def one(a, call, c: dict, model: str, run: int, arm: str) -> str:
     except RuntimeError as e:  # API не ответил: ветка останется неготовой и повторится
         return f"{c['id']} {model} r{run} {arm}: ошибка API: {e}"
     save(d / "done.json", {"case": c["id"], "model": model, "run": run, "arm": arm, "usable": usable, "notes": notes[:25], "notes_by_turn": counts,
-                           "usage": chat.usage, "seconds": round(time.time() - t0)})
-    print(f"{c['id']} {model} r{run} {arm}: {'годно' if usable else 'НЕ годно'}, замечаний {counts}, {sum(chat.usage.values())} токенов", flush=True)
+                           "finish": chat.finish, "max_tokens": a.max_tokens, "usage": chat.usage, "seconds": round(time.time() - t0)})
+    print(f"{c['id']} {model} r{run} {arm}: {'годно' if usable else 'НЕ годно'}, замечаний {counts}, {sum(chat.usage.values())} токенов, finish {chat.finish}", flush=True)
     return ""
+
+
+
+def hide_memory() -> None:
+    """Код моделей работает от того же пользователя: без этого он прочёл бы ключ из /proc/<pid>/environ или памяти."""
+    import ctypes
+    if ctypes.CDLL(None, use_errno=True).prctl(4, 0, 0, 0, 0) != 0:  # PR_SET_DUMPABLE
+        sys.exit("не удалось закрыть память процесса с ключом")
 
 
 def main(argv=None, call=None) -> int:
@@ -164,7 +175,7 @@ def main(argv=None, call=None) -> int:
     ap.add_argument("--models", default="deepseek-v4.1-flash,glm-5.3-flash")
     ap.add_argument("--runs", type=int, default=2)
     ap.add_argument("--temperature", type=float, default=0.7)
-    ap.add_argument("--max-tokens", type=int, default=32000)
+    ap.add_argument("--max-tokens", type=int, default=96000, help="общий на рассуждение и ответ; у моделей одинаковый")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--runs-dir", default=str(HERE / "runs"))
     ap.add_argument("--cases", type=Path, default=CHECKED)
@@ -193,6 +204,7 @@ def main(argv=None, call=None) -> int:
         from run_loop import call_messages
         from run_models import api_key
         a.key, call = api_key(a.env_file), call_messages
+        hide_memory()
         os.environ.pop("OPENCODE_GO_API_KEY", None)
     else:
         a.key = ""
