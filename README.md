@@ -43,13 +43,14 @@
 | `skills/grace/grace-red-team/` | Аудитор после сборки: ищет, где шапка, доказательство или отчёт обещают больше, чем делает код; пишет `docs/known-issues.md` |
 | `references/chinese-models-and-small-requirements.md` | Дополнение автора: китайские модели сбиваются с правил разметки и логов, DeepSeek теряет мелкие требования; профиль для DeepSeek/GLM/Qwen, трассировка требование → модуль → доказательство |
 | `experiments/markup-stability/` | Протокол, раннеры и измеритель стабильности разметки и логов по прогонам моделей (среднее и минимум). Замеры 19.12.2026: без линтера DeepSeek v4.1 Flash 1.00/1.00 по всем метрикам, GLM 5.3 Flash — `consistent` 0.80/0.00 и `trace` 0.70/0.50 ([report.md](experiments/markup-stability/report.md)); второй заход с `gate` в цикле — обе модели 1.00/1.00 ([report-lint.md](experiments/markup-stability/report-lint.md)) |
-| `tools/grace7/` | Шапка модуля `<module-contract>`, линтер ссылок и строгий профиль (шапка = код), сборка `AGENTS.md` по папкам, проверка конверта логов, трассировка требований, гейт ослабления контракта, саботаж, изоляция чекеров, решения ADR, единый гейт и бриф проекта, формализации требований с уровнями проверки и графом утверждений (`python3 tools/grace7/grace7.py --root <проект> lint [--profile strict]\|agents-md\|log-check\|trace\|formalize\|contract-diff\|sabotage\|isolation\|gate\|brief\|db\|trend\|rollup\|faults\|acceptance-sheet\|acceptance-check\|passport\|claims`); целостность лога и общая база лога, кода и требований в SQLite, 186 тестов |
+| `tools/grace7/` | Шапка модуля `<module-contract>`, линтер ссылок и строгий профиль (шапка = код), сборка `AGENTS.md` по папкам, проверка конверта логов, трассировка требований, гейт ослабления контракта, саботаж, изоляция чекеров, решения ADR, единый гейт и бриф проекта, формализации требований с уровнями проверки и графом утверждений (`python3 tools/grace7/grace7.py --root <проект> lint [--profile strict]\|agents-md\|log-check\|trace\|formalize\|contract-diff\|sabotage\|isolation\|gate\|brief\|db\|trend\|rollup\|faults\|acceptance-sheet\|acceptance-check\|passport\|claims`); целостность лога и общая база лога, кода и требований в SQLite, 188 тестов |
 | `references/grace-methodology-guide.md` | Полное руководство (~24K); разделы о блочной разметке, графе и логах — legacy |
 | `references/agent-project-viability.md` | Pre-check: когда GRACE применим |
 | `references/ax-tree-rules.md` | Семантический AX Tree для UI |
 | `references/deepseek-math-analysis.md` | GRACE глазами математика (5 принципов, AAG, Belief State) |
 | `references/perplexity-metric.md` | Self-Aligned Perplexity как научная метрика |
-| `references/grep-all-you-need.md` | PwC: grep > векторный поиск на всех LLM |
+| `references/grep-all-you-need.md` | PwC: grep против векторного поиска на истории переписки; что из этого следует для кода, а что нет |
+| `references/compact-overview.md` | Компактный обзор кода для агента: опыт автора (2 января 2027), смысловое сжатие промптом, предел размера `AGENTS.md` |
 | `references/latent-reasoning-foundation.md` | Wang (2026): LLM Reasoning Is Latent + Berdoz et al. (ICML 2026): Reasoning Structure — теоретическое основание GRACE |
 | `references/hidden-training-formats.md` | Скрытые форматы обучения LLM |
 | `references/html-docs-for-ai-agents.md` | HTML-документация для AI-агентов — почему HTML побеждает Markdown (эссе Владимира Иванова) |
@@ -112,7 +113,7 @@ jobs:
 1. **Примат замысла** — цель и отбраковка идей за человеком; требования уточняются на прототипах, а не на бумаге
 2. **Контракт в шапке модуля** — стандартный XML, модуль до ~800 строк; разметка функций и блоков — только legacy-профиль
 3. **Проекции вместо графа** — граф не хранится файлом, линтер проверяет ссылки, агент получает `AGENTS.md` своей папки
-4. **Grep-first** — векторный поиск проигрывает grep (PwC, 2026)
+4. **Grep-first** — по коду агент ищет точные строки; PwC (2026) сравнивал grep с векторным поиском на переписке, не на коде
 5. **Наблюдаемость** — JSON-конверт логов с классификаторами; доказательство в логе с полем для независимой проверки
 6. **Смотреть, а не читать** — приёмка через визуализацию и скрытый UI аналитика
 
@@ -121,4 +122,4 @@ jobs:
 - Автор методики: Владимир Иванов (Telegram-канал «AI Projects»); в этом репозитории не участвует
 - GRACE 7 (конец 2026): XML-шапка модуля, проекции `AGENTS.md` по папкам, JSON-конверт логов, процесс аналитики через прототипы
 - GRACE 2.0 (май 2026, устарело частично): Doxygen для Python, Wenyan-prompting, GREP-hints
-- Исследования: ETH Zurich (AGENTS.md −3%) — о контекстных файлах проекта в корне; к `AGENTS.md`, собранным из шапок кода по папкам, напрямую не относится (см. evolution). PwC — grep > vector
+- Исследования: ETH Zurich (AGENTS.md −3%) — о контекстных файлах проекта в корне; к `AGENTS.md`, собранным из шапок кода по папкам, напрямую не относится (см. evolution). PwC — grep сильнее вектора при выдаче прямо в контекст, на переписке

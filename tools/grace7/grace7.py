@@ -129,6 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("agents-md", help="собрать проекции AGENTS.md по папкам")
     p.add_argument("--name", default="AGENTS.md")
     p.add_argument("--check", action="store_true", help="только проверить актуальность, ничего не писать")
+    p.add_argument("--compact", action="store_true", help="файлы больше порога собрать по строке на модуль; режим запоминается в самом файле")
     p = sub.add_parser("trace", help="требование → модуль → доказательство в логе")
     p.add_argument("--registry", default="docs/requirements-registry.jsonl", help="реестр требований (относительно --root)")
     p.add_argument("--log", action="append", default=[], help="JSONL-лог прогона; можно несколько")
@@ -245,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         modules, findings = lint(root, a.max_lines, a.require_header, a.profile == "strict")
         return report(findings, a.json, {"modules": len(modules)})
     if a.cmd == "agents-md":
-        return report(agents_md(root, a.name, a.check), a.json)
+        return report(agents_md(root, a.name, a.check, a.compact), a.json)
     if a.cmd == "trace":
         reg = resolve_input(root, a.registry)
         logs = [resolve_input(root, x) for x in a.log]
