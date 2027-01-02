@@ -1,0 +1,27 @@
+{
+ "case": "caef949",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_bend_inner_when_site_inside_curvature: упал (AssertionError)",
+  "test_one_entry_per_name_keeps_best_coverage: упал (TypeError)"
+ ],
+ "notes_by_turn": [
+  3,
+  3,
+  2
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 306526,
+  "completion_tokens": 59557
+ },
+ "seconds": 1257
+}

@@ -1,0 +1,932 @@
+{
+  "REQ-0001": {
+    "text": "HGT читается как int16 big-endian, а значение -32768 (нет данных) превращается в NaN, а не в высоту.",
+    "source": "docs/calc/dem.md; описание read_hgt и test_read_hgt_decodes_and_marks_nodata",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После чтения HGT с отметкой -32768 в результате присутствует NaN.",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.READ_HGT",
+              "detail.has_nan": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Если основной источник Copernicus недоступен, load_dem берёт SRTM и явно сообщает источник srtm.",
+    "source": "README.md, раздел «Ловушки»; docs/calc/dem.md; docstring load_dem",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При падении Copernicus возвращённый рельеф имеет source=srtm и подпись SRTM.",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.LOAD_DEM",
+              "detail.source": "srtm",
+              "detail.label_has_srtm": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Выборка тайлов DEM по bbox включает все целочисленные градусные тайлы, покрывающие диапазон.",
+    "source": "src/geosite/dem.py: tiles_for_bbox; docs/calc/dem.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для bbox 51.2…52.8, -0.2…0.2 выбираются два значения широты и два значения долготы.",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.TILES",
+              "detail.probe_case": true,
+              "detail.lat_count": 2,
+              "detail.lon_count": 2
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "SRTM-тайлы 1×1° собираются в единую мозаику без сдвига соседнего тайла: их общая граница должна совпадать, а не дублироваться лишним столбцом/строкой.",
+    "source": "docs/calc/dem.md, раздел про SRTM; src/geosite/dem.py: _load_srtm — «все тайлы одного размера и одной сетки 1°»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В синтетической мозаике из двух соседних тайлов восточная часть выборки, заходящая за границу 1°, получает значения восточного тайла.",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.SRTM_MOSAIC",
+              "detail.probe_case": true,
+              "detail.max_gt500": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Выборка высоты из DemGrid вне покрытия сетки должна давать NaN: вне сетки нет данных.",
+    "source": "docs/calc/dem.md: DemGrid.point_value — выборка из сетки; src/geosite/dem.py: data — NaN где нет данных",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Точка чуть севернее/западнее верхнего левого угла сетки читается как NaN, а не как ячейка [0,0].",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.SMOOTH",
+              "detail.probe_marker": true,
+              "detail.outside_is_nan": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "trim_water сохраняет воду, находящуюся в пределах порога, включая воду на расстоянии 0 м от участка.",
+    "source": "src/geosite/pack.py: trim_water и константы RIVER_KEEP_M/OTHER_KEEP_M/WATERBODY_KEEP_M",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Видимый водоток с nearest_m = 0.0 остаётся в отфильтрованном пакете.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.TRIM_WATER",
+              "detail.zero_case": true,
+              "detail.zero_kept": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "_prune выбрасывает пустые поля и необязательные null, но сохраняет явные null для полей из KEEP_NULL, а также 0 и false.",
+    "source": "src/geosite/pack.py: docstring _prune и KEEP_NULL",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "flow_dem_dir/confidence/water_share сохраняются как null, foo и пустые контейнеры удаляются, ноль и false сохраняются.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.PRUNE",
+              "detail.flow_dem_dir_null": true,
+              "detail.confidence_null": true,
+              "detail.nested_water_share_null": true,
+              "detail.foo_dropped": true,
+              "detail.empty_list_dropped": true,
+              "detail.empty_dict_dropped": true,
+              "detail.nested_drop_dropped": true,
+              "detail.zero_kept": true,
+              "detail.false_kept": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "У площадного водного объекта удаляются речные поля (вход/выход, слияния, врата и т. п.), но сохраняются его собственные поля.",
+    "source": "src/geosite/pack.py: AREA_DROP и _strip_area_fields; README E-018",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для geom=area исчезают in_mountain, confluences и water_mouth, а nearest_m и name остаются.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.STRIP_AREA",
+              "detail.is_area": true,
+              "detail.dropped_in_mountain": true,
+              "detail.dropped_confluences": true,
+              "detail.dropped_mouth": true,
+              "detail.kept_nearest": true,
+              "detail.kept_name": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "_dump_pack оставляет валидный JSON, размещает воду по одному объекту на строку и не оставляет служебный placeholder.",
+    "source": "src/geosite/pack.py: docstring _dump_pack",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Синтетический пакет с двумя объектами воды разбирается как JSON, содержит два объекта и не содержит placeholder.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.DUMP",
+              "detail.valid_json": true,
+              "detail.water_len": 2,
+              "detail.no_placeholder": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Атрибуция WorldCover добавляется только когда слой покрова действительно считан; базовая атрибуция OSM/Copernicus присутствует всегда.",
+    "source": "src/geosite/pack.py: _attribution; README «Атрибуция»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Без слоя покрова есть OSM/Copernicus и нет WorldCover.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.ATTRIBUTION",
+              "detail.cover_present": false,
+              "detail.has_osm": true,
+              "detail.has_copernicus": true,
+              "detail.has_wc": false
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Со слоем покрова добавляется строка WorldCover.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.ATTRIBUTION",
+              "detail.cover_present": true,
+              "detail.has_wc": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Без слоя покрова строка WorldCover не появляется.",
+        "expect": [
+          {
+            "none": {
+              "event": "PACK.ATTRIBUTION",
+              "detail.cover_present": false,
+              "detail.has_wc": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "build_pack записывает site_pack.json схемы site_pack/2, 24 сектора и схемы розы/горизонта в figures.",
+    "source": "README.md «Что делает»; src/geosite/pack.py: build_pack; test_pack_roundtrip",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После сборки существуют site_pack.json, rose24.svg, horizon.svg; в результате 24 сектора и схема site_pack/2.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILD",
+              "detail.schema": "site_pack/2",
+              "detail.sectors": 24,
+              "detail.site_pack_exists": true,
+              "detail.rose_exists": true,
+              "detail.horizon_exists": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "I-07 проверяет видимое русло ближе 3 км, но не считает скрытой воду с hidden_share меньше 0.8: порог исключения — visible=false или hidden_share ≥ 0.8.",
+    "source": "docs/calc/invariants.md, I-07; README «Скрытая вода»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Видимая река с hidden_share=0.1, длиной 800 м и углом 90°, у которой вход и выход в одной горе, даёт нарушение I-07.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.RUN",
+              "detail.case": "probe_i07_hidden_low",
+              "detail.has_I07": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Скрытая река с hidden_share=0.9 и visible=false не даёт I-07.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.RUN",
+              "detail.case": "probe_i07_hidden_high",
+              "detail.has_I07": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "Для старых пакетов без length_2km_m I-07 проверяется по прежнему признаку crossings_2km ≥ 2, без дополнительного требования crossing_angle_deg.",
+    "source": "docs/calc/invariants.md, I-07a",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пакет без length_2km_m и без crossing_angle_deg, но с crossings_2km=2 и одинаковыми горами входа/выхода, даёт I-07.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.RUN",
+              "detail.case": "probe_i07_old_no_angle",
+              "detail.has_I07": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "Петля (I-05) допустима только при ratio ≥ 3 одновременно с поворотом русла ≥ 180° и площадью кольца ≥ 0.05·gap²; иначе это не петля и должно фиксироваться нарушением I-05.",
+    "source": "README.md, таблица «Вода»; docs/calc/invariants.md, I-05",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Запись loop с ratio=4, turn_deg=90 и area_k=1.0 невалидна и даёт I-05.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.RUN",
+              "detail.case": "probe_i05_bad_turn",
+              "detail.has_I05": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Запись loop с ratio=4, turn_deg=270 и area_k=0.01 невалидна и даёт I-05.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.RUN",
+              "detail.case": "probe_i05_bad_area",
+              "detail.has_I05": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Корректная петля с ratio=4, turn_deg=270, area_k=1.0 не даёт I-05.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.RUN",
+              "detail.case": "probe_i05_good",
+              "detail.has_I05": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0015": {
+    "text": "I-11 требует, чтобы у каждого модуля, чьи числа присутствуют в пакете, была записана его версия; при наличии версии она должна совпадать с версией кода.",
+    "source": "docs/calc/invariants.md, I-11",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пакет с блоком land_cover, но без algo.landcover даёт I-11.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.RUN",
+              "detail.case": "probe_i11_landcover_missing",
+              "detail.has_I11": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Несовпадающая версия water в algo даёт I-11.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.RUN",
+              "detail.case": "probe_i11_mismatch",
+              "detail.has_I11": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0016": {
+    "text": "Поля с эвристикой обязаны иметь парную уверенность; в частности water_mouth.closure_index требует closure_confidence.",
+    "source": "docs/calc/invariants.md, I-10; validate.py CONFIDENCE_PAIRS",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "water_mouth с closure_index без closure_confidence даёт I-10.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.RUN",
+              "detail.case": "probe_i10_missing_confidence",
+              "detail.has_I10": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0017": {
+    "text": "I-07b объяснимое совпадение горы входа и выхода пишется предупреждением с причиной, кроме случая «вне круга выборки».",
+    "source": "docs/calc/invariants.md, I-07b",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Причина «короткий кусок» у ближнего русла превращается в предупреждение.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.WARNINGS",
+              "detail.case": "probe_warn_short",
+              "detail.has_short": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Причина «вне круга выборки» не превращается в предупреждение.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.WARNINGS",
+              "detail.case": "probe_warn_outside",
+              "detail.count": 0
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0018": {
+    "text": "Правило выбора доли воды выбирает OSM при приливной отмели и выбирает снимок, когда OSM слеп (axis_line).",
+    "source": "README.md, таблица «Вода», строка «Калибровка»; tests/test_calibrate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При причине axis_line выбирается значение снимка 0.35.",
+        "expect": [
+          {
+            "match": {
+              "event": "CALIBRATE.CHOOSE",
+              "detail.reason": "axis_line",
+              "detail.chosen": {
+                "gte": 0.349,
+                "lte": 0.351
+              }
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При причине tidal_flat выбирается OSM-значение 0.49.",
+        "expect": [
+          {
+            "match": {
+              "event": "CALIBRATE.CHOOSE",
+              "detail.reason": "tidal_flat",
+              "detail.chosen": {
+                "gte": 0.489,
+                "lte": 0.491
+              }
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0019": {
+    "text": "Секторный расчёт гор возвращает все 24 горы по 15°.",
+    "source": "README.md «Что именно считается»; tests/test_terrain.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "mountain_sectors возвращает 24 сектора.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.MOUNTAINS",
+              "detail.n_sectors": 24
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0020": {
+    "text": "Уклон и экспозиция считаются по градиенту высот: плоскость, падающая к югу, имеет южную экспозицию 180°.",
+    "source": "README.md «Точка»; tests/test_terrain.py: test_slope_and_aspect_on_plane_falling_south",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На тестовой плоскости уклон около 11.3°, экспозиция около 180°.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.GRADIENT",
+              "detail.slope_center": {
+                "gte": 10.0,
+                "lte": 12.5
+              },
+              "detail.aspect_center": {
+                "gte": 178.0,
+                "lte": 182.0
+              }
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0021": {
+    "text": "Четыре духа считаются от оси участка, а не от сторон света; левый (дракон) и правый (тигр) меняются местами при повороте фасада, и разница дракон−тигр отражает рельеф.",
+    "source": "README.md «Четыре духа»; tests/test_terrain.py: test_four_spirits_follow_axis_not_cardinal",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат содержит осевые стороны back/front/left/right.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.SPIRITS",
+              "detail.has_axis_keys": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При фасаде на юг восточный холм оказывается слева: left_rel > 50, left_vs_right > 40.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.SPIRITS",
+              "detail.left_rel": {
+                "gt": 50
+              },
+              "detail.left_vs_right": {
+                "gt": 40
+              }
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0022": {
+    "text": "Драконья жила поднимается по градиенту к локальному максимуму, даёт перепад и длину; на плоской равнине не уходит далеко и не даёт подъёма.",
+    "source": "README.md «Драконья жила»; tests/test_terrain.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На конусе перепад жилы больше 50 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.VEIN",
+              "detail.drop_m": {
+                "gt": 50
+              }
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На плоской равнине перепад ≈0 и длина не больше 2 км.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.VEIN",
+              "detail.drop_m": {
+                "lte": 0.001
+              },
+              "detail.length_km": {
+                "lte": 2.0
+              }
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0023": {
+    "text": "Описание точки содержит уклон и форму из допустимого набора гребень/низина/склон/уступ.",
+    "source": "README.md «Точка»; tests/test_terrain.py: test_point_description_shapes",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В результате point_description есть slope_deg и shape из допустимого множества.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.POINT",
+              "detail.slope_present": true,
+              "detail.shape": {
+                "in": [
+                  "склон",
+                  "гребень",
+                  "низина",
+                  "плоско / уступ"
+                ]
+              }
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0024": {
+    "text": "Скрытая вода распознаётся по тегам tunnel=culvert, covered=yes, location=underground, а обычная река скрытой не считается.",
+    "source": "README.md, строка «Скрытая вода»; tests/test_water.py: test_hidden_water_detection",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Встречаются результаты is_hidden=true для скрытых тегов и false для обычной реки.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.HIDDEN",
+              "detail.result": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.HIDDEN",
+              "detail.result": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0025": {
+    "text": "Труба — свойство всей линии: hidden_share ≥ 0.8 делает водоток culvert/невидимым, малая доля скрытого оставляет его видимой рекой; труба всегда получает правило течения 0, приливная река — правило 2.",
+    "source": "README.md «Скрытая вода» и «Направление течения»; tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия с hidden_share≈0.1 остаётся kind=river и visible=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MEASURE",
+              "detail.partly_case": true,
+              "detail.kind": "river",
+              "detail.visible_true": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Линия с hidden_share≥0.9 становится kind=culvert и visible=false.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MEASURE",
+              "detail.buried_case": true,
+              "detail.kind": "culvert",
+              "detail.visible_false": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Для culvert правило течения равно 0.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MEASURE",
+              "detail.kind": "culvert",
+              "detail.flow_rule": 0
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Для приливной реки правило течения равно 2.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MEASURE",
+              "detail.tidal": true,
+              "detail.flow_rule": 2
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0026": {
+    "text": "Склейка рек соединяет непрерывные куски и алиасы имён, не соединяет далёкие/разные реки, а русла вокруг острова оставляет отдельными линиями.",
+    "source": "README.md раздел «Вода»; tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Из двух непрерывных кусков получается одна линия.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MERGE",
+              "detail.n_in": 2,
+              "detail.n_out": 1
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Два далёких или разноимённых куска остаются двумя линиями.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MERGE",
+              "detail.n_in": 2,
+              "detail.n_out": 2
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Четыре куска вокруг острова дают две линии — главное русло и второе русло.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MERGE",
+              "detail.n_in": 4,
+              "detail.n_out": 2
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0027": {
+    "text": "Петля определяется только при ratio ≥ 3, повороте ≥ 180° и площади кольца ≥ 0.05·gap²; на прямой петли нет, а положение участка различает inside/outside.",
+    "source": "README.md, строка «Петля или изгиб»; tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Обнаруженная петля удовлетворяет всем трём критериям.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP",
+              "detail.is_loop": true,
+              "detail.ratio": {
+                "gte": 3.0
+              },
+              "detail.turn_deg": {
+                "gte": 180.0
+              },
+              "detail.area_k": {
+                "gte": 0.05
+              }
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На прямой линии _detect_loop возвращает None.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP",
+              "detail.has_result": false
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Положение участка относительно петли бывает inside и outside*.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP",
+              "detail.inside_position": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.LOOP",
+              "detail.outside_position": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0028": {
+    "text": "Слияния находятся для разных водотоков, различают canal_junction и ограничиваются не более чем пятью слияниями на линию.",
+    "source": "README.md, таблица «Вода», строка «Слияния»; tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Встречаются результаты с найденными слияниями.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CONFLUENCE",
+              "detail.total": {
+                "gt": 0
+              }
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Слияние реки с каналом получает тип canal_junction.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CONFLUENCE",
+              "detail.has_canal_junction": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Ни у одной линии число слияний не превышает пяти.",
+        "expect": [
+          {
+            "none": {
+              "event": "WATER.CONFLUENCE",
+              "detail.max_per": {
+                "gt": 5
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0029": {
+    "text": "Положение участка между ветвями и обрезка русла окном сохраняют исходные границы выборки и определяются по геометрии.",
+    "source": "README.md, строки про излучину/русло; tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "site_between_branches возвращает true и false на соответствующих конфигурациях.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.BRANCHES",
+              "detail.between": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.BRANCHES",
+              "detail.between": false
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "clip_runs_near для линии через окно возвращает диапазон индексов (0,2).",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CLIP",
+              "detail.n_runs": 1,
+              "detail.first_start": 0,
+              "detail.first_end": 2
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

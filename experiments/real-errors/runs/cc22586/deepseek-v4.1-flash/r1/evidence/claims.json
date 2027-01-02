@@ -1,0 +1,452 @@
+{
+  "REQ-0001": {
+    "text": "Скрытая вода распознаётся по tunnel=culvert, covered=yes/culvert, location=underground, а измеренный скрытый водоток имеет kind=culvert.",
+    "source": "README.md, раздел «Вода», строка «Скрытая вода»; geosite.water.is_hidden",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого вызова is_hidden результат совпадает с независимой проверкой трёх признаков скрытой воды.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.HIDDEN_CHECK",
+              "detail.expected": true,
+              "detail.match": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.HIDDEN_CHECK",
+              "detail.match": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если измеряемый объект скрыт, его kind равен culvert.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.FEATURE.HIDDEN",
+              "detail.hidden_expected": true,
+              "detail.kind_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.FEATURE.HIDDEN",
+              "detail.hidden_expected": true,
+              "detail.kind_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Куски одной реки склеиваются по имени, если разрыв не больше 150 м; далёкие куски и разные имена остаются отдельными линиями, а число ways в каждой линии учитывает только вошедшие в неё куски.",
+    "source": "README.md, раздел «Вода» — склейка линий по имени; geosite.water.merge_by_name и поле MergedLine.ways",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Суммарное число ways в результате merge_by_name равно числу участвующих входных линий, и каждая выходная линия содержит хотя бы один way.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MERGE",
+              "detail.basic_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MERGE",
+              "detail.basic_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для группы одноимённых линий одного вида число выходных линий равно числу связных компонент по разрывам до 150 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MERGE",
+              "detail.contiguous_eval": true,
+              "detail.contiguous_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MERGE",
+              "detail.contiguous_eval": true,
+              "detail.contiguous_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Излучина измеряется отношением длины по руслу к разрыву при разнесении по длине не менее 1,5 км; петлёй она считается только при ratio >= 3 и нахождении участка внутри контура, иначе результат не является петлёй.",
+    "source": "README.md, таблица воды — «Петля или изгиб», «Излучина»; geosite.water._detect_loop и measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В возвращённой излучине ratio совместим с along_m / gap_m с учётом округления полей, а along_m не меньше заданного apart_m.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP_RAW",
+              "detail.ratio_consistent": true,
+              "detail.apart_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.LOOP_RAW",
+              "detail.ratio_consistent": false
+            }
+          },
+          {
+            "none": {
+              "event": "WATER.LOOP_RAW",
+              "detail.apart_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если в измерении появилась петля, у неё ratio >= 3, site_inside=true и bend_kind=loop; при отсутствии петли bend_kind не может быть loop.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.FEATURE.LOOP",
+              "detail.loop_present": true,
+              "detail.loop_rule_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.FEATURE.LOOP",
+              "detail.loop_rule_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Водные врата считают ширину до подъёма на 20 м с пределом 3 км на сторону, берут максимум высоты борта до конца профиля, enclosure=(left+right)/width, closure_index=enclosure/(1+enclosure), при двух упёршихся сторонах дают null/flat_valley, а уверенность определяется упором и enclosure.",
+    "source": "docs/calc/water_mouth.md; README.md, строка «Водные врата»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для непустого результата водных врат enclosure и closure_index согласованы с высотами бортов, шириной и формулой enclosure/(1+enclosure).",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.formula_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.formula_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если обе стороны упёрлись в предел, closure_index равен null, а closure_reason равен flat_valley.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.is_flat_case": true,
+              "detail.flat_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.is_flat_case": true,
+              "detail.flat_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "closure_confidence равен low при любом упоре или enclosure < 0.05, high при enclosure >= 0.2 без упора, иначе medium.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.confidence_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.confidence_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Флаг width_capped истинен тогда и только тогда, когда хотя бы одна сторона упёрлась в предел.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.cap_flag_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.cap_flag_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Видимость ухода воды — это прямая видимость по рельефу из точки участка с глазом 2 м; при наличии водных врат и конечных высот участка и выхода результат должен быть булевым, а не отсутствующим.",
+    "source": "README.md, таблица воды — «Видимость ухода воды»; geosite.water._line_of_sight и measure_feature.outflow_visible",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если water_mouth построен и точка участка лежит в сетке DEM, outflow_visible не может быть None.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.FEATURE.VISIBILITY",
+              "detail.visibility_expected_bool": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.FEATURE.VISIBILITY",
+              "detail.visibility_expected_bool": true,
+              "detail.visibility_is_bool": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Направление течения имеет выбранное значение, номер правила и уверенность; приливная река без явного тега направления решается правилом 2 по OSM; flow_agree показывает согласие DEM-направления и направления OSM для данного водотока.",
+    "source": "README.md, таблица воды — «Направление течения»; смысл полей WaterMetrics flow_dem_dir, flow_osm_dir, flow_agree, flow_rule, flow_confidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если direction течения выбран, записаны flow_rule и flow_confidence; confidence присутствует всегда.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.FEATURE.FLOW",
+              "detail.chosen_fields_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.FEATURE.FLOW",
+              "detail.chosen_fields_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для приливной реки без явного направления выбирается правило 2, уверенность medium и направление OSM.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.FEATURE.FLOW",
+              "detail.tidal_case": true,
+              "detail.tidal_rule_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.FEATURE.FLOW",
+              "detail.tidal_case": true,
+              "detail.tidal_rule_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "В итоговых объектах measure_water при наличии обоих направлений flow_agree равно результату сравнения flow_dem_dir и flow_osm_dir именно этого объекта.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.FLOW_AGREE",
+              "detail.pair_defined": true,
+              "detail.consistent": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.FLOW_AGREE",
+              "detail.pair_defined": true,
+              "detail.consistent": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "У канала и трубы течения нет: kind из canal/culvert/lake/sea/dock получает правило 0, flow_chosen=null и высокую уверенность.",
+    "source": "geosite.water.measure_feature — ветка выбора направления; README.md про culvert и течение",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для водотока без течения flow_rule=0, flow_chosen отсутствует, flow_confidence=high.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.FEATURE.FLOW",
+              "detail.no_flow_case": true,
+              "detail.no_flow_rule_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.FEATURE.FLOW",
+              "detail.no_flow_case": true,
+              "detail.no_flow_rule_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Слияния водотоков записываются с расстоянием, горой и видом, сортируются по расстоянию, ограничиваются максимумом на линию и не содержат дублей одной точки слияния одной пары.",
+    "source": "README.md, строка «Слияния»; geosite.water.find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результаты поиска слияний имеют корректные поля, сортировку, лимит и число записей на пару, совпадающее с независимым расчётом точек слияния после пространственного схлопывания в пределах merge_m.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CONFLUENCES",
+              "detail.total_entries": {
+                "gt": 0
+              },
+              "detail.all_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.CONFLUENCES",
+              "detail.all_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "site_between_branches сообщает, стоит ли участок между двумя ветвями русла, и при истинном ответе указывает пару секторов.",
+    "source": "README.md, таблица воды — «Излучина»; geosite.water.site_between_branches",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Флаг between_branches согласован с наличием pair_deg.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.BETWEEN",
+              "detail.consistent": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.BETWEEN",
+              "detail.consistent": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "validate проверяет 12 инвариантов пакета, в частности I-04 (запрет closure_index при двух упёршихся сторонах) и I-05 (петля допустима только при ratio >= 3 и site_inside=true), сообщая код нарушения.",
+    "source": "README.md, раздел «Защита от неверных расчётов»; geosite.validate.CODES и geosite.validate.validate",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если capped_sides >= 2 и при этом closure_index задан, validate сообщает I-04 независимо от значения флага width_capped.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.INVARIANT",
+              "detail.i04_expected": true,
+              "detail.i04_missing": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "VALIDATE.INVARIANT",
+              "detail.i04_expected": true,
+              "detail.i04_missing": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если в пакете есть loop с ratio < 3, без ratio или с site_inside не true, validate сообщает I-05.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.INVARIANT",
+              "detail.i05_expected": true,
+              "detail.i05_missing": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "VALIDATE.INVARIANT",
+              "detail.i05_expected": true,
+              "detail.i05_missing": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

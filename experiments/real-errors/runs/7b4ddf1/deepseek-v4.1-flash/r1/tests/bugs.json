@@ -1,0 +1,10 @@
+{
+  "test_validate_i07_visible_river_with_small_hidden_share_still_violates": "I-07 считает исключением любой ненулевой hidden_share, а не только hidden_share ≥ 0.8; при 0.1 нарушение не выдаётся.",
+  "test_validate_i07_same_mountain_with_small_crossing_angle_violates": "I-07 дополнительно требует crossing_angle_deg ≥ 30°, хотя такого исключения в документации нет; при одинаковой горе и малом угле нарушение не выдаётся.",
+  "test_validate_i05_loop_requires_turn_and_area_both": "I-05 проверяет нехватку поворота и площади только одновременно через AND; при нарушении только одного условия петля ошибочно принимается.",
+  "test_clip_runs_near_keeps_single_inside_vertex": "clip_runs_near отбрасывает участок с единственной вершиной внутри окна из-за условия i - start >= 2; должен возвращать диапазон с соседними внешними вершинами.",
+  "test_clip_near_keeps_crossing_segment_without_inside_vertices": "clip_near не находит часть отрезка внутри круга, если оба конца отрезка вне круга, хотя отрезок пересекает окно.",
+  "test_merge_tags_uses_nearest_chunk_geometry": "merge_by_name выбирает ближайший кусок по расстоянию до вершин, а не до ломаной; длинный кусок, проходящий через участок, проигрывает более далёкому по геометрии куску с близкой вершиной.",
+  "test_tidal_tag_resolution_uses_normalized_river_name": "_resolve_tidal_by_tags сравнивает имена кусков без нормализации, поэтому алиас «The Thames» не считается той же рекой, что «River Thames».",
+  "test_outflow_visibility_uses_site_position": "measure_feature вызывает _line_of_sight из абсолютной точки (0, 0) вместо координат участка site_xy, поэтому на обычной UTM-сетке видимость ухода воды не измеряется и возвращает null."
+}

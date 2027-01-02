@@ -1,0 +1,84 @@
+{
+  "REQ-0001": {
+    "text": "Радиус силуэта принимается только из набора 2, 5, 10, 25, 50 км; на ином радиусе артефакты не строятся",
+    "source": "docs/calc/silhouette.md: «Радиусы — 2, 5, 10, 25 или 50 км»",
+    "claims": [
+      {"id": "C1", "text": "на радиусе из набора build возвращает силуэт с тем же radius_km", "expect": [{"match": {"event": "SIL.BUILD", "detail.ok": true, "detail.radius_km": {"in": [2.0, 5.0, 10.0, 25.0, 50.0]}}, "min": 1}]},
+      {"id": "C2", "text": "набор радиусов модуля совпадает с документированным, а на радиусе вне набора (15 км) силуэт не возвращается", "expect": [{"match": {"event": "SIL.RADII", "detail.set_ok": true}, "min": 1}, {"none": {"event": "SIL.BUILD", "detail.ok": true, "detail.radius_km": 15.0}}]}
+    ]
+  },
+  "REQ-0002": {
+    "text": "Маска воды из WorldCover: ячейка — вода, если доля класса 80 в ней ≥ 0.5",
+    "source": "docs/calc/silhouette.md, источник 1: «Ячейка считается средним по покрытию, вода — при доле ≥ 0.5»",
+    "claims": [
+      {"id": "C1", "text": "в центре синтетического кольца воды (500–900 м) суши нет, на 700 м от центра — вода", "expect": [{"match": {"event": "SIL.PROBE", "detail.where": "centre", "detail.water": false}, "min": 1}, {"match": {"event": "SIL.PROBE", "detail.where": "ring700", "detail.water": true}, "min": 1}]},
+      {"id": "C2", "text": "маска бинарная: только значения 0 и 1", "expect": [{"match": {"event": "SIL.MASK.VALUES", "detail.values": {"in": [[0, 1], [0], [1]]}}, "min": 1}]}
+    ]
+  },
+  "REQ-0003": {
+    "text": "Правило согласия источников: при двух и больше источниках ячейка — вода, если её подтверждает не меньше половины источников; при одном источнике sources_agree — null («подтвердить нечем»), а не доля согласия",
+    "source": "docs/calc/silhouette.md: «Правило согласия — как у моря (S2)… При одном источнике в сводке sources_agree: null»",
+    "claims": [
+      {"id": "C1", "text": "один источник (только WorldCover): agree is None", "expect": [{"match": {"event": "SIL.AGREE", "detail.n_sources": 1, "detail.agree_is_none": true}, "min": 1}]},
+      {"id": "C2", "text": "два источника при шаге ≥ 10 м: правило agree_half, primary agree, agree — доля в [0,1]", "expect": [{"match": {"event": "SIL.AGREE", "detail.n_sources": 2, "detail.rule": "agree_half", "detail.primary": "agree", "detail.agree_in_unit": true}, "min": 1}]},
+      {"id": "C3", "text": "при двух источниках ячейка, где вода только в OSM-слое (в центре: WorldCover даёт сушу-застройку, OSM — озеро), в итоговой маске — вода", "expect": [{"match": {"event": "SIL.PROBE", "detail.where": "osm_only", "detail.water": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0004": {
+    "text": "При шаге маски меньше 10 м WorldCover не уточняет маску: решает OSM (primary: osm, rule: osm_primary_worldcover_check), WorldCover остаётся только проверкой (доля согласия)",
+    "source": "docs/calc/silhouette.md: «При шаге меньше 10 м… основным источником берётся OSM, WorldCover остаётся проверкой… rule: osm_primary_worldcover_check»; README: «< 10 м — OSM основной»",
+    "claims": [
+      {"id": "C1", "text": "при cell 5 м и двух источниках rule = osm_primary_worldcover_check, primary = osm, agree посчитан", "expect": [{"match": {"event": "SIL.AGREE", "detail.cell_m": 5.0, "detail.rule": "osm_primary_worldcover_check", "detail.primary": "osm", "detail.agree_in_unit": true}, "min": 1}]},
+      {"id": "C2", "text": "точка, где вода есть только в WorldCover (кольцо на 700 м), при cell 5 м не вода — решает OSM", "expect": [{"match": {"event": "SIL.PROBE", "detail.cell_m": 5.0, "detail.where": "ring700", "detail.water": false}, "min": 1}]},
+      {"id": "C3", "text": "при cell 10 м (не меньше порога) действует правило половин, а не osm_primary", "expect": [{"match": {"event": "SIL.AGREE", "detail.cell_m": 10.0, "detail.rule": "agree_half"}, "min": 1}]}
+    ]
+  },
+  "REQ-0005": {
+    "text": "Один источник при шаге < 10 м без OSM помечается worldcover_only; один источник OSM — single_source",
+    "source": "docs/calc/silhouette.md: «один источник — single_source (или worldcover_only при шаге < 10 м без OSM)»",
+    "claims": [
+      {"id": "C1", "text": "только WorldCover при cell 5 м: rule worldcover_only, primary worldcover", "expect": [{"match": {"event": "SIL.RULE", "detail.n_sources": 1, "detail.cell_m": 5.0, "detail.rule": "worldcover_only", "detail.primary": "worldcover"}, "min": 1}]},
+      {"id": "C2", "text": "только OSM (полигоны) при cell 30 м: rule single_source, primary osm", "expect": [{"match": {"event": "SIL.RULE", "detail.n_sources": 1, "detail.cell_m": 30.0, "detail.rule": "single_source", "detail.primary": "osm"}, "min": 1}]}
+    ]
+  },
+  "REQ-0006": {
+    "text": "Дыры мультиполигонов OSM — суша: остров внутри озера остаётся островом и в маске силуэта",
+    "source": "docs/calc/silhouette.md, источник 2: «С дырами мультиполигонов: остров внутри озера получается только с ними»",
+    "claims": [
+      {"id": "C1", "text": "в центре дыры озера маска — суша, в теле озера (на 700 м от центра) — вода", "expect": [{"match": {"event": "SIL.PROBE", "detail.where": "hole_centre", "detail.water": false}, "min": 1}, {"match": {"event": "SIL.PROBE", "detail.where": "lake_body", "detail.water": true}, "min": 1}]},
+      {"id": "C2", "text": "остров найден и помечен site_inside", "expect": [{"match": {"event": "SIL.ISLANDS", "detail.any_site_inside": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0007": {
+    "text": "Море: контуры natural=bay|strait и water=bay|harbour|strait собираются в площадь — и замкнутые way, и отношения-мультиполигоны с дырами; ответ вида out tags center для маски не годится",
+    "source": "docs/calc/silhouette.md, источник 3 и «sea.fetch_payload… для маски не годится»",
+    "claims": [
+      {"id": "C1", "text": "замкнутый way natural=bay даёт один полигон с тем же числом точек", "expect": [{"match": {"event": "SIL.SEA.POLYS", "detail.n_polys": 1, "detail.first_ring_len": {"gt": 3}}, "min": 1}]},
+      {"id": "C2", "text": "отношение-мультиполигон natural=bay собирается в площадь и в маске даёт воду в центре", "expect": [{"match": {"event": "SIL.SEA.REL", "detail.n_polys": {"gte": 1}}, "min": 1}, {"match": {"event": "SIL.PROBE", "detail.where": "sea_centre", "detail.water": true}, "min": 1}]},
+      {"id": "C3", "text": "контур без тегов моря (natural=water) не попадает в полигоны моря", "expect": [{"none": {"event": "SIL.SEA.POLYS", "detail.had_nonsea": true}}]}
+    ]
+  },
+  "REQ-0008": {
+    "text": "Четыре артефакта в каталоге: water_mask.tif (0/1, шаг cell, проекция пакета, источник в тегах), silhouette.svg (тёмная вода, светлая суша, линейка, север, подпись источников и даты), islands.geojson, silhouette.json (радиус, ячейка, источники, число островов, крупнейший остров, дата)",
+    "source": "docs/calc/silhouette.md, таблица «Файл»",
+    "claims": [
+      {"id": "C1", "text": "все четыре файла записаны", "expect": [{"match": {"event": "SIL.ARTIFACTS", "detail.all_present": true}, "min": 1}]},
+      {"id": "C2", "text": "GeoJSON островов — FeatureCollection с фичами; маска в tif однослойная, с CRS, значения 0/1", "expect": [{"match": {"event": "SIL.ARTIFACTS", "detail.geo_features": {"gt": 0}, "detail.tif_bands": 1, "detail.tif_crs_set": true, "detail.tif_values_ok": true}, "min": 1}]},
+      {"id": "C3", "text": "сводка содержит радиус, ячейку, источники, число островов, крупнейший остров и дату", "expect": [{"match": {"event": "SIL.SUMMARY", "detail.has_radius": true, "detail.has_cell": true, "detail.has_sources": true, "detail.has_islands": true, "detail.has_biggest": true, "detail.has_date": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0009": {
+    "text": "Число каналов в сводке — null с пояснением, а не ноль (скелетонизатор в зависимостях нет)",
+    "source": "docs/calc/silhouette.md, «Отклонение от ТЗ»: «Число каналов в сводке — null с пояснением, а не ноль»",
+    "claims": [
+      {"id": "C1", "text": "в silhouette.json channels = null и note поясняет, а не 0", "expect": [{"match": {"event": "SIL.SUMMARY", "detail.channels_is_none": true, "detail.has_note": true}, "min": 1}, {"none": {"event": "SIL.SUMMARY", "detail.channels_is_zero": true}}]}
+    ]
+  },
+  "REQ-0010": {
+    "text": "Суша внутри кольца воды — остров: он найден, крупнейший остров больше порога, участок внутри него",
+    "source": "docs/calc/silhouette.md (острова V5) и tests/test_silhouette.py::test_island_inside_ring_is_found",
+    "claims": [
+      {"id": "C1", "text": "на синтетическом кольце воды найден остров площадью > 0.3 км² с site_inside", "expect": [{"match": {"event": "SIL.ISLANDS", "detail.biggest_gt_03": true, "detail.any_site_inside": true}, "min": 1}]}
+    ]
+  }
+}

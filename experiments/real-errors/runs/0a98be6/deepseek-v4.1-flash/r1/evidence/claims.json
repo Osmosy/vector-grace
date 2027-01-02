@@ -1,0 +1,371 @@
+{
+  "REQ-0001": {
+    "text": "length_2km_m — это длина русла водотока, лежащая внутри круга радиусом 2 км вокруг участка; проверка I-07a опирается на эту величину.",
+    "source": "docs/calc/invariants.md, I-07a; поле WaterMetrics.length_2km_m",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "_coverage_m возвращает длину части ломаной внутри круга, а не сумму целых отрезков по попаданию середины.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.COVERAGE.EXACT",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.COVERAGE.EXACT",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Пересечение ломаной с окружностью должно находиться для всех отрезков, включая отрезок, оба конца которого снаружи, а сам он проходит через круг.",
+    "source": "описание функции water._crossings_with_circle; поля crossings_2km, crossing_angle_deg, I-07a",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Все точки пересечения отрезков с окружностью возвращаются, ни одна не пропадает.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CROSSINGS.ALL",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.CROSSINGS.ALL",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "clip_near возвращает куски ломаной внутри круга, включая случай, когда оба конца отрезка вне круга, а отрезок пересекает круг.",
+    "source": "описание water.clip_near",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Суммарная длина возвращённых кусков равна длине ломаной внутри круга.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CLIP.NEAR",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.CLIP.NEAR",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Для площадного водоёма site_inside истинно только тогда, когда участок лежит на поверхности воды; остров внутри озера — суша, а не вода.",
+    "source": "docs/calc/water_share.md — площадь считается за вычетом дыр, остров внутри озера — суша; смысл поля WaterMetrics.site_inside",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "site_inside учитывает дыры мультиполигона.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.AREA.INSIDE",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.AREA.INSIDE",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "У контура водоёма нет речных полей: входа и выхода воды, изгиба, петли, направления течения и водных врат.",
+    "source": "water.is_watercourse, water._measure_waterbody; E-018; README",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Поля речного русла у площадного водоёма остаются пустыми, а не получают нули или значения по умолчанию.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.AREA.FIELDS",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.AREA.FIELDS",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "nearest_coast_m возвращает ближайшее расстояние до береговой линии в метрах, то есть расстояние до её отрезков, а не только до отдельных вершин.",
+    "source": "описание water.nearest_coast_m и water._coast_distance_m; поле site.distance_to_coast_m",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Расстояние до берега не завышается из-за выборки только части вершин.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.COAST.DIST",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.COAST.DIST",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "clip_coast оставляет линии берега, которые могут оказаться ближе max_m к участку, в том числе когда ближайшая точка лежит внутри длинного отрезка, а все вершины дальше max_m.",
+    "source": "описание water.clip_coast",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия, проходящая ближе max_m к участку, не выбрасывается из результата.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CLIP.COAST",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.CLIP.COAST",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Члены отношений waterway=river|stream|canal сохраняются как линейные водотоки, даже если соответствующие way не пришли отдельными элементами ответа Overpass.",
+    "source": "README.md, раздел «Вода» — добавляются члены отношений waterway и кусок получает имя отношения; water.relation_ways, water.parse_features",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линейное отношение водотока с геометрией в радиусе участка не исчезает при разборе.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.PARSE.REL",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.PARSE.REL",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Петля ставится только при ratio >= 3, повороте русла >= 180° и площади кольца >= 0.05·gap²; уверенность петли определяется худшим запасом относительно этих трёх порогов.",
+    "source": "README.md, раздел «Вода»; описание water.loop_confidence; константы LOOP_MIN_*",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если _detect_loop помечает русло как петлю, то пороги ratio >= 3, поворот >= 180° и площадь кольца >= 0.05·gap² выполнены.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP.CRITERIA",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.LOOP.CRITERIA",
+              "detail.bad": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "loop_confidence считает запасы и уровень уверенности по худшему из трёх условий.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP.CONF",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.LOOP.CONF",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Водные врата считают closure_index = enclosure / (1 + enclosure), при двух упёршихся сторонах дают null и flat_valley, а closure_confidence понижают при упоре и малой enclosure.",
+    "source": "docs/calc/water_mouth.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат _water_mouth согласован с формулой, флагом width_capped и правилами уверенности.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH.FORMULA",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH.FORMULA",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Слияния собираются только между линейными руслами, в пределах радиуса участка, с ограничением числа записей на линию и сортировкой по расстоянию.",
+    "source": "README.md — слияния только между руслами, контуры водоёмов не участвуют; описание water.find_confluences; I-13",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат find_confluences содержит только допустимые участники и допустимые расстояния/типы.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CONFLUENCES",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.CONFLUENCES",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "measure_water публикует воду в радиусе измерения, по одной записи на нормализованное имя линейного водотока и тип геометрии, с ближайшими первыми, и поле visible согласовано с hidden_share.",
+    "source": "описание water.measure_water и water._one_entry_per_name; README — одна река одна запись, ближайшие воды",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Список метрик удовлетворяет ограничениям радиуса, уникальности линейных водотоков, сортировки и visible.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MEASURE.RESULTS",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MEASURE.RESULTS",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "Если фасад не задан пользователем, ось по модели ставится спиной к горе с наибольшим превышением в кольце 2–8 км, фасадом в противоположную сторону; при отсутствии числовых высот ось не выдумывается.",
+    "source": "README.md — если фасад не задан, ось считается по модели; описание cli._model_facing",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "_model_facing выбирает ту же сторону по максимальной высоте кольца и иначе возвращает None.",
+        "expect": [
+          {
+            "match": {
+              "event": "ORIENT.MODEL",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "ORIENT.MODEL",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "При сведении нескольких кусков одной реки в одну запись pieces показывает число сведённых кусков.",
+    "source": "описание water._one_entry_per_name; README — Темза видна как pieces",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Число pieces у оставленной записи равно числу входных кусков её группы.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.ONE_ENTRY.PIECES",
+              "detail.bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.ONE_ENTRY.PIECES",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

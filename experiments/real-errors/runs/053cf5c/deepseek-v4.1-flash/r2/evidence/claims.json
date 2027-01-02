@@ -1,0 +1,399 @@
+{
+  "REQ-0001": {
+    "text": "Море в кольце определяется по согласию признаков: OSM-полигон/берег/прилив, расширенный берег до 15 км, снимок не ниже 30 %; при отсутствии данных или конфликте present не выдумывается.",
+    "source": "docs/calc/sea.md; src/geosite/sea.py — detect, conflict_warning",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Один OSM-полигон моря без берега и снимка уже даёт present=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.POLY_ONLY",
+              "detail.present_state": "true"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если OSM молчит, а снимок даёт не меньше 30 % воды, ответ present=null и confidence=low.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.SAT",
+              "detail.at_least_30": true,
+              "detail.present_state": "null",
+              "detail.confidence": "low"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если OSM молчит и снимок ниже 30 %, ответ present=false и confidence=medium.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.SAT",
+              "detail.below_30": true,
+              "detail.present_state": "false",
+              "detail.confidence": "medium"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Берег только в расширенном круге до 15 км даёт present=true, confidence=medium.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.WIDE",
+              "detail.present_state": "true",
+              "detail.confidence": "medium"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Приливная вода при береге в пределах 15 км, даже если берег известен только как coastline_wide, даёт признак tidal.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.TIDAL_WIDE",
+              "detail.tidal_evidence": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "Когда нет ни OSM-признаков, ни снимка, море не опровергается: present=null, confidence=low.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.NODATA",
+              "detail.present_state": "null",
+              "detail.confidence": "low"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C7",
+        "text": "Старое поле sea_in_ring производно от present=true и nearest_m<=2000.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DEPRECATED",
+              "detail.matches": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C8",
+        "text": "В evidence полигона моря записаны расстояние и источник OSM.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.EVIDENCE",
+              "detail.distance_present": true,
+              "detail.source_osm": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C9",
+        "text": "Слово Port в имени залива не делает его гаванью: Port Jackson остаётся bay.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.PORT_NAME",
+              "detail.kind": "bay"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C10",
+        "text": "Береговая линия в пределах 8 км даёт present=true, confidence=high и sea_in_ring=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.COAST",
+              "detail.present_state": "true",
+              "detail.confidence": "high",
+              "detail.deprecated": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Вид моря выбирается по старшинству harbour → lagoon → bay → estuary → ocean.",
+    "source": "docs/calc/sea.md — Вид моря; src/geosite/sea.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При одновременных harbour и bay выбирается harbour.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.PRIORITY",
+              "detail.kind": "harbour"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При одновременных lagoon и bay выбирается lagoon.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.PRIORITY_LAGOON",
+              "detail.kind": "lagoon"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Тег estuary даёт вид моря estuary, а не ocean.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.ESTUARY",
+              "detail.kind": "estuary"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Полигоны моря из отдельного ответа Overpass: water=bay|lagoon|harbour распознаются, у точки-узла place=sea|ocean есть расстояние до участка.",
+    "source": "docs/calc/sea.md — Признаки; src/geosite/sea.py — _query, payload_polygons",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Полигон water=lagoon попадает в результат payload_polygons.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.LAGOON",
+              "detail.included": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Узел place=ocean получает числовое расстояние до участка.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.NODE_DIST",
+              "detail.distance_present": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "При конфликте OSM и снимка пишется предупреждение sea_conflict.",
+    "source": "docs/calc/sea.md — Правила согласия, п. 3",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Предупреждение для спутникового конфликта начинается с sea_conflict.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.CONFLICT",
+              "detail.starts": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Явные null, являющиеся ответом измерения, сохраняются в пакете: sea.present=null при неизвестности и width_m=null при упоре в предел.",
+    "source": "docs/calc/sea.md — Правила согласия; README — Водные врата; src/geosite/pack.py — KEEP_NULL, _prune",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В итоговом пакете неизвестное море сохраняет ключ sea.present со значением null.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.SEA_FINAL",
+              "detail.has_present": true,
+              "detail.present_state": "null"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При обрезке пакета water_mouth.width_m=null не удаляется.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.NULL_WIDTH",
+              "detail.width_kept": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "В блоке algo пакета есть версия каждого модуля, чьи числа/поля попали в пакет; у sea есть ALGO_VERSION.",
+    "source": "docs/calc/invariants.md — I-11; src/geosite/sea.py — ALGO_VERSION; src/geosite/pack.py — ALGO",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Итоговый блок algo содержит версию sea.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.ALGO",
+              "detail.has_sea_version": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "У площадного водного объекта geom=area отсутствуют речные поля, в том числе length_2km_m и причина совпадения входа/выхода.",
+    "source": "docs/calc/invariants.md — I-07; src/geosite/pack.py — AREA_DROP, _strip_area_fields",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Поле length_2km_m удаляется у площадного объекта.",
+        "expect": [
+          {
+            "match": {
+              "event": "AREA.STRIP",
+              "detail.length_present": false
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Поле same_mountain_reason удаляется у площадного объекта.",
+        "expect": [
+          {
+            "match": {
+              "event": "AREA.STRIP",
+              "detail.same_reason_present": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Водоток с nearest_m=0 (участок на самой линии) не должен отбрасываться фильтром ближних вод.",
+    "source": "README — Вода: ближайшие водотоки; src/geosite/pack.py — trim_water",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река с nearest_m=0 остаётся в результате trim_water.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.TRIM_ZERO",
+              "detail.kept": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Если фасад не задан, ось считается по модели: спина к главной возвышенности мезо-охвата, фасад противоположен; при отсутствии высот ось null, а не север по умолчанию.",
+    "source": "README — Использование; src/geosite/cli.py — _model_facing; tests/test_pack.py — test_axis_does_not_depend_on_hemisphere",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Главная возвышенность 午 даёт фасад 0° (север).",
+        "expect": [
+          {
+            "match": {
+              "event": "CLI.MODEL",
+              "detail.mountain": "午",
+              "detail.facing": 0.0
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При пустом кольце 2–8 км ось null и в причине сказано, что она не определена.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLI.MODEL_EMPTY",
+              "detail.facing_is_null": true,
+              "detail.reason_mentions": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Сохранённый ответ Overpass читается из файла, в том числе gzip по магии файла, и содержит elements.",
+    "source": "src/geosite/cli.py — _load_osm_file; tests/test_cli_offline.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Загрузка фикстуры возвращает непустой список elements.",
+        "expect": [
+          {
+            "match": {
+              "event": "OSM.LOAD",
+              "detail.has_elements": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

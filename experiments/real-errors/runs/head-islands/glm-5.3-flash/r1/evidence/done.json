@@ -1,0 +1,26 @@
+{
+ "case": "head-islands",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": false,
+ "notes": [
+  "provers.py не сдан или не разбирается: invalid syntax (provers.py, line 62)"
+ ],
+ "notes_by_turn": [
+  3,
+  3,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 102829,
+  "completion_tokens": 45043
+ },
+ "seconds": 457
+}

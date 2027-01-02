@@ -1,0 +1,9 @@
+{
+  "test_merge_stitches_contiguous_pieces_on_both_ends": "merge_by_name наращивает цепочку только с хвоста и не проверяет её начало; если самый длинный стартовый кусок находится в середине реки, примыкающий к началу кусок остаётся отдельной линией.",
+  "test_merge_ways_count_for_each_resulting_line": "После разрыва группы поле ways у следующих линий считается как len(items) - len(rest) без учёта уже выданных линий, поэтому одиночный кусок после разрыва получает завышенное число ways.",
+  "test_merge_preserves_hidden_flag_of_split_piece": "Признак hidden вычисляется через all() по всей группе одинакового имени до разбиения на отдельные линии; при смеси открытого и culvert-кусков скрытая часть теряет hidden.",
+  "test_entry_exit_uses_circle_intersections": "_crossings_with_circle пропускает отрезок, у которого обе вершины вне окружности, хотя отрезок проходит через неё; в результате берутся концы ломаной вместо точек входа и выхода из круга 2 км.",
+  "test_outflow_visibility_uses_site_as_start": "measure_feature вызывает _line_of_sight с началом np.zeros(2), хотя grid работает в абсолютных UTM-координатах; проверяется линия из (0,0), а не из точки участка, поэтому видимость может стать None.",
+  "test_flow_convention_share_is_calculated_per_watercourse": "measure_water считает flow_convention_share один раз по всем features и присваивает одно и то же значение flow_ways_share каждому водотоку, хотя обещана доля по каждой воде.",
+  "test_water_mouth_is_perpendicular_to_exit_tangent": "_water_mouth получает flow_pt как ближайшую к участку точку русла, а не локальное направление в точке выхода; перпендикуляр строится к хорде от этой точки, а не к касательной русла на выходе."
+}

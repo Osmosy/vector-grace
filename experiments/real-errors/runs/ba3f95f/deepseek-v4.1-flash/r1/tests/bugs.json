@@ -1,0 +1,10 @@
+{
+  "test_coastline_wide_corroborates_bay_polygon": "При береговой линии только в расширенном круге (12 км) залив отбрасывается как неподтверждённый: corroboration и поиск ближайшего признака учитывают coast_m, но не coast_wide_m; sea.kind падает до ocean.",
+  "test_tidal_evidence_with_coastline_wide": "Приливная вода не считается признаком моря, если берег известен только через coastline_wide в пределах 15 км: near_coast проверяет только coast_m.",
+  "test_payload_polygon_node_distance": "payload_polygons читает только el['center']; для node с place=sea/ocean координаты лежат в lat/lon, поэтому distance_m остаётся None.",
+  "test_payload_polygons_wrap_antimeridian": "Расстояние в payload_polygons считается по разности долгот без перехода через 180°; объект рядом через линию перемены дат отбрасывается как находящийся на ~40 000 км.",
+  "test_rejected_sea_polygon_not_in_sectors": "sectors собирается из исходного списка water kind=sea без учёта отброшенных неподтверждённых гаваней/заливов; при sea.present=false в sectors остаётся гора отброшенного полигона.",
+  "test_model_facing_ignores_nan_as_unmeasured": "_model_facing считает NaN числовым измерением: isinstance(float('nan'), float) истинно, поэтому вместо оси None выбирается сектор с NaN.",
+  "test_partial_osm_guard_uses_sea_detection": "В блоке partial_osm проверяется result.get('sea_in_ring') до того, как sea.detect вообще вызван; поле всегда None, поэтому HydroRIVERS добавляются даже в точке, где затем подтверждается море.",
+  "test_missing_sea_input_warning_matches_known_sea": "При наличии берега, уже доказывающего море, но отсутствии отдельного sea-запроса пишется предупреждение «поле оставлено неопределённым», хотя sea.present=true; текст предупреждения противоречит фактическому полю."
+}

@@ -1,0 +1,48 @@
+{
+ "case": "b4ce521",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0003#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0003\", \"detail.code\": \"I-07\"}, найдено 0",
+  "REQ-0003#C4: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0003\", \"detail.kind\": \"warning\", \"detail.reason\": \"короткий кусок\"}, найдено 0",
+  "REQ-0004#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0004\", \"detail.code\": \"I-12\"}, найдено 0",
+  "REQ-0005#C1: ожидалось ≥2 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0005\", \"detail.code\": \"I-14\", \"detail.case\": \"no-reason\"}, найдено 0",
+  "REQ-0005#C3: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0005\", \"detail.code\": \"I-14\", \"detail.case\": \"high-with-reason\"}, найдено 0",
+  "REQ-0006#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0006\", \"detail.code\": \"I-15\", \"detail.sum_violation\": true, \"detail.case\": \"wc-sum-1.05\"}, найдено 0",
+  "REQ-0006#C2: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0006\", \"detail.code\": \"I-15\", \"detail.sum_violation\": true, \"detail.case\": \"wc-sum-1.4\"}, найдено 0",
+  "REQ-0007#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0007\", \"detail.code\": \"I-10\", \"detail.case\": \"no-pair\"}, найдено 0",
+  "REQ-0007#C2: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0007\", \"detail.code\": \"I-10\", \"detail.case\": \"low-no-warn\"}, найдено 0",
+  "REQ-0008#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0008\", \"detail.code\": \"I-06\", \"detail.case\": \"dupe\"}, найдено 0",
+  "REQ-0009#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0009\", \"detail.code\": \"I-08\"}, найдено 0",
+  "REQ-0010#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0010\", \"detail.code\": \"I-09\", \"detail.case\": \"range\"}, найдено 0",
+  "REQ-0010#C2: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0010\", \"detail.code\": \"I-09\", \"detail.case\": \"dem\", \"detail.dem_check\": true}, найдено 0",
+  "REQ-0011#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0011\", \"detail.code\": \"I-01\", \"detail.case\": \"bad-mountain\"}, найдено 0",
+  "REQ-0011#C2: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0011\", \"detail.code\": \"I-01\", \"detail.case\": \"bad-azimuth\"}, найдено 0",
+  "REQ-0012#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0012\", \"detail.code\": \"I-02\", \"detail.case\": \"negative\"}, найдено 0",
+  "REQ-0012#C2: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0012\", \"detail.code\": \"I-02\", \"detail.case\": \"beyond-radius\"}, найдено 0",
+  "REQ-0013#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0013\", \"detail.code\": \"I-03\"}, найдено 0",
+  "REQ-0014#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0014\", \"detail.code\": \"I-04\"}, найдено 0",
+  "REQ-0015#C1: ожидалось ≥1 записей {\"event\": \"APPLY.DONE\", \"detail.req\": \"REQ-0015\", \"detail.case\": \"invalid\", \"detail.valid\": false, \"detail.has_violations\": true}, найдено 0",
+  "REQ-0015#C2: ожидалось ≥2 записей {\"event\": \"APPLY.DONE\", \"detail.req\": \"REQ-0015\", \"detail.case\": \"no-dupe-warn\", \"detail.warn_dupes\": 0}, найдено 0",
+  "REQ-0017#C2: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0017\", \"detail.code\": \"I-03\", \"detail.case\": \"old-name-bad\"}, найдено 0",
+  "REQ-0018#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE.DONE\", \"detail.req\": \"REQ-0018\", \"detail.code\": \"I-11\", \"detail.path\": \"algo.water\", \"detail.has_both_versions\": true}, найдено 0"
+ ],
+ "notes_by_turn": [
+  23,
+  23,
+  23
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 151869,
+  "completion_tokens": 39263
+ },
+ "seconds": 435
+}

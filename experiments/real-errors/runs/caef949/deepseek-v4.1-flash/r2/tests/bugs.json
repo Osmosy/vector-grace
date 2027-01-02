@@ -1,0 +1,10 @@
+{
+  "test_ask_rejects_empty_answer_when_some_mirrors_failed": "_ask возвращает пустой ответ, если его дало хотя бы одно зеркало, даже когда остальные завершились ошибкой; по требованию пустой ответ принимается только после пустого ответа всех зеркал.",
+  "test_waterway_relation_member_gets_relation_name": "Отношения waterway=river|stream|canal разбираются только как площадные через polygonize; линейные члены не дают водотока и не получают имя отношения.",
+  "test_multipolygon_relation_keeps_all_outer_polygons": "_assemble_relation жёстко ограничивает результат восемью полигонами (limit=8), поэтому остальные части мультиполигона теряются, включая случаи, обещанные документацией (например, 88 полигонов Темзы).",
+  "test_circle_crossings_and_length_2km_use_clipped_segment": "_crossings_with_circle пропускает отрезок с обоими концами вне круга, даже если он проходит через круг; _coverage_m учитывает весь отрезок по положению середины вместо длины части внутри радиуса.",
+  "test_nearest_water_bearing_uses_nearest_point_on_segment": "Ближайший азимут и гора воды считаются по начальной вершине ближайшего отрезка, а не по проекции участка на отрезок.",
+  "test_coast_distance_is_to_polyline_not_vertices": "_coast_distance_m считает расстояние только до прореженных вершин береговой линии, а не до её отрезков, поэтому длинный береговой сегмент рядом с участком даёт километры вместо метров.",
+  "test_waterbody_site_inside_excludes_island_hole": "_measure_waterbody проверяет site_inside только по внешнему кольцу и игнорирует holes; участок на острове внутри озера ошибочно считается находящимся в воде.",
+  "test_flow_agree_keeps_per_river_osm_vs_dem": "measure_water перезаписывает вычисленное для конкретной реки flow_agree общим порогом flow_share >= 0.6, хотя общая доля уже хранится в flow_ways_share."
+}

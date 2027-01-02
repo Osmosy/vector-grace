@@ -1,0 +1,28 @@
+{
+ "case": "ba3f95f",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0001#C5: ожидалось ≥1 записей {\"event\": \"SEA.DETECT\", \"detail.case\": \"tidal_without_coast\", \"detail.checks.tidal_evidence_present\": false}, найдено 0",
+  "REQ-0010#C2: ожидалось ≥1 записей {\"event\": \"CLI.MODEL_FACING\", \"detail.case\": \"all_void\", \"detail.facing\": null, \"detail.why_mentions_empty\": true}, найдено 0",
+  "REQ-0010#C3: найдено 1 записей, которых быть не должно: {\"event\": \"CLI.MODEL_FACING\", \"detail.checks.facing_matches_formula\": false}"
+ ],
+ "notes_by_turn": [
+  10,
+  3,
+  3
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 160608,
+  "completion_tokens": 39949
+ },
+ "seconds": 3044
+}

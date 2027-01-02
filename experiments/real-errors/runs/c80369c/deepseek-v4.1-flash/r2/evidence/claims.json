@@ -1,0 +1,291 @@
+{
+  "REQ-0001": {
+    "text": "Вода с признаками culvert, covered или underground классифицируется как скрытая; скрытость не должна теряться при склейке ways одного имени.",
+    "source": "README.md, раздел «Вода», строка «Скрытая вода»; water.is_hidden docstring; поле Feature/MergedLine.hidden",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат is_hidden совпадает с обещанной классификацией для culvert/covered/underground и обычной воды.",
+        "expect": [
+          {"match": {"event": "HIDDEN.CLASSIFIED", "detail.consistent": true}, "min": 1},
+          {"none": {"event": "HIDDEN.CLASSIFIED", "detail.consistent": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если среди одноимённых разнесённых кусков есть отдельный скрытый кусок, он остаётся помеченным hidden после разбиения группы.",
+        "expect": [
+          {"match": {"event": "MERGE.RESULT", "detail.hidden_components_ok": true}, "min": 1},
+          {"none": {"event": "MERGE.RESULT", "detail.hidden_components_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Куски одной реки склеиваются по имени до измерения: подряд идущие куски с разрывом не больше max_gap образуют одну линию, разнесённые и разноимённые остаются отдельными; счётчик ways отражает число вошедших кусков.",
+    "source": "README.md, раздел «Вода» (склейка ways); water.merge_by_name docstring; поле MergedLine.ways",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Все куски, связанные цепочкой концов с разрывом не больше max_gap, оказываются в одной итоговой линии независимо от того, какой кусок оказался первым.",
+        "expect": [
+          {"match": {"event": "MERGE.RESULT", "detail.component_count_ok": true}, "min": 1},
+          {"none": {"event": "MERGE.RESULT", "detail.component_count_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Сумма значений ways по итоговым линиям равна числу исходных кусков, участвовавших в склейке.",
+        "expect": [
+          {"match": {"event": "MERGE.RESULT", "detail.ways_sum_ok": true}, "min": 1},
+          {"none": {"event": "MERGE.RESULT", "detail.ways_sum_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Для измеренного водотока ближайшее расстояние считается до ломаной русла в метрах; азимуты входа/выхода дают горы 來水 и 去水.",
+    "source": "README.md, раздел «Вода», строки «Ближайшее расстояние» и «來水 / 去水»; поля WaterMetrics.nearest_m, in_mountain, out_mountain",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "nearest_m совпадает с независимо посчитанным расстоянием от участка до ломаной русла.",
+        "expect": [
+          {"match": {"event": "FEATURE.RESULT", "detail.nearest_ok": true}, "min": 1},
+          {"none": {"event": "FEATURE.RESULT", "detail.nearest_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для каждого измеренного водотока определены обе горы — входа и выхода.",
+        "expect": [
+          {"match": {"event": "FEATURE.RESULT", "detail.mountains_present": true}, "min": 1},
+          {"none": {"event": "FEATURE.RESULT", "detail.mountains_present": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Сторона участка относительно центра кривизны и радиус кривизны определяют bend; радиус больше 5 км считается прямым участком у участка.",
+    "source": "README.md, раздел «Вода», строки «Обнимает или отворачивается» и «Прямой участок у участка»; поля bend, curvature_radius_m, straight_at_site",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для русла радиусом около 1 км вокруг участка фиксируется bend=inner, радиус в пределах 900–1100 м и straight_at_site=false.",
+        "expect": [
+          {
+            "match": {
+              "event": "FEATURE.RESULT",
+              "detail.feature_name": "BendCircle",
+              "detail.bend": "inner",
+              "detail.straight_at_site": false,
+              "detail.curvature_radius_m": {"gte": 900}
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "FEATURE.RESULT",
+              "detail.feature_name": "BendCircle",
+              "detail.bend": "inner",
+              "detail.straight_at_site": false,
+              "detail.curvature_radius_m": {"lte": 1100}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Слияния — это пересечения разных водотоков в радиусе поиска, с расстоянием и горой; результат измерителя воды должен включать такие слияния.",
+    "source": "README.md, раздел «Вода», строка «Слияния»; water.find_confluences docstring; WaterMetrics.confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При пересечении двух разных водотоков find_confluences возвращает записи с расстоянием и горой.",
+        "expect": [
+          {
+            "match": {
+              "event": "CONFLUENCE.RESULT",
+              "detail.entry_count": {"gt": 0},
+              "detail.entries_valid": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Пересечения разных водотоков внутри запрошенного радиуса 8 км не теряются из-за предварительного отсечения линий дальше 3 км от участка.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.confluence_ok": true}, "min": 1},
+          {"none": {"event": "WATER.MEASURED", "detail.confluence_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Водные врата измеряют ширину долины поперёк течения в точке выхода из круга 8 км, высоты бортов и замкнутость; при обоих упёршихся бортах замкнутость не вычисляется как ноль.",
+    "source": "README.md, раздел «Вода», строка «Водные врата»; water._water_mouth docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Поля водных врат согласованы: width_capped соответствует capped_sides, flat_valley даёт null-замкнутость, непустая замкнутость лежит в пределах 0–1, уверенность согласована с упором сторон.",
+        "expect": [
+          {"match": {"event": "MOUTH.RESULT", "detail.invariants_ok": true}, "min": 1},
+          {"none": {"event": "MOUTH.RESULT", "detail.invariants_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "В V-образной долине с крутыми бортами ширина не упирается в предел, а closure_index не меньше 0.7.",
+        "expect": [
+          {
+            "match": {
+              "event": "MOUTH.RESULT",
+              "detail.capped_sides": 0,
+              "detail.closure_index": {"gte": 0.7}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "На плоской поверхности обе стороны упираются в 3 км, width_capped=true, а closure_index не вычисляется (flat_valley).",
+        "expect": [
+          {
+            "match": {
+              "event": "MOUTH.RESULT",
+              "detail.capped_sides": 2,
+              "detail.width_capped": true,
+              "detail.closure_reason": "flat_valley"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Ширина долины в водных вратах измеряется поперёк локального течения в точке выхода из круга 8 км, а не поперёк хорды от ближайшей к участку точки русла.",
+        "expect": [
+          {"match": {"event": "FEATURE.RESULT", "detail.mouth_local_width_ok": true}, "min": 1},
+          {"none": {"event": "FEATURE.RESULT", "detail.mouth_local_width_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Видимость ухода воды определяется прямой видимостью по рельефу из точки участка с высотой глаза 2 м; при наличии рельефа и водных врат результат должен быть логическим.",
+    "source": "README.md, раздел «Вода», строка «Видимость ухода воды»; water._line_of_sight docstring; поле outflow_visible",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Когда переданы DEM и найдены водные врата, outflow_visible не остаётся null, а принимает true или false.",
+        "expect": [
+          {
+            "match": {
+              "event": "FEATURE.RESULT",
+              "detail.has_grid": true,
+              "detail.has_mouth": true
+            },
+            "min": 1
+          },
+          {"none": {"event": "FEATURE.RESULT", "detail.visibility_missing": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На плоском рельефе вода на выходе из круга видна из точки участка, то есть outflow_visible=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "FEATURE.RESULT",
+              "detail.feature_name": "LOSFlat",
+              "detail.outflow_visible": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Излучина — возвращение русла к себе на длине не меньше 1.5 км; фиксируются минимальный разрыв, отношение длины к разрыву и нахождение участка внутри петли.",
+    "source": "README.md, раздел «Вода», строка «Излучина»; water._detect_loop docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для найденной петли along_m не меньше 1.5 км, gap_m неотрицателен, ratio соответствует along/gap, а site_inside является логическим значением.",
+        "expect": [
+          {
+            "match": {
+              "event": "LOOP.RESULT",
+              "detail.detected": true,
+              "detail.loop_invariants_ok": true
+            },
+            "min": 1
+          },
+          {"none": {"event": "LOOP.RESULT", "detail.loop_invariants_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если участок находится внутри окружённой петли, site_inside=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "LOOP.RESULT",
+              "detail.detected": true,
+              "detail.site_inside": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Признак между ветвями русла истинен, когда рядом с участком есть ветви по разные стороны, и ложен для одиночной ветви.",
+    "source": "README.md, раздел «Вода», строка «Излучина»; water.site_between_branches docstring; поле between_branches",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для двух противоположных ветвей результат true, для одной ветви — false.",
+        "expect": [
+          {"match": {"event": "BETWEEN.RESULT", "detail.between_branches": true}, "min": 1},
+          {"match": {"event": "BETWEEN.RESULT", "detail.between_branches": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Доля кусков, где порядок отрисовки OSM совпадает с падением по рельефу, измеряется по концам кусков и лежит в 0–1; в воде сохраняется это значение доли.",
+    "source": "README.md, раздел «Вода», строка «Соглашение OSM ↔ рельеф»; water.flow_convention_share docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "flow_convention_share совпадает с независимо посчитанной долей кусков, у которых конец ниже начала не меньше чем на min_drop.",
+        "expect": [
+          {"match": {"event": "FLOW.SHARE", "detail.share_ok": true}, "min": 1},
+          {"none": {"event": "FLOW.SHARE", "detail.share_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Если для водотока известны направление по DEM и направление по порядку OSM, поле flow_agree равно их равенству; глобальная доля соглашения не должна перезаписывать это пообъектное поле.",
+    "source": "смысл полей WaterMetrics.flow_dem_dir, flow_osm_dir, flow_agree, flow_ways_share; правила выбора направления в water.measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В итоговом результате measure_water flow_agree у каждого русла совпадает с равенством его flow_dem_dir и flow_osm_dir.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.flow_agree_ok": true}, "min": 1},
+          {"none": {"event": "WATER.MEASURED", "detail.flow_agree_ok": false}}
+        ]
+      }
+    ]
+  }
+}

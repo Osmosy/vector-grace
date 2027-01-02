@@ -1,0 +1,9 @@
+{
+  "REQ-0002#C2": "Склеенный водоток с hidden_share >= 0.8 сохраняет kind='river' вместо 'culvert': MergedLine не хранит теги и признак hidden берётся только как «все куски скрыты», а не по доле скрытой длины.",
+  "REQ-0003#C1": "У пользовательского объекта петли отсутствует обещанное поле site_inside: _detect_loop возвращает только site_position, а measure_feature переносит словарь без site_inside.",
+  "REQ-0003#C2": "Участок снаружи контура получает bend_kind='loop': measure_feature ставит loop по физическому is_loop русла, не проверяя нахождение участка внутри контура (site_inside/site_position).",
+  "REQ-0004#C1": "Для водотока с OSM-тегом tidal=yes правило 2 не срабатывает: MergedLine теряет теги, приливность уточняется уже после выбора flow_rule, и остаётся правило 5.",
+  "REQ-0004#C2": "Явный OSM-тег direction теряется при склейке в MergedLine, поэтому правило 1 не выбирается и flow_rule остаётся 5.",
+  "REQ-0005#C1": "Тег tidal=yes на куске с алиасным именем не переносится на склеенный водоток: _resolve_tidal_by_tags сравнивает feature.name с metric.name точно, без нормализации имён.",
+  "REQ-0006#C1": "measure_water перезаписывает локальный flow_agree глобальной долей flow_convention_share, поэтому водоток с расхождением DEM и OSM получает flow_agree=true, хотя локальное сравнение даёт false."
+}

@@ -1,0 +1,28 @@
+{
+ "case": "5eb073a",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_bend_inner_outer_by_curvature_center: упал (AssertionError)",
+  "test_short_creek_same_mountain_gets_reason: упал (AssertionError)",
+  "test_tidal_from_osm_tag_of_nearest_piece: упал (AttributeError)"
+ ],
+ "notes_by_turn": [
+  9,
+  10,
+  3
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 254265,
+  "completion_tokens": 38070
+ },
+ "seconds": 1131
+}

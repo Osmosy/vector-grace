@@ -1,0 +1,8 @@
+{
+  "test_coverage_length_exact_inside_circle": "_coverage_m относит отрезок целиком по его середине: отрезок, пересекающий круг 2 км, может дать 0 м или полную длину вместо длины части внутри круга.",
+  "test_waterbody_site_inside_respects_hole": "_measure_waterbody вычисляет site_inside только по внешнему кольцу и не учитывает дыры, поэтому участок внутри острова считается лежащим в воде.",
+  "test_find_waterbody_links_respects_hole": "find_waterbody_links строит Polygon без holes, поэтому конец русла внутри острова в водоёме ошибочно считается входом в водоём.",
+  "test_one_entry_per_name_updates_kind_after_hidden_share_merge": "_one_entry_per_name поднимает hidden_share до ≥0.8 и ставит visible=false, но не меняет kind на culvert, оставляя поверхностный вид.",
+  "test_nearest_coast_does_not_skip_close_vertex": "_coast_distance_m прореживает вершины берега шагом len//40, поэтому пропускает ближайшую вершину и завышает nearest_coast_m.",
+  "test_relation_with_more_than_eight_outer_polygons_keeps_all": "_assemble_relation имеет недокументированный limit=8 и молча отбрасывает остальные внешние полигоны мультиполигона OSM."
+}

@@ -1,0 +1,26 @@
+{
+ "case": "0a98be6",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": false,
+ "notes": [
+  "test_model.py не сдан или не разбирается: closing parenthesis '}' does not match opening parenthesis '[' (<unknown>, line 218)"
+ ],
+ "notes_by_turn": [
+  10,
+  5,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 260746,
+  "completion_tokens": 37078
+ },
+ "seconds": 425
+}

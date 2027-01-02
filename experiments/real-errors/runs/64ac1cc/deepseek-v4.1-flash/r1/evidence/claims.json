@@ -1,0 +1,276 @@
+{
+  "REQ-0001": {
+    "text": "Река в OSM склеивается по нормализованному имени в связные линии: куски с разрывом до порога соединяются, далёкие остаются отдельными, анонимные не склеиваются; у каждого куска уникальный uid; доля скрытой воды лежит в 0..1; kind берётся по старшему типу среди исходных кусков.",
+    "source": "README.md, раздел «Вода»; src/geosite/water.py: merge_by_name, is_hidden; tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Вызов merge_by_name завершается и не выдаёт дубли uid, долю скрытой воды вне 0..1 или тип, которого не было у исходных кусков.",
+        "expect": [
+          {"match": {"event": "MERGE.DONE"}, "min": 1},
+          {"none": {"event": "MERGE.DONE", "detail.duplicate_uid": true}},
+          {"none": {"event": "MERGE.DONE", "detail.invalid_hidden_share": true}},
+          {"none": {"event": "MERGE.DONE", "detail.kind_not_from_input": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Скрытой считается вода с culvert/covered/underground; обычный waterway=river без этих признаков не скрыт.",
+        "expect": [
+          {"match": {"event": "HIDDEN.CASE"}, "min": 1},
+          {"none": {"event": "HIDDEN.CASE", "detail.mismatch": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Петля русла определяется только при одновременном выполнении ratio = along/gap ≥ 3, поворота ≥ 180° и площади кольца ≥ 0.05·gap²; положение участка относительно петли хранится отдельно и принимает только inside / outside_convex / outside_concave.",
+    "source": "README.md, раздел «Вода» (строка «Петля или изгиб»); src/geosite/water.py: _detect_loop, _site_position, loop_confidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "_detect_loop возвращает петлю только при выполнении всех трёх порогов и не выдаёт иное положение участка.",
+        "expect": [
+          {"match": {"event": "LOOP.DETECT"}, "min": 1},
+          {"none": {"event": "LOOP.DETECT", "detail.is_loop": true, "detail.loop_below_threshold": true}},
+          {"none": {"event": "LOOP.DETECT", "detail.returned": true, "detail.site_position_bad": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Водные врата считаются профилем поперёк течения до 3 км в каждую сторону: ширина — до подъёма борта на 20 м, при упоре стороны ставится capped-флаг; высота борта — максимум по всему профилю; enclosure = mean(hills)/(width/2); closure_index = enclosure/(1+enclosure) в [0,1); при двух упёршихся сторонах closure_index=null и closure_reason=flat_valley; width_capped согласован с capped_sides.",
+    "source": "docs/calc/water_mouth.md; src/geosite/water.py: _water_mouth; tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат _water_mouth согласован по capped_sides/width_capped, flat_valley, формуле enclosure/closure_index и диапазону [0,1).",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE"}, "min": 1},
+          {"none": {"event": "MOUTH.DONE", "detail.flat_valley_violation": true}},
+          {"none": {"event": "MOUTH.DONE", "detail.width_capped_mismatch": true}},
+          {"none": {"event": "MOUTH.DONE", "detail.formula_violation": true}},
+          {"none": {"event": "MOUTH.DONE", "detail.range_violation": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Для измеренного водотока: при hidden_share ≥ 0.8 вид становится culvert и visible=false; visible=hidden_share<0.8; при совпадении гор входа и выхода причина пишется в same_mountain_reason и согласована с длиной/углом/петлёй; для короткого куска и касательной у river/stream с выбранным направлением уверенность понижается до low; при length_2km_m=0 у видимой воды вход/выход из круга 2 км не пишутся.",
+    "source": "docs/calc/invariants.md, I-07b; README.md, таблицы «Вода» и «Скрытая вода»; src/geosite/water.py: measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Скрытая вода с hidden_share ≥ 0.8 имеет kind=culvert и visible=false; visible соответствует hidden_share<0.8.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE"}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.hidden_rule_ok": false}},
+          {"none": {"event": "WATER.FEATURE", "detail.visible_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если у видимой линейной воды length_2km_m = 0 (в круге 2 км нет ни метра русла), поля in_mountain/out_mountain не публикуются.",
+        "expect": [
+          {"none": {"event": "WATER.FEATURE", "detail.length_zero_fields_written": true}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "same_mountain_reason согласован с фактическими условиями (петля/короткий кусок/касательная/вне круга); для короткого куска и касательной у river/stream с выбранным направлением flow_confidence=low.",
+        "expect": [
+          {"none": {"event": "WATER.FEATURE", "detail.reason_ok": false}},
+          {"none": {"event": "WATER.FEATURE", "detail.short_conf_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Правила выбора направления течения: у измеренного линейного водотока canal/culvert без объяснения same_mountain правило 0 (течения нет, flow_chosen пуст, уверенность high); у приливной реки без явного тега направления правило 2 (решает OSM, уверенность medium).",
+    "source": "README.md, таблица «Вода» (направление течения); src/geosite/water.py: measure_feature, комментарий W4",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для измеренного линейного canal/culvert без объяснения same_mountain применяется правило 0 с пустым flow_chosen и уверенностью high.",
+        "expect": [
+          {"none": {"event": "WATER.FEATURE", "detail.zero_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для приливной реки без явного направления применяется правило 2 с решением по OSM.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.tidal_rule_applicable": true}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.tidal_rule_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Видимость ухода воды — прямая видимость по рельефу из точки участка с глазом 2 м; при наличии рельефа и рассчитанных водных врат результат видимости является булевым измерением, а не отсутствием данных.",
+    "source": "README.md, таблица «Вода» (строка «Видимость ухода воды»); src/geosite/water.py: _line_of_sight, measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Когда сетка рельефа задана, точка участка лежит в сетке и водные врата посчитаны, outflow_visible не остаётся None.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.visibility_should_be_bool": true}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.visibility_bug": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Слияния водотоков ищутся только между линиями русла, не по контурам водоёмов; точки одной пары ближе merge_m схлопываются; список каждого водотока отсортирован по расстоянию и содержит не больше max_per_line записей; в полях «with» стоят только линейные водотоки. Повторные записи, приходящие от разных кусков одной реки, схлопываются при сведении слияний по реке (_dedupe_confluences).",
+    "source": "README.md, раздел «Вода» (слияния; E-017); src/geosite/water.py: find_confluences, _dedupe_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат find_confluences не содержит ключей/участников-контуров, лишних записей сверх max_per_line и не отсортированных списков.",
+        "expect": [
+          {"match": {"event": "CONF.DONE"}, "min": 1},
+          {"none": {"event": "CONF.DONE", "detail.non_line_key": true}},
+          {"none": {"event": "CONF.DONE", "detail.non_line_participant": true}},
+          {"none": {"event": "CONF.DONE", "detail.too_many": true}},
+          {"none": {"event": "CONF.DONE", "detail.unsorted": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Результат _dedupe_confluences не содержит двух записей с одинаковым «with» и расстояниями ближе merge_m.",
+        "expect": [
+          {"match": {"event": "CONF.DEDUPE"}, "min": 1},
+          {"none": {"event": "CONF.DEDUPE", "detail.duplicate": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Одна река (имя + вид геометрии) даёт в пакете одну запись, даже если русло разбито на несколько кусков; число кусков сохраняется в pieces и равно числу исходных записей этой группы.",
+    "source": "README.md, раздел «Вода» (Лондон, pieces); src/geosite/water.py: _one_entry_per_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После _one_entry_per_name нет двух записей одной группы и pieces совпадает с числом исходных кусков группы.",
+        "expect": [
+          {"match": {"event": "ONEENTRY.DONE"}, "min": 1},
+          {"none": {"event": "ONEENTRY.DONE", "detail.duplicate_key": true}},
+          {"none": {"event": "ONEENTRY.DONE", "detail.pieces_mismatch": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "HydroRIVERS: site.hydro выбирает главный участок в пределах 2 км по наибольшему порядку, а не просто ближайший; order/расход назначаются только реке, вдоль которой идёт участок HydroRIVERS (не докам и не водоёмам), при несовпадении геометрии порядок не выдумывается и пишется предупреждение; без источника пишется предупреждение с именем HydroRIVERS.",
+    "source": "README.md, таблица «Вода» (порядок и расход); tests/test_hydro.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "site_reach среди участков в 2 км выбирает участок с максимальным порядком и не выходит за 2 км.",
+        "expect": [
+          {"match": {"event": "HYDRO.SITE"}, "min": 1},
+          {"none": {"event": "HYDRO.SITE", "detail.picked_max_order": false}},
+          {"none": {"event": "HYDRO.SITE", "detail.chosen_within_2km": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "assign не даёт order докам/водоёмам, не назначает order далёкому руслу, назначает порядок явно совпадающему руслу, а при отказе или отсутствии источника выдаёт требуемое предупреждение.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN"}, "min": 1},
+          {"none": {"event": "HYDRO.ASSIGN", "detail.bad_dock_area_order": true}},
+          {"none": {"event": "HYDRO.ASSIGN", "detail.far_assigned": true}},
+          {"none": {"event": "HYDRO.ASSIGN", "detail.close_unassigned": true}},
+          {"none": {"event": "HYDRO.ASSIGN", "detail.no_source_warning_missing": true}},
+          {"none": {"event": "HYDRO.ASSIGN", "detail.no_assign_warning_missing": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Валидация пакета: I-07a срабатывает для видимого линейного русла ближе 3 км, не петли, с длиной в круге ≥500 м и углом ≥30° (или старым признаком crossings_2km≥2), если вход и выход в одной горе; I-07b пишет предупреждение с причиной петля/короткий кусок/касательная; I-10 требует парную уверенность и предупреждение при low; I-11 сверяет версии модулей с кодом, не требуя отсутствующих в старом пакете модулей.",
+    "source": "docs/calc/invariants.md, I-07, I-10, I-11; tests/test_validate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Код I-07 в validate появляется ровно тогда, когда выполнено условие I-07a для видимого линейного русла.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE"}, "min": 1},
+          {"none": {"event": "VALIDATE.DONE", "detail.i07_expected": true, "detail.i07_present": false}},
+          {"none": {"event": "VALIDATE.DONE", "detail.i07_expected": false, "detail.i07_present": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для причин петля/короткий кусок/касательная V.warnings содержит причину в тексте предупреждения.",
+        "expect": [
+          {"match": {"event": "VALIDATE.WARN"}, "min": 1},
+          {"none": {"event": "VALIDATE.WARN", "detail.missing_reason_warning": true}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Отсутствие парной уверенности у flow_chosen/closure_index/enclosure и low-уверенность без предупреждения дают I-10.",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.missing_flow_conf": true, "detail.i10_present": false}},
+          {"none": {"event": "VALIDATE.DONE", "detail.missing_mouth_conf": true, "detail.i10_present": false}},
+          {"none": {"event": "VALIDATE.DONE", "detail.low_no_warning": true, "detail.i10_present": false}}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Расхождение версии модуля даёт I-11 с путём algo.<модуль>; пустой algo даёт I-11; при совпадении всех присутствующих версий в непустом algo I-11 нет.",
+        "expect": [
+          {"none": {"event": "VALIDATE.I11", "detail.empty": false, "detail.path_found": false}},
+          {"none": {"event": "VALIDATE.I11", "detail.empty": true, "detail.i11_present": false}},
+          {"none": {"event": "VALIDATE.DONE", "detail.no_mismatch_nonempty": true, "detail.i11_present": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Контуры водоёмов отделяются от линий русел: geom принимает только line/area; is_watercourse истинна только для линейного river/stream/canal/culvert и никогда для area.",
+    "source": "src/geosite/water.py: parse_features, _geom_of, is_watercourse; README.md (E-017/E-018); tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "parse_features возвращает только допустимый geom (line/area).",
+        "expect": [
+          {"match": {"event": "PARSE.DONE"}, "min": 1},
+          {"none": {"event": "PARSE.DONE", "detail.bad_geom": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "is_watercourse никогда не истинна для area и согласована с правилом line + kind из набора водотоков.",
+        "expect": [
+          {"match": {"event": "WATERCOURSE.CHECK"}, "min": 1},
+          {"none": {"event": "WATERCOURSE.CHECK", "detail.area_true": true}},
+          {"none": {"event": "WATERCOURSE.CHECK", "detail.rule_mismatch": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Офлайн-вход --osm-file читает сохранённый ответ Overpass (включая gzip по магии файла), проверяет наличие elements и считает воду из payload без сетевого запроса; при переданном payload результат содержит воду без water_error.",
+    "source": "README.md, раздел «Тесты» (офлайн-пересборка); tests/test_cli_offline.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Успешно прочитанный файл ответа Overpass (результат — словарь) содержит список elements.",
+        "expect": [
+          {"match": {"event": "LOADOSM.DONE"}, "min": 1},
+          {"none": {"event": "LOADOSM.DONE", "detail.has_elements": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При переданном payload _measure_water возвращает непустой список воды без water_error.",
+        "expect": [
+          {"match": {"event": "CLI.PAYLOAD", "detail.payload_ok": true}, "min": 1},
+          {"none": {"event": "CLI.PAYLOAD", "detail.payload_supplied": true, "detail.payload_ok": false}}
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "test_overpass_empty_requires_all_mirrors_empty": "_ask возвращает пустой ответ, если его дало хотя бы одно зеркало, а остальные завершились ошибкой; по требованию пустой ответ допустим только при пустом ответе всех зеркал.",
+  "test_linear_river_relation_members_survive_parse": "parse_features с координатами участка пропускает линейные отношения waterway=river|stream|canal через сборку полигона: открытые члены не дают polygonize ни одного полигона и вся река теряется.",
+  "test_waterbody_site_inside_respects_island_hole": "_measure_waterbody вычисляет site_inside только по внешнему кольцу и игнорирует holes, поэтому участок на острове внутри озера считается находящимся в воде.",
+  "test_waterbody_link_does_not_enter_land_island": "find_waterbody_links строит Polygon без holes, поэтому конец русла внутри острова внутри озера ошибочно считается входом в водоём.",
+  "test_clip_near_includes_chord_with_both_endpoints_outside": "clip_near проверяет только знаки нахождения концов отрезка и пропускает отрезок, оба конца которого вне круга, хотя сам отрезок проходит через круг.",
+  "test_circle_crossings_on_chord_with_both_endpoints_outside": "_crossings_with_circle пропускает отрезок, оба конца которого вне окружности, хотя он пересекает её дважды.",
+  "test_coverage_length_clips_segment_to_circle": "_coverage_m суммирует всю длину сегмента, если его середина попала в круг, вместо длины участка внутри круга.",
+  "test_nearest_coast_distance_uses_segments_not_vertices": "nearest_coast_m/_coast_distance_m измеряет расстояние только до прореженных вершин береговой линии, а не до её отрезков, и может сильно завышать расстояние."
+}

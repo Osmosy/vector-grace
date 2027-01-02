@@ -1,0 +1,89 @@
+{
+  "REQ-0001": {
+    "text": "Калибровка (calibrate.reason_for): если расхождение OSM и WorldCover в клине не превышает допуск сектора (3 п.п.), причина не пишется — «расхождение в допуске, объяснять нечего», даже когда в кольце море (E-028).",
+    "source": "docstring calibrate.reason_for («None — расхождение в допуске») и тест test_sea_reason_wins_over_stale_osm",
+    "claims": [
+      {"id": "C1", "text": "при osm=0.30, wc=0.29 (расхождение 1 п.п. < допуска) reason_for возвращает None при sea=True", "expect": [{"none": {"event": "CALIB.REASON", "detail.case": "tolerance", "detail.reason_present": true}}]},
+      {"id": "C2", "text": "при osm=0.001, wc=0.417 и sea=True причина — код sea_in_ring, а не stale_osm", "expect": [{"match": {"event": "CALIB.REASON", "detail.case": "sea", "detail.reason": "sea_in_ring"}, "min": 1}, {"none": {"event": "CALIB.REASON", "detail.case": "sea", "detail.reason": "stale_osm"}}]}
+    ]
+  },
+  "REQ-0002": {
+    "text": "Калибровка (calibrate.choose): основа — OSM; WorldCover подменяет выбранное значение только когда OSM воды «не видит вовсе» (osm < 0.5 % при wc ≥ 1 %) и причина это axis_line или stale_osm. Причины shadow, tidal_flat, sea_in_ring, bridge, dock_lock подмену не допускают.",
+    "source": "README.md, раздел «Вода» → docs/calc/water_share.md; calibrate.RULE и docstring calibrate.choose",
+    "claims": [
+      {"id": "C1", "text": "приливная река: osm=0.49, wc=0.39, причина tidal_flat — выбранное значение равно OSM (0.49), не снимку", "expect": [{"match": {"event": "CALIB.CHOOSE", "detail.chosen": 0.49, "detail.reason": "tidal_flat"}, "min": 1}]},
+      {"id": "C2", "text": "тень: osm=0.02, wc=0.09, причина shadow — остаётся OSM (0.02)", "expect": [{"match": {"event": "CALIB.CHOOSE", "detail.chosen": 0.02, "detail.reason": "shadow"}, "min": 1}]},
+      {"id": "C3", "text": "море в кольце: osm=0.001, wc=0.417, причина sea_in_ring — остаётся OSM (0.001), снимок не подменяет долю воды участка морем", "expect": [{"match": {"event": "CALIB.CHOOSE", "detail.chosen": 0.001, "detail.reason": "sea_in_ring"}, "min": 1}]},
+      {"id": "C4", "text": "слепой OSM: osm=0.0, wc=0.35, причина axis_line — подменяется снимком (0.35)", "expect": [{"match": {"event": "CALIB.CHOOSE", "detail.chosen": 0.35, "detail.reason": "axis_line"}, "min": 1}]},
+      {"id": "C5", "text": "OSM видит сопоставимо (osm=0.04, wc=0.06, причина stale_osm) — подмены нет, остаётся 0.04", "expect": [{"match": {"event": "CALIB.CHOOSE", "detail.chosen": 0.04, "detail.osm": 0.04, "detail.reason": "stale_osm"}, "min": 1}]}
+    ]
+  },
+  "REQ-0003": {
+    "text": "Калибровка (calibrate.confidence_for): уверенность high — кольцо и клин в допуске; клин вне нормы (причина не None) — low; клин в норме, кольцо вне допуска (1 п.п.) — medium. Море в кольце (sea_in_ring) уверенность не понижает ниже medium и даёт high при кольце в допуске.",
+    "source": "docstring calibrate.confidence_for; тесты test_ring_gap_downgrades_to_medium, test_sea_never_replaces_osm_with_the_snapshot",
+    "claims": [
+      {"id": "C1", "text": "клин в допуске, кольцо в допуске — high", "expect": [{"match": {"event": "CALIB.CONF", "detail.case": "in_tol", "detail.confidence": "high"}, "min": 1}]},
+      {"id": "C2", "text": "клин в допуске, кольцо вне допуска (ring_diff=0.02) — medium", "expect": [{"match": {"event": "CALIB.CONF", "detail.case": "ring_gap", "detail.confidence": "medium"}, "min": 1}]},
+      {"id": "C3", "text": "клин вне нормы (причина axis_line) — low независимо от кольца", "expect": [{"match": {"event": "CALIB.CONF", "detail.case": "axis", "detail.confidence": "low"}, "min": 1}]},
+      {"id": "C4", "text": "sea_in_ring с кольцом в допуске — high (море не понижает уверенность)", "expect": [{"match": {"event": "CALIB.CONF", "detail.case": "sea_in_tol", "detail.confidence": "high"}, "min": 1}]}
+    ]
+  },
+  "REQ-0004": {
+    "text": "Коды причин — закрытый список W3 (+E-028): axis_line, bridge, dock_lock, tidal_flat, stale_osm, shadow, sea_in_ring; никакая другая строка не возвращается как причина. bridge и dock_lock зарезервированы и не выдаются по косвенным признакам.",
+    "source": "calibrate.REASONS, docstring reason_for, тест test_reasons_cover_tz_list",
+    "claims": [
+      {"id": "C1", "text": "все причины, выданные в прогонах, входят в закрытый список", "expect": [{"match": {"event": "CALIB.REASON", "detail.in_closed_list": true}, "min": 1}, {"none": {"event": "CALIB.REASON", "detail.in_closed_list": false}}]},
+      {"id": "C2", "text": "расхождение вниз (снимок видит больше) вне города и не у моря даёт stale_osm, а не выдуманный код", "expect": [{"match": {"event": "CALIB.REASON", "detail.reason": "stale_osm"}, "min": 1}]}
+    ]
+  },
+  "REQ-0005": {
+    "text": "Тень как причина расхождения работает только в плотной застройке (built_share ≥ 0.6) и только для разрывов до 10 п.п.: большой разрыв в городе — это вода, которой в OSM нет вовсе (stale_osm), а не тень.",
+    "source": "calibrate.URBAN_SHADOW_BUILT / URBAN_SHADOW_MAX_GAP и комментарий в коде; тест test_shadow_in_built_up_area",
+    "claims": [
+      {"id": "C1", "text": "osm=0.02, wc=0.09, built=0.8 — причина shadow", "expect": [{"match": {"event": "CALIB.REASON", "detail.case": "shadow_ok", "detail.reason": "shadow"}, "min": 1}]},
+      {"id": "C2", "text": "тот же разрыв при built=0.1 — stale_osm", "expect": [{"match": {"event": "CALIB.REASON", "detail.case": "shadow_not_built", "detail.reason": "stale_osm"}, "min": 1}]},
+      {"id": "C3", "text": "разрыв 15.2 п.п. (osm=0.042, wc=0.194) в городе (built=0.8) — stale_osm, не shadow", "expect": [{"match": {"event": "CALIB.REASON", "detail.case": "shadow_too_big", "detail.reason": "stale_osm"}, "min": 1}, {"none": {"event": "CALIB.REASON", "detail.case": "shadow_too_big", "detail.reason": "shadow"}}]}
+    ]
+  },
+  "REQ-0006": {
+    "text": "Причина axis_line ставится только когда OSM площади не видит (osm < 0.5 %), снимок видит воду (wc ≥ 1 %) и в клине есть линейная вода длиной ≥ 0.3 км; без линии — stale_osm.",
+    "source": "calibrate.BLIND_OSM/BLIND_WC/AXIS_LINEAR_KM, тесты test_axis_line_when_osm_has_no_area, test_axis_without_line_is_stale_osm",
+    "claims": [
+      {"id": "C1", "text": "osm=0.0, wc=0.35, linear_km=1.2 — axis_line", "expect": [{"match": {"event": "CALIB.REASON", "detail.case": "axis_line", "detail.reason": "axis_line"}, "min": 1}]},
+      {"id": "C2", "text": "osm=0.001, wc=0.2, linear_km=0.0 — stale_osm", "expect": [{"match": {"event": "CALIB.REASON", "detail.case": "axis_no_line", "detail.reason": "stale_osm"}, "min": 1}]}
+    ]
+  },
+  "REQ-0007": {
+    "text": "Приливная река, где OSM видит больше снимка (осушка в полигоне), объясняется кодом tidal_flat только при tidal=True; без приливности тот же разрыв — stale_osm.",
+    "source": "calibrate.reason_for, тест test_tidal_flat_when_osm_wider",
+    "claims": [
+      {"id": "C1", "text": "osm=0.49, wc=0.39, tidal=True — tidal_flat", "expect": [{"match": {"event": "CALIB.REASON", "detail.case": "tidal", "detail.reason": "tidal_flat"}, "min": 1}]},
+      {"id": "C2", "text": "osm=0.49, wc=0.39, tidal=False — stale_osm", "expect": [{"match": {"event": "CALIB.REASON", "detail.case": "not_tidal", "detail.reason": "stale_osm"}, "min": 1}]}
+    ]
+  },
+  "REQ-0008": {
+    "text": "Инвариант I-14: если расхождение water_share_osm и water_share_wc в клине превышает допуск сектора (3 п.п.), в пакете обязаны быть и water_share_reason, и water_share_confidence ниже high; отсутствие причины и/или high при расхождении — нарушение I-14 (два отдельных нарушения).",
+    "source": "docs/calc/invariants.md (I-10, I-14), тесты test_i14_requires_reason_above_tolerance, test_i14_rejects_high_confidence_with_reason",
+    "claims": [
+      {"id": "C1", "text": "клин 0.49 против 0.39 без причины и с high — два нарушения I-14 (нет причины и уверенность high)", "expect": [{"match": {"event": "VALIDATE.VIOLATION", "detail.code": "I-14", "detail.case": "no_reason"}, "min": 2}]},
+      {"id": "C2", "text": "тот же клин с причиной tidal_flat и low — нарушений I-14 нет", "expect": [{"none": {"event": "VALIDATE.VIOLATION", "detail.code": "I-14", "detail.case": "with_reason"}}]}
+    ]
+  },
+  "REQ-0009": {
+    "text": "Инвариант I-15: water_share и water_share_wc лежат в [0, 1]; сумма land_cover (water, built, tree, open) не превышает 1 — иначе нарушение I-15 с сообщением о сумме.",
+    "source": "тест test_i15_shares_and_sum, docs/calc/water_share.md (доля воды — доля площади)",
+    "claims": [
+      {"id": "C1", "text": "water_share=1.4 — нарушение I-15", "expect": [{"match": {"event": "VALIDATE.VIOLATION", "detail.code": "I-15", "detail.case": "share_range"}, "min": 1}]},
+      {"id": "C2", "text": "land_cover с суммой 1.35 — нарушение I-15, и сообщение говорит о сумме", "expect": [{"match": {"event": "VALIDATE.VIOLATION", "detail.code": "I-15", "detail.case": "cover_sum", "detail.message_mentions_sum": true}, "min": 1}]},
+      {"id": "C3", "text": "корректный land_cover (сумма 1.0) — нарушений I-15 нет", "expect": [{"none": {"event": "VALIDATE.VIOLATION", "detail.code": "I-15", "detail.case": "cover_fine"}}]}
+    ]
+  },
+  "REQ-0010": {
+    "text": "Ось по модели (cli._model_facing): спина — к самой высокой возвышенности мезо-охвата; кольца с null игнорируются; если все кольца пусты (точка в воде), ось не назначается (None) с объяснением про воду, а не «на север» по умолчанию.",
+    "source": "README «Если фасад не задан…»; E-029; тесты test_facing_survives_empty_rings, test_facing_picks_the_tallest_and_ignores_nulls",
+    "claims": [
+      {"id": "C1", "text": "все кольца null (вода) — facing None и объяснение про воду", "expect": [{"none": {"event": "FACING.MODEL", "detail.case": "void", "detail.facing_present": true}}, {"match": {"event": "FACING.MODEL", "detail.case": "void", "detail.explains_void": true}, "min": 1}]},
+      {"id": "C2", "text": "самая высокая гора 辰 — спина к 辰, фасад в противоположную сторону (около 300°, сравнение по кругу с допуском, не по точному float)", "expect": [{"match": {"event": "FACING.MODEL", "detail.case": "tallest", "detail.back_mountain": "辰", "detail.matches_rule": true, "detail.why_mentions_mountain": true}, "min": 1}]}
+    ]
+  }
+}

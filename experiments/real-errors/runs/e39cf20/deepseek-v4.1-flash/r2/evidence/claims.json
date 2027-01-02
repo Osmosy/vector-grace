@@ -1,0 +1,344 @@
+{
+  "REQ-0001": {
+    "text": "Члены отношений OSM waterway=river|stream|canal добавляются к выборке как водотоки; кусок без собственного имени получает имя отношения. Площадные отношения собираются в площади, а inner-кольца вычитаются как дыры.",
+    "source": "README.md, раздел «Вода»; src/geosite/water.py, relation_ways, _assemble_relation, parse_features",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линейное отношение реки из двух незамкнутых way после parse_features с координатами участка даёт водоток с именем отношения.",
+        "expect": [
+          {
+            "match": {
+              "event": "PARSE.FEATURES",
+              "detail.marker": "REL_LINE_TEST",
+              "detail.has_line": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Площадное отношение озера с inner-кольцом после parse_features даёт площадь с дырой.",
+        "expect": [
+          {
+            "match": {
+              "event": "PARSE.FEATURES",
+              "detail.marker": "REL_AREA_TEST",
+              "detail.has_area_hole": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Ближайшее расстояние, азимут и гора воды измеряются до ближайшей точки ломаной русла, а не до произвольной вершины.",
+    "source": "README.md, таблица «Что считается по каждой воде»; смысл полей nearest_m, nearest_azimuth_deg, nearest_mountain; комментарий measure_feature о ближайшей точке русла",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для прямой линии примерно в 0,005° севернее участка nearest_m составляет около 0,5 км.",
+        "expect": [
+          {
+            "match": {
+              "event": "FEATURE.MEASURE",
+              "detail.marker": "NEAR_AZ_TEST",
+              "detail.nearest_m_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для той же линии nearest_azimuth_deg/nearest_mountain указывают на север, поскольку ближайшая точка русла лежит прямо на севере.",
+        "expect": [
+          {
+            "match": {
+              "event": "FEATURE.MEASURE",
+              "detail.marker": "NEAR_AZ_TEST",
+              "detail.nearest_az_north_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "length_2km_m — фактическая длина русла внутри круга 2 км вокруг участка.",
+    "source": "docs/calc/invariants.md, I-07b, поле length_2km_m",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для прямого неделимого отрезка длиной больше 10 км, проходящего через участок, длина внутри круга 2 км должна отличаться от точного пересечения отрезка с кругом не более чем на 10 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "COVERAGE.CALC",
+              "detail.two_point_long": true,
+              "detail.within_10m": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Видимость ухода воды вычисляется прямой видимостью по рельефу из точки участка с глазом 2 м, если есть DEM и найдены водные врата.",
+    "source": "README.md, таблица «Видимость ухода воды»; src/geosite/water.py, _line_of_sight, measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При сетке DEM, покрывающей участок и устье, и найденных водных вратах outflow_visible должен быть вычисленным boolean, а не отсутствовать.",
+        "expect": [
+          {
+            "match": {
+              "event": "FEATURE.MEASURE",
+              "detail.marker": "VISIBILITY_TEST",
+              "detail.mouth_present": true,
+              "detail.visible_boolean": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Если в круге 2 км от участка нет ни метра русла (length_2km_m = 0), in_mountain и out_mountain не пишутся вовсе.",
+    "source": "docs/calc/invariants.md, I-07b, причина «вне круга выборки» (7.4.0)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для линии, проходящей примерно в 3,9 км севернее участка и не пересекающей круг 2 км, length_2km_m равен нулю и обе горы входа/выхода отсутствуют.",
+        "expect": [
+          {
+            "match": {
+              "event": "FEATURE.MEASURE",
+              "detail.marker": "NO_CIRCLE_TEST",
+              "detail.length_zero": true,
+              "detail.in_out_absent": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "nearest_coast_m возвращает ближайшее расстояние до береговой линии как до ломаной, а не до отдельных выбранных вершин.",
+    "source": "src/geosite/water.py, docstring nearest_coast_m; README.md, раздел про берег и море",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для берега-отрезка с концами примерно в 7 км восточнее и западнее участка и проходящего примерно в 111 м севернее него ближайшее расстояние должно быть в пределах 50–500 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "COAST.NEAREST",
+              "detail.coast_segment_test": true,
+              "detail.within_expected": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Выборка OSM для площадей воды обязана включать замкнутые way с landuse=reservoir или landuse=basin как в основном, так и в плиточном запросе.",
+    "source": "docs/calc/water_share.md, раздел «Как считается теперь», п. 1; README.md, раздел «Вода»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Основной запрос _query содержит way-фильтр landuse=reservoir|basin.",
+        "expect": [
+          {
+            "match": {
+              "event": "QUERY.MAIN",
+              "detail.way_landuse": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Плиточный запрос _query_bbox содержит way-фильтр landuse=reservoir|basin.",
+        "expect": [
+          {
+            "match": {
+              "event": "QUERY.BBOX",
+              "detail.way_landuse": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Водные врата считаются по зафиксированной формуле: ширина до подъёма на 20 м или предел 3 км, enclosure = средняя высота бортов / полширины, closure_index = enclosure / (1 + enclosure), при двух упёршихся сторонах — null/flat_valley; рядом пишется уверенность по правилу.",
+    "source": "docs/calc/water_mouth.md; docs/calc/invariants.md, I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "V-долина со склонами 30° даёт closure_index не меньше 0,7 и не помечается как упёршаяся в предел.",
+        "expect": [
+          {
+            "match": {
+              "event": "MOUTH.CALC",
+              "detail.closure_ge_0_7": true,
+              "detail.not_capped": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На плоской сетке оба борта упираются в предел, closure_index отсутствует, причина flat_valley.",
+        "expect": [
+          {
+            "match": {
+              "event": "MOUTH.CALC",
+              "detail.flat_valley": true,
+              "detail.capped_two": true,
+              "detail.closure_null": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Для любого измеренного enclosure и closure_index выполняется closure_index = enclosure / (1 + enclosure) с точностью округления.",
+        "expect": [
+          {
+            "none": {
+              "event": "MOUTH.CALC",
+              "detail.formula_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "closure_confidence всегда присутствует рядом с enclosure/closure_index и соответствует правилу low при упоре или enclosure < 0,05, high при enclosure >= 0,2, иначе medium.",
+        "expect": [
+          {
+            "none": {
+              "event": "MOUTH.CALC",
+              "detail.confidence_pair_ok": false
+            }
+          },
+          {
+            "none": {
+              "event": "MOUTH.CALC",
+              "detail.confidence_rule_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Труба — свойство всей линии по hidden_share >= 0,8: такая линия получает kind culvert и visible false; линия с малой долей подземного участка остаётся видимой рекой.",
+    "source": "README.md, строка «Скрытая вода» и описание Лондона; src/geosite/water.py, measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия с hidden_share 0,1 остаётся river и visible true.",
+        "expect": [
+          {
+            "match": {
+              "event": "FEATURE.MEASURE",
+              "detail.marker": "HIDDEN_LOW_TEST",
+              "detail.kind": "river",
+              "detail.visible": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Линия с hidden_share 0,9 получает kind culvert и visible false.",
+        "expect": [
+          {
+            "match": {
+              "event": "FEATURE.MEASURE",
+              "detail.marker": "HIDDEN_HIGH_TEST",
+              "detail.kind": "culvert",
+              "detail.visible": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Петлёй считается только участок русла с ratio >= 3, поворотом не меньше 180° и площадью кольца не меньше 0,05·gap².",
+    "source": "README.md, строка «Петля или изгиб»; src/geosite/water.py, _detect_loop, loop_confidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В прогоне распознаётся хотя бы одна петля, и ни одна запись с is_loop=true не нарушает пороги ratio, turn, area.",
+        "expect": [
+          {
+            "match": {
+              "event": "LOOP.DETECT",
+              "detail.is_loop": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "LOOP.DETECT",
+              "detail.threshold_violation": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Для реки из таблицы приливных границ без тега tidal: без широкой выгрузки приливность остаётся null с причиной no_wide_payload, а с широкой выгрузкой определяется по положению вдоль русла и получает источник known_limit.",
+    "source": "README.md, строка «Приливность»; src/geosite/water.py, _resolve_tidal_by_reach; tests/test_cli_offline.py, test_tidal_resolved_from_wide_payload",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Без широкой выгрузки синтетическая Темза остаётся с tidal null и причиной no_wide_payload.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MEASURE",
+              "detail.thames_tidal_none": true,
+              "detail.thames_no_wide_reason": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "С широкой выгрузкой синтетическая Темза получает tidal true и источник known_limit.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MEASURE",
+              "detail.thames_tidal_true": true,
+              "detail.thames_known_limit": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,304 @@
+{
+  "REQ-0001": {
+    "text": "Скрытая вода: теги culvert/covered/underground распознаются; измеренный водоток в трубе получает kind=culvert, не виден (visible=false) и не получает правила течения.",
+    "source": "README.md → Вода, таблица «Скрытая вода»; src/geosite/water.py → is_hidden/measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Скрытые теги распознаются, а обычный waterway=river без скрытых тегов — нет.",
+        "expect": [
+          {"match": {"event": "WATER.HIDDEN", "detail.tunnel": "culvert", "detail.hidden": true}, "min": 1},
+          {"match": {"event": "WATER.HIDDEN", "detail.covered": "yes", "detail.hidden": true}, "min": 1},
+          {"match": {"event": "WATER.HIDDEN", "detail.location": "underground", "detail.hidden": true}, "min": 1},
+          {"match": {"event": "WATER.HIDDEN", "detail.probe": "HiddenNormal", "detail.hidden": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Водоток, скрытый на ≥80% длины, получает kind=culvert, visible=false и rule 0.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.kind": "culvert", "detail.visible": false, "detail.flow_rule": 0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Водоток с kind=culvert не может одновременно иметь visible=true.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.kind": "culvert"}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.kind": "culvert", "detail.visible": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Куски одной реки в OSM склеиваются по ближайшим концам, если разрыв не больше max_gap_m; далёкие куски остаются отдельными линиями; тип берётся по старшему куску.",
+    "source": "README.md → Вода (склейка ways); src/geosite/water.py → merge_by_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два соприкасающихся куска, второй продолжает хвост первого, дают одну линию из двух ways.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE_GROUP", "detail.name": "ProbeJoin", "detail.lines_out": 1, "detail.out_ways": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Два соприкасающихся куска, второй примыкает к началу первого, тоже дают одну линию.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE_GROUP", "detail.name": "ProbePrepend", "detail.lines_out": 1}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Куски с разрывом больше max_gap_m остаются отдельными линиями.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE_GROUP", "detail.name": "ProbeSplit", "detail.lines_out": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Если среди кусков есть river и stream, склеенная линия получает старший тип river.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE_GROUP", "detail.name": "ProbeKind", "detail.lines_out": 1, "detail.out_kind": "river"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Пересечение ломаной с окружностью радиуса 2/8 км и попадание ломаной в окно радиуса сохраняются даже тогда, когда оба конца отрезка лежат вне окружности, а сам отрезок проходит через неё.",
+    "source": "README.md → Вода (вход/выход из круга 2 км, выход из круга 8 км); src/geosite/water.py → _crossings_with_circle, clip_near",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Отрезок от (-10 км,0) до (10 км,0) пересекает круг радиуса 2 км в двух точках.",
+        "expect": [
+          {"match": {"event": "WATER.CIRCLE", "detail.probe": "ChordProbe", "detail.n_crossings": {"gte": 2}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Отрезок от (-20 км,0) до (20 км,0) после обрезки окном 12 км даёт непустой кусок.",
+        "expect": [
+          {"match": {"event": "WATER.CLIP", "detail.probe": "ClipChordProbe", "detail.n_pieces": {"gte": 1}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Водные врата: ширина до подъёма на 20 м, максимум высоты борта по всему профилю, enclosure=mean(hills)/(width/2), closure_index=enclosure/(1+enclosure) в [0,1), оба упёршихся борта дают null/flat_valley, уверенность следует заданным правилам.",
+    "source": "docs/calc/water_mouth.md; README.md → Вода, таблица «Водные врата»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "V-долина со склонами 30° даёт высокий closure_index и не помечена как упёршаяся в предел.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.closure_index": {"gte": 0.7}, "detail.width_capped": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Плоская поверхность даёт оба борта capped, ширину 6000 м, closure_index=null и причину flat_valley.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.closure_index": null, "detail.closure_reason": "flat_valley", "detail.capped_sides": 2, "detail.width_capped": true, "detail.width_m": 6000}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Непустой closure_index всегда лежит в полуинтервале [0,1).",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.closure_index": {"gte": 0.7}}, "min": 1},
+          {"none": {"event": "WATER.MOUTH", "detail.out_of_range": true}}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "closure_confidence равен low при упоре или enclosure<0.05, high при enclosure≥0.2, иначе medium.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.bad_confidence": false}, "min": 1},
+          {"none": {"event": "WATER.MOUTH", "detail.bad_confidence": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Петля русла определяется только при ratio длины к разрыву ≥3, повороте ≥180° и площади кольца ≥0.05·gap²; прямая не считается петлёй; положение участка относительно петли пишется отдельно.",
+    "source": "README.md → Вода, таблица «Петля или изгиб», «Излучина»; src/geosite/water.py → _detect_loop",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Найденная петля удовлетворяет всем трём порогам.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.is_loop": true, "detail.ratio": {"gte": 3.0}, "detail.turn_deg": {"gte": 180.0}, "detail.area_k": {"gte": 0.05}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Флаг is_loop не выставляется, если хотя бы один из трёх порогов нарушен.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.is_none": false}, "min": 1},
+          {"none": {"event": "WATER.LOOP", "detail.invalid_loop": true}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Прямой участок не даёт петли.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.is_none": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Положение участка внутри петли и снаружи различается полем site_position.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.is_loop": true, "detail.site_position": "inside"}, "min": 1},
+          {"match": {"event": "WATER.LOOP", "detail.is_loop": true, "detail.site_position": {"in": ["outside_convex", "outside_concave"]}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Слияния разных водотоков находятся по пересечениям и общим узлам в пределах радиуса; на линию пишется не больше max_per_line ближайших слияний, список отсортирован по расстоянию.",
+    "source": "README.md → Вода, таблица «Слияния»; src/geosite/water.py → find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два пересекающихся у участка водотока дают запись слияния с расстоянием до 500 м.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE_EDGE", "detail.with_name": "ProbeConfB", "detail.dist_m": {"lte": 500}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если ломаная заходит в окно поиска двумя отдельными участками, слияние на любом из них сохраняется.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE_EDGE", "detail.with_name": "ProbeDropTrib", "detail.dist_m": {"lte": 8000}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Число слияний на одну линию не превышает max_per_line=5.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE_SUMMARY", "detail.max_per_key": {"gte": 1}}, "min": 1},
+          {"none": {"event": "WATER.CONFLUENCE_SUMMARY", "detail.max_per_key": {"gt": 5}}}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Слияния каждой линии отсортированы по неубыванию расстояния.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE_SUMMARY", "detail.unsorted": false}, "min": 1},
+          {"none": {"event": "WATER.CONFLUENCE_SUMMARY", "detail.unsorted": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Слияния считаются для воды, попавшей в пакет в радиусе 8 км, а не только для воды ближе 3 км к участку.",
+    "source": "README.md → Вода, таблица «Слияния»; src/geosite/water.py → measure_water(radius_m=8000)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Водоток на расстоянии около 4–6 км, пересекающийся с другим в пределах 8 км, получает непустой список слияний.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE_METRIC", "detail.name": "ProbeFarConfA", "detail.confluences_len": {"gte": 1}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Направление течения выбирается с учётом явного направления OSM: oneway=-1 разворачивает течение относительно порядка точек; выбранное направление сопровождается уверенностью.",
+    "source": "README.md → Вода, таблица «Направление течения»; src/geosite/water.py → measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При oneway=-1 выбранное течение направлено к началу ломаной (downstream_toward_start).",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": "ProbeReverseOneway", "detail.flow_chosen": "downstream_toward_start"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если flow_chosen задан, рядом присутствует flow_confidence; правило 1 имеет уверенность.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.flow_rule": 1}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.confidence_missing": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Видимость ухода воды считается прямой видимостью по рельефу из точки участка с глазом 2 м; на ровной местности видимая точка выхода видна.",
+    "source": "README.md → Вода, таблица «Видимость ухода воды»; src/geosite/water.py → _line_of_sight",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На ровной местности при наличии водных врат outflow_visible=true, даже если мимо участка проходит искусственная помеха у начала координат.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": "ProbeVisibility", "detail.has_mouth": true, "detail.outflow_visible": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Прямой вызов _line_of_sight из корректной абсолютной точки участка к точке выхода на ровной сетке возвращает true.",
+        "expect": [
+          {"match": {"event": "WATER.LINE_OF_SIGHT", "detail.start_x": {"gt": 10000}, "detail.visible": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Пустой ответ Overpass принимается как факт только после того, как его дали все зеркала; ошибка остальных зеркал не позволяет вернуть пустоту.",
+    "source": "src/geosite/water.py → _ask docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если одно зеркало вернуло пустой ответ, а остальные недоступны, _ask не возвращает пустой результат.",
+        "expect": [
+          {"match": {"event": "WATER.HIDDEN", "detail.probe": "AskTestSeen"}, "min": 1},
+          {"none": {"event": "WATER.ASK", "detail.probe": "AskEmptyProbe"}}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Члены водных отношений OSM добавляются как ways; кусок без собственного имени получает имя отношения и ссылку на отношение; слишком далёкие члены не тянутся.",
+    "source": "README.md → Вода (члены отношений); src/geosite/water.py → relation_ways",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Way без имени получает имя отношения «Тест» и _rel=99.",
+        "expect": [
+          {"match": {"event": "WATER.RELATION_WAY", "detail.id": 555, "detail.name": "Тест", "detail.rel": "99"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Ближний член остаётся, далёкий член id=2 отбрасывается.",
+        "expect": [
+          {"match": {"event": "WATER.RELATION_WAY", "detail.id": 1, "detail.name": "Тест"}, "min": 1},
+          {"none": {"event": "WATER.RELATION_WAY", "detail.id": 2, "detail.name": "Тест"}}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "site_between_branches сообщает true, когда рядом с участком есть две противоположные ветви русла, и false, когда ветвь только одна.",
+    "source": "src/geosite/water.py → site_between_branches docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Две ветви по обе стороны от участка дают between_branches=true.",
+        "expect": [
+          {"match": {"event": "WATER.BETWEEN", "detail.between": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Одна ветвь с одной стороны даёт between_branches=false.",
+        "expect": [
+          {"match": {"event": "WATER.BETWEEN", "detail.between": false}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

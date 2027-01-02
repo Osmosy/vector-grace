@@ -1,0 +1,212 @@
+{
+  "REQ-0001": {
+    "text": "Маска воды для поиска островов включает площадные OSM-воды, контуры моря sea_polygons и линии русел с тегом width; линия с width буферизуется на половину ширины по всей длине.",
+    "source": "docstring geosite/islands.py; README.md, раздел «Острова»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия русла с width=60 м, пересекающая остров, создаёт непрерывную водную полосу и разделяет остров на две части.",
+        "expect": [
+          {
+            "match": {
+              "event": "ISLANDS.CALL",
+              "detail.probe_marker": "__PROBE_LINE__",
+              "detail.count": {"eq": 2}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Контуры моря, переданные через sea_polygons, образуют водяное кольцо и дают остров.",
+        "expect": [
+          {
+            "match": {
+              "event": "ISLANDS.CALL",
+              "detail.probe_marker": "__PROBE_SEA__",
+              "detail.count": {"eq": 1}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Остров — связная суша в пределах круга выборки, чей периметр не касается края окна и не менее чем на 90 % граничит с водой; полуостров и суша, упирающаяся в край окна, островом не считаются.",
+    "source": "docstring geosite/islands.py; README.md (инвариант I-16)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Суша, со всех сторон окружённая водяным кольцом, распознаётся как один остров.",
+        "expect": [
+          {
+            "match": {
+              "event": "ISLANDS.CALL",
+              "detail.probe_marker": "__PROBE_RING__",
+              "detail.count": {"eq": 1}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Полуостров, соединённый с внешней сушей, островом не считается.",
+        "expect": [
+          {
+            "match": {
+              "event": "ISLANDS.CALL",
+              "detail.probe_marker": "__PROBE_PENINSULA__",
+              "detail.count": {"eq": 0}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Суша, упирающаяся в границу круга выборки, островом не считается, даже если её прямоугольные координаты не достигают края растровой сетки.",
+        "expect": [
+          {
+            "match": {
+              "event": "MASK.CALL",
+              "detail.probe_marker": "__PROBE_EDGE__",
+              "detail.count": {"eq": 0}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Для острова вычисляются площадь, длина, ширина, вытянутость, азимут оси и положение относительно участка; вытянутый остров имеет вытянутость больше 2, а азимут лежит в диапазоне 0…180°.",
+    "source": "docstring geosite/islands.py; README.md; tests/test_islands.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У острова в кольце воды площадь больше 0,8 км², участок лежит внутри острова, а азимут оси неотрицателен.",
+        "expect": [
+          {
+            "match": {
+              "event": "ISLANDS.ITEM",
+              "detail.probe_marker": "__PROBE_RING__",
+              "detail.area_km2": {"gt": 0.8},
+              "detail.site_inside": true,
+              "detail.axis_azimuth_deg": {"gte": 0.0}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У вытянутого острова вытянутость больше 2.",
+        "expect": [
+          {
+            "match": {
+              "event": "ISLANDS.ITEM",
+              "detail.probe_marker": "__PROBE_LONG__",
+              "detail.elongation": {"gt": 2.0}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Поле ring_of сообщает, какие воды окружают остров; море из sea_polygons учитывается как вода, а остров, окружённый морем, получает sea_share и роль offshore по геометрии.",
+    "source": "README.md (Острова: ring_of, роль по геометрии); docstring geosite/islands.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Остров, окружённый озером из OSM-полигонов, имеет непустой ring_of с водой вида lake.",
+        "expect": [
+          {
+            "match": {
+              "event": "ISLANDS.ITEM",
+              "detail.probe_marker": "__PROBE_RING__",
+              "detail.ring_has_lake": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Остров, окружённый контурами моря, имеет в ring_of воду вида sea, sea_share не меньше 0,85 и роль offshore.",
+        "expect": [
+          {
+            "match": {
+              "event": "ISLANDS.ITEM",
+              "detail.probe_marker": "__PROBE_SEA__",
+              "detail.ring_has_sea": true,
+              "detail.sea_share": {"gte": 0.85},
+              "detail.role_hint": "offshore"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Ширина воды вокруг острова измеряется по маске; искусственный разрез — это узкий канал менее 15 м, а остров в широком водоёме не должен помечаться искусственным разрезом.",
+    "source": "docstring и константы geosite/islands.py; README.md (флаг искусственного разреза 15 м); tests/test_islands.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Остров, окружённый водой шириной около 200 м, не является искусственным разрезом, а измеренная ширина воды больше 15 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "MASK.ITEM",
+              "detail.probe_marker": "__PROBE_WIDE__",
+              "detail.artificial_cut": false,
+              "detail.channel_width_m": {"gt": 15.0}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Суша, разделённая каналом около 10 м, даёт острова с флагом искусственного разреза и шириной канала не больше 15 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "MASK.ITEM",
+              "detail.probe_marker": "__PROBE_NARROW__",
+              "detail.artificial_cut": true,
+              "detail.channel_width_m": {"lte": 15.0}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Подпись острова из OSM place=island|islet, переданная через names, присваивается найденному острову.",
+    "source": "docstring geosite/islands.py (names); tests/test_islands.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Острову в кольце воды присваивается переданная подпись.",
+        "expect": [
+          {
+            "match": {
+              "event": "ISLANDS.ITEM",
+              "detail.probe_marker": "__PROBE_RING__",
+              "detail.name": "__PROBE_RING__"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

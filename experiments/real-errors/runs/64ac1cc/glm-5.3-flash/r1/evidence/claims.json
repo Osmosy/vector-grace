@@ -1,0 +1,115 @@
+{
+  "REQ-0001": {
+    "text": "Куски одной реки в OSM склеиваются в одну линию по нормализованному имени: «River X» и «The X» — один водоток; куски с большим разрывом остаются отдельными линиями; у каждого куска-линии свой uid.",
+    "source": "README.md «Река в OSM разрезана на десятки ways, поэтому линии сначала склеиваются по имени»; docs/calc/rivers.md; тесты test_alias_names_merge, test_merge_gives_unique_uid_per_chunk",
+    "claims": [
+      {"id": "C1", "text": "Алиасы одного водотока склеиваются в одну линию", "expect": [{"match": {"event": "MERGE.ALIAS", "detail.joined": true}, "min": 1}]},
+      {"id": "C2", "text": "Все склеенные линии имеют попарно различные uid", "expect": [{"match": {"event": "MERGE.UIDS", "detail.unique": true}, "min": 1}]},
+      {"id": "C3", "text": "Куски одной реки с разрывом больше порога дают отдельные линии с тем же key, но разными uid", "expect": [
+        {"match": {"event": "MERGE.LINE", "detail.key": "osm-r-river", "detail.lines_same_key": 2}, "min": 1},
+        {"match": {"event": "MERGE.UIDS", "detail.unique": true}, "min": 1}
+      ]}
+    ]
+  },
+  "REQ-0002": {
+    "text": "Теги склейки (приливность, порядок) берутся у куска, ближайшего к участку; без участка остаются только теги, одинаковые у всех кусков.",
+    "source": "README.md «теги для приливности и порядка отрисовки берутся у куска, ближайшего к участку»; тесты test_merge_takes_tags_of_piece_nearest_site, test_merge_without_site_keeps_only_common_tags",
+    "claims": [
+      {"id": "C1", "text": "С участком склейка несёт теги ближайшего куска (tidal=yes у ближнего куска)", "expect": [{"match": {"event": "MERGE.TAGS", "detail.near_ok": true}, "min": 1}]},
+      {"id": "C2", "text": "Без участка общий тег tidal=yes сохраняется, а трубный тег одного куска не распространяется на всю реку", "expect": [{"match": {"event": "MERGE.TAGS", "detail.common_ok": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0003": {
+    "text": "Скрытая вода: hidden_share ≥ 0.8 делает линию culvert и невидимой (visible=false); водоток с малой подземной долей остаётся видимым.",
+    "source": "README.md «труба — свойство всей линии (hidden_share ≥ 0.8), а не ближайшего куска»; тест test_hidden_share_hides_from_visible",
+    "claims": [
+      {"id": "C1", "text": "Линия с hidden_share ≥ 0.8 получает kind=culvert и visible=false", "expect": [{"match": {"event": "MEASURE.DONE", "detail.hidden_share": {"gte": 0.8}, "detail.kind": "culvert", "detail.visible": false, "detail.hidden_ok": true}, "min": 1}]},
+      {"id": "C2", "text": "Линия с hidden_share < 0.8 остаётся видимой", "expect": [{"match": {"event": "MEASURE.DONE", "detail.hidden_share": {"lt": 0.8}, "detail.hidden_ok": true, "detail.visible": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0004": {
+    "text": "Петля признаётся только при выполнении всех трёх условий: ratio ≥ 3, накопленный поворот ≥ 180°, площадь кольца ≥ 0.05·gap²; иначе это изгиб или нет ничего. Положение участка — отдельное поле site_position (inside / outside_convex / outside_concave). Петля ищется только рядом с участком.",
+    "source": "README.md «петля — только при ratio ≥ 3 вместе с этими двумя условиями»; docs/calc/rivers.md; тесты test_loop_circle_neck_positions, test_loop_not_taken_from_far_reach",
+    "claims": [
+      {"id": "C1", "text": "На кольце с перешейком петля найдена, пороги выполнены, is_loop согласован с ratio/turn/area", "expect": [{"match": {"event": "LOOP.DONE", "detail.scenario": "neck", "detail.is_loop": true, "detail.logic_ok": true, "detail.turn_deg": {"gte": 180}, "detail.area_k": {"gte": 0.05}, "detail.ratio": {"gte": 3}}, "min": 1}]},
+      {"id": "C2", "text": "На прямой реке петли нет (функция вернула None)", "expect": [{"match": {"event": "LOOP.NONE"}, "min": 1}]},
+      {"id": "C3", "text": "site_position, когда он написан, — одно из трёх допустимых значений", "expect": [{"match": {"event": "LOOP.DONE", "detail.is_loop": true, "detail.site_position_in_set": true}, "min": 1}]},
+      {"id": "C4", "text": "Петля в 40 км от участка не находится: near-фильтр работает", "expect": [{"match": {"event": "LOOP.NONE", "detail.scenario": "far"}, "min": 1}]}
+    ]
+  },
+  "REQ-0005": {
+    "text": "Водные врата: ширина долины до подъёма борта на 20 м (предел 3 км, width_capped); enclosure = mean(hills)/(width/2); closure_index = enclosure/(1+enclosure); обе стороны в пределе → closure_index null, причина flat_valley; уверенность: low при упоре или enclosure<0.05, high при enclosure≥0.2, иначе medium.",
+    "source": "docs/calc/water_mouth.md (формула и пороги, ТЗ W1); тесты test_mouth_v_valley_high_closure, test_mouth_flat_plane_is_null",
+    "claims": [
+      {"id": "C1", "text": "V-долина со склонами 30°: closure_index ≥ 0.7, борта найдены, формула воспроизводится независимым пересчётом (с допуском на округление выходных полей)", "expect": [{"match": {"event": "MOUTH.DONE", "detail.scenario": "v_valley", "detail.closure_index": {"gte": 0.7}, "detail.capped_sides": 0, "detail.formula_ok": true, "detail.conf_ok": true}, "min": 1}]},
+      {"id": "C2", "text": "Плоскость: closure_index null, причина flat_valley, обе стороны в пределе", "expect": [{"match": {"event": "MOUTH.DONE", "detail.scenario": "flat", "detail.closure_index": {"exists": false}, "detail.closure_reason": "flat_valley", "detail.capped_sides": 2, "detail.flat_ok": true}, "min": 1}]},
+      {"id": "C3", "text": "Уверенность везде согласована с правилом", "expect": [{"match": {"event": "MOUTH.DONE", "detail.conf_ok": true}, "min": 2}]}
+    ]
+  },
+  "REQ-0006": {
+    "text": "Слияния — только между линиями русел (не контурами водоёмов), без слияний реки с самой собой, точки одной пары ближе 50 м схлопываются, на линию не больше 5 ближайших, список отсортирован по расстоянию; общие узлы OSM тоже считаются слиянием.",
+    "source": "README.md «слияний… только между руслами, контуры водоёмов в них не участвуют — E-017»; docs/calc/rivers.md; тесты test_double_crossing_gives_two_confluences, test_near_duplicate_intersections_are_merged, test_confluence_cap_per_line",
+    "claims": [
+      {"id": "C1", "text": "Два пересечения одной пары рек дают ровно две записи", "expect": [{"match": {"event": "CONF.LINE", "detail.name": "XA", "detail.n": 2, "detail.sorted_ok": true}, "min": 1}]},
+      {"id": "C2", "text": "Две почти совпадающие точки пересечения схлопываются в одну", "expect": [{"match": {"event": "CONF.LINE", "detail.name": "YA", "detail.n": 1}, "min": 1}]},
+      {"id": "C3", "text": "Река не сливается сама с собой; на линию не больше 5 записей", "expect": [{"match": {"event": "CONF.AGG", "detail.no_self_ok": true, "detail.cap_ok": true, "detail.sorted_ok": true}, "min": 1}]},
+      {"id": "C4", "text": "Слияние находится на дальнем куске разорванной реки (по uid, не по имени)", "expect": [{"match": {"event": "CONF.LINE", "detail.name": "R", "detail.n": {"gte": 1}}, "min": 1}]}
+    ]
+  },
+  "REQ-0007": {
+    "text": "Вход русла в водоём пишется отдельно (waterbody_links, kind=enters_waterbody), а не как слияние; конец линии внутри контура площади — вход, проверяются оба конца; линия вне полигонов записей не получает.",
+    "source": "README.md «вход русла в водоём пишется отдельно, в waterbody_links»; docs/calc/rivers.md (E-017)",
+    "claims": [
+      {"id": "C1", "text": "Линия, чей конец лежит внутри полигона водоёма, получает запись о входе", "expect": [{"match": {"event": "LINKS.LINE", "detail.name": "Inlet", "detail.n": {"gte": 1}, "detail.kind": "enters_waterbody"}, "min": 1}]},
+      {"id": "C2", "text": "Линия вне полигонов записей о входе не получает (пустой список для её uid)", "expect": [{"match": {"event": "LINKS.LINE", "detail.name": "Lone", "detail.n": 0}, "min": 1}]},
+      {"id": "C3", "text": "Поиск входов вообще выполнялся: записи есть для каждой проверенной линии русла", "expect": [{"match": {"event": "LINKS.LINE"}, "min": 2}]}
+    ]
+  },
+  "REQ-0008": {
+    "text": "Окно обрезки сохраняет границу круга точкой пересечения: край куска лежит на радиусе окна, а не на последнем узле внутри.",
+    "source": "docs/calc/rivers.md; тест test_clip_near_keeps_boundary_points",
+    "claims": [
+      {"id": "C1", "text": "Края обрезанного куска лежат на границе круга с допуском ~1 м", "expect": [{"match": {"event": "CLIP.DONE", "detail.boundary_ok": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0009": {
+    "text": "Приливность: тег OSM у ближайшего куска, иначе таблица известных границ; без широкой выгрузки — reason no_wide_payload, без догадок; с широкой выгрузкой граница ставится на русло и сравниваются расстояния вдоль него (source known_limit).",
+    "source": "README.md «приливность: тег OSM tidal, иначе таблица…; нет данных — null, без догадок»; тест test_tidal_resolved_from_wide_payload",
+    "claims": [
+      {"id": "C1", "text": "Река из таблицы приливов без широкой выгрузки: tidal=null и причина no_wide_payload", "expect": [{"match": {"event": "TIDAL.REACH", "detail.name": "River Thames", "detail.tidal": {"exists": false}, "detail.reason": "no_wide_payload"}, "min": 1}]},
+      {"id": "C2", "text": "С широкой выгрузкой участок ниже границы прилива (Теддингтон) признан приливным по таблице (known_limit), без причины", "expect": [{"match": {"event": "TIDAL.REACH", "detail.name": "River Thames", "detail.tidal": true, "detail.source": "known_limit", "detail.reason": {"exists": false}}, "min": 1}]}
+    ]
+  },
+  "REQ-0010": {
+    "text": "I-07b: совпадение гор входа и выхода у видимой воды объясняется причиной (петля / короткий кусок / касательная / вне круга выборки); для «вне круга выборки» горы, направление и уверенность не пишутся вовсе.",
+    "source": "docs/calc/invariants.md I-07a/I-07b (E-020); тест test_i07b_short_course_is_warning_not_violation",
+    "claims": [
+      {"id": "C1", "text": "Русло целиком вне круга 2 км: in_mountain и flow_chosen не пишутся, причина «вне круга выборки» записана", "expect": [{"match": {"event": "MEASURE.DONE", "detail.same_reason": "вне круга выборки", "detail.in_mountain": {"exists": false}, "detail.flow_chosen": {"exists": false}, "detail.outcircle_ok": true}, "min": 1}]},
+      {"id": "C2", "text": "Причина, когда записана, — одна из четырёх допустимых, и уверенность при ней понижена до low (кроме «вне круга»)", "expect": [{"match": {"event": "MEASURE.DONE", "detail.same_reason_in_set": true, "detail.reason_conf_ok": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0011": {
+    "text": "Одна река — одна запись: остаётся кусок с наибольшим покрытием русла в радиусе участка (при равенстве — ближайший), число кусков пишется в pieces, hidden_share берётся максимальным по кускам; группы — имя и вид геометрии.",
+    "source": "README.md «у реки одна запись, слияния собираются по всем её кускам»; docs/calc/rivers.md (E-014, Кингстон)",
+    "claims": [
+      {"id": "C1", "text": "После схлопывания у каждой пары (имя, геометрия) осталась одна запись, покрытие выбранного куска не меньше остальных", "expect": [{"match": {"event": "ONE.DONE", "detail.unique_ok": true, "detail.coverage_ok": true}, "min": 1}]},
+      {"id": "C2", "text": "Русло (line) и берег с тем же именем (area) не вытесняют друг друга", "expect": [{"match": {"event": "ONE.DONE", "detail.geom_separated_ok": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0012": {
+    "text": "Направление течения выбирается по правилам 0–5 с парной уверенностью: 0 canal/culvert — нет течения; 1 явный тег; 2 приливная река; 3 рельеф согласен (snr≥3); 4 рельеф против; 5 рельеф молчит; уверенность: high/medium/low по правилу.",
+    "source": "README.md «пять правил выбора, в пакете flow_chosen, flow_rule, flow_confidence»; docs/calc/rivers.md",
+    "claims": [
+      {"id": "C1", "text": "Для каждого измеренного русла flow_rule в 0…5 и уверенность согласована с правилом", "expect": [{"match": {"event": "MEASURE.DONE", "detail.flow_ok": true}, "min": 3}]},
+      {"id": "C2", "text": "Приливная река с тегом tidal получает правило 2, уверенность medium", "expect": [{"match": {"event": "MEASURE.DONE", "detail.flow_rule": 2, "detail.flow_confidence": "medium"}, "min": 1}]}
+    ]
+  },
+  "REQ-0013": {
+    "text": "Куски рек из отношений OSM: кусок без своего имени получает имя отношения; куски дальше 2.5 радиуса от участка выбрасываются.",
+    "source": "README.md «кусок без своего имени получает имя отношения»; тесты test_relation_ways_take_name_from_relation, test_relation_ways_drop_far_members",
+    "claims": [
+      {"id": "C1", "text": "Безымянный кусок получил имя отношения и пометку _rel", "expect": [{"match": {"event": "REL.DONE", "detail.named_ok": true, "detail.n": {"gte": 1}}, "min": 1}]},
+      {"id": "C2", "text": "Дальний кусок отброшен: все вернувшиеся куски в пределах 2.5 радиуса", "expect": [{"match": {"event": "REL.DONE", "detail.near_ok": true}, "min": 1}]}
+    ]
+  }
+}

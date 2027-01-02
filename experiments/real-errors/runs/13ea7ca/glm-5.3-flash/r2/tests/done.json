@@ -1,0 +1,27 @@
+{
+ "case": "13ea7ca",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_bend_kind_bend_for_ratio_below_loop_threshold: упал (AssertionError)",
+  "test_mouth_hill_height_is_max_over_profile_not_threshold_point: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  1,
+  1,
+  2
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 142414,
+  "completion_tokens": 23909
+ },
+ "seconds": 341
+}

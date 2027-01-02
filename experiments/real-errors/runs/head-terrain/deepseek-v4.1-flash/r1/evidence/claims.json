@@ -1,0 +1,477 @@
+{
+  "REQ-0001": {
+    "text": "polar_frame возвращает для каждого пикселя расстояние и истинный азимут от точки участка; в UTM учитывается сходимость меридианов, в азимутальной проекции поправка нулевая.",
+    "source": "src/geosite/terrain.py: polar_frame docstring; README, раздел «Азимуты истинные»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При явно заданной поправке азимут и расстояние до пикселя совпадают с независимо посчитанными по координатам сетки.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.POLAR",
+              "detail.explicit_offset": true,
+              "detail.bearing_ok": true,
+              "detail.dist_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.POLAR",
+              "detail.explicit_offset": true,
+              "detail.bearing_ok": false
+            }
+          },
+          {
+            "none": {
+              "event": "TERRAIN.POLAR",
+              "detail.explicit_offset": true,
+              "detail.dist_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Без явной поправки на небольшой UTM-сетке азимут пикселя совпадает с истинным геодезическим азимутом.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.POLAR",
+              "detail.small_grid": true,
+              "detail.explicit_offset": false,
+              "detail.default_true_az_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.POLAR",
+              "detail.small_grid": true,
+              "detail.explicit_offset": false,
+              "detail.default_true_az_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "sector_slice корректно отбирает точки полуинтервального сектора, в том числе при переходе через 360°.",
+    "source": "src/geosite/terrain.py: sector_slice docstring; README, «24 горы»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для сектора 352.5°…7.5° точки у 359°, 0° и 5° входят в сектор, а 7.5° и 180° не входят.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.SLICE",
+              "detail.has_wrap": true,
+              "detail.all_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.SLICE",
+              "detail.has_wrap": true,
+              "detail.all_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "mountain_sectors даёт 24 горы по 15° и кольца с максимумом, средним превышением, углом горизонта, долей возвышенностей и азимутом максимального луча; пустые пиксели не считаются нулём, а дают null и void_share.",
+    "source": "README, «Что именно считается / 24 горы»; src/geosite/terrain.py: mountain_sectors и комментарии G4.4/S5",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат всегда содержит 24 горы в каноническом порядке и по одному кольцу на каждый запрошенный интервал.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.SECTORS",
+              "detail.dims_ok": true,
+              "detail.names_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.SECTORS",
+              "detail.dims_ok": false
+            }
+          },
+          {
+            "none": {
+              "event": "TERRAIN.SECTORS",
+              "detail.names_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Числовые метрики колец согласованы: max не меньше mean, доли лежат в 0…1, а азимут горизонта находится внутри своего 15-градусного сектора.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.SECTORS",
+              "detail.metrics_sane": true,
+              "detail.horizon_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.SECTORS",
+              "detail.metrics_sane": false
+            }
+          },
+          {
+            "none": {
+              "event": "TERRAIN.SECTORS",
+              "detail.horizon_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Кольцо, целиком состоящее из пустот, имеет null вместо высот и долю возвышенностей, а не нулевые измерения.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.SECTORS",
+              "detail.full_void_count": {"gt": 0},
+              "detail.void_null_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.SECTORS",
+              "detail.full_void_count": {"gt": 0},
+              "detail.void_null_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Четыре духа считаются от оси участка: спереди — по фасаду, сзади — противоположно фасаду, слева — на 90° против часовой стрелки от фасада, справа — на 90° по часовой; left_vs_right равен разнице высот слева и справа.",
+    "source": "README, «Четыре духа»; src/geosite/terrain.py: four_spirits docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Холм на востоке при фасаде на север попадает вправо, а при фасаде на юг — влево.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.SPIRITS",
+              "detail.facing_deg": 0,
+              "detail.right_rel_elev_m": {"gt": 50},
+              "detail.left_lt_right": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "TERRAIN.SPIRITS",
+              "detail.facing_deg": 180,
+              "detail.left_rel_elev_m": {"gt": 50},
+              "detail.left_gt_right": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Холм на юге при фасаде на север попадает в спину и не попадает вперёд.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.SPIRITS",
+              "detail.facing_deg": 0,
+              "detail.back_rel_elev_m": {"gt": 50},
+              "detail.front_rel_elev_m": {"lt": 5}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Структура ответа и разница left_vs_right согласованы с полями сторон; непрерывность лежит в 0…1, расстояние не превышает мезо-охват.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.SPIRITS",
+              "detail.metrics_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.SPIRITS",
+              "detail.metrics_ok": false
+            }
+          },
+          {
+            "none": {
+              "event": "TERRAIN.SPIRITS",
+              "detail.lv_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Драконья жила — восхождение от точки до локального максимума: длина пути соответствует фактическим шагам, перепад и вершина согласованы, изгибы и сёдла неотрицательны; при отсутствии подъёма допускаются только несколько плоских шагов, а не спуск и не блуждание.",
+    "source": "README, «Драконья жила»; src/geosite/terrain.py: dragon_vein docstring и комментарий о «плоских» шагах",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Путь начинается в точке участка, length_km равен сумме длин сегментов пути, drop_m согласован с peak_elev и z0, а bends/saddles неотрицательны.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.VEIN",
+              "detail.path_first_ok": true,
+              "detail.length_consistent": true,
+              "detail.drop_consistent": true,
+              "detail.nonnegative": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.VEIN",
+              "detail.path_first_ok": false
+            }
+          },
+          {
+            "none": {
+              "event": "TERRAIN.VEIN",
+              "detail.length_consistent": false
+            }
+          },
+          {
+            "none": {
+              "event": "TERRAIN.VEIN",
+              "detail.drop_consistent": false
+            }
+          },
+          {
+            "none": {
+              "event": "TERRAIN.VEIN",
+              "detail.nonnegative": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если рядом с точкой есть заметно более высокая точка, жила поднимается, а не заканчивается с нулевым или отрицательным перепадом.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.VEIN",
+              "detail.rising_neighbor": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.VEIN",
+              "detail.rising_neighbor": true,
+              "detail.drop_m": {"lte": 0}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "На плоской равнине жила не уходит дальше разрешённых нескольких плоских шагов.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.VEIN",
+              "detail.flat_local_max": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.VEIN",
+              "detail.flat_local_max": true,
+              "detail.length_km": {"gt": 2.1}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "В локальном максимуме с пологим спуском меньше метра на шаг жила не должна уходить вниз или осциллировать: допустимы лишь плоские шаги, длина не больше предела плоских шагов и перепад не отрицательный.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.VEIN",
+              "detail.soft_local_max": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.VEIN",
+              "detail.soft_local_max": true,
+              "detail.length_km": {"gt": 2.1}
+            }
+          },
+          {
+            "none": {
+              "event": "TERRAIN.VEIN",
+              "detail.soft_local_max": true,
+              "detail.drop_m": {"lt": -0.1}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "point_description измеряет уклон, экспозицию и форму места; если окрестность не измерена, форма обязана быть «не измерено», а не «склон» или «плоско»; точка вне сетки получает «вне сетки».",
+    "source": "README, «Точка»; src/geosite/terrain.py: point_description и комментарий S5",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Единственный измеренный пиксель без измеренных соседей не даёт уклона и формы склона/плоскости: форма должна быть «не измерено».",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.POINT",
+              "detail.single_measured_pixel": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.POINT",
+              "detail.single_measured_pixel": true,
+              "detail.shape": {"ne": "не измерено"}
+            }
+          },
+          {
+            "none": {
+              "event": "TERRAIN.POINT",
+              "detail.single_measured_pixel": true,
+              "detail.slope_present": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На плоскости, падающей к югу с уклоном 0.2, point_description даёт склон около 11.3° и экспозицию около 180°.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.POINT",
+              "detail.shape": "склон",
+              "detail.slope_deg": {"gt": 10},
+              "detail.south_aspect_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Точка далеко за пределами сетки получает форму «вне сетки».",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.POINT",
+              "detail.outside_grid": true,
+              "detail.shape": "вне сетки"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "measure_site собирает полный замер рельефа; если высота точки не измерена из-за пустоты DEM, четыре духа и драконья жила не считаются, dragon_vein равен null, а причина пишется в terrain_notes.",
+    "source": "src/geosite/terrain.py: measure_site, комментарий E-031; README о пустотах и неполноте пакета",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При измеренной высоте результат содержит 24 сектора, описание точки и блок драконьей жилы.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.MEASURE",
+              "detail.normal_result_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При не измеренной высоте точки четыре духа не вычисляются вовсе.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.MEASURE",
+              "detail.point_unmeasured": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.MEASURE",
+              "detail.point_unmeasured": true,
+              "detail.has_four_spirits": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При не измеренной высоте точки dragon_vein равен null, а в terrain_notes есть причина про не измеренную высоту точки.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.MEASURE",
+              "detail.point_unmeasured": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TERRAIN.MEASURE",
+              "detail.point_unmeasured": true,
+              "detail.dragon_vein_is_none": false
+            }
+          },
+          {
+            "none": {
+              "event": "TERRAIN.MEASURE",
+              "detail.point_unmeasured": true,
+              "detail.has_dem_note": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

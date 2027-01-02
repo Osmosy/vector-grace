@@ -1,0 +1,216 @@
+{
+  "REQ-0100": {
+    "text": "Валидатор пакета: каждый испорченный инвариант должен называться своим кодом (I-01…I-12), чистый пакет не даёт нарушений.",
+    "source": "src/geosite/validate.py (docstring, CODES), README «Защита от неверных расчётов»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На чистом базовом пакете validate не возвращает ни одного нарушения.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.scenario": "clean", "detail.n": {"eq": 0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Отрицательное nearest_m даёт код I-02.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "neg_nearest", "detail.code": {"eq": "I-02"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Недопустимое имя горы и азимут вне [0,360) дают I-01.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "bad_mountain", "detail.code": {"eq": "I-01"}}, "min": 1},
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "bad_azimuth", "detail.code": {"eq": "I-01"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Отсутствие algo и версии модуля даёт I-11.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "no_algo", "detail.code": {"eq": "I-11"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "flow_chosen без flow_rule даёт I-08.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "no_flow_rule", "detail.code": {"eq": "I-08"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "Дубль слияния (та же река, расстояние отличается меньше 50 м) даёт I-06; два слияния на расстояниях ≥50 м друг от друга — не дают.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "dup_confluence", "detail.code": {"eq": "I-06"}}, "min": 1},
+          {"none": {"event": "VALIDATE.VIOL", "detail.scenario": "two_confluences", "detail.code": {"eq": "I-06"}}}
+        ]
+      },
+      {
+        "id": "C7",
+        "text": "Высота вне диапазона [-430, 8850] даёт I-09; расхождение с DEM больше 1 м при переданном dem_point — тоже.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "bad_elev", "detail.code": {"eq": "I-09"}}, "min": 1},
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "dem_mismatch", "detail.code": {"eq": "I-09"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C8",
+        "text": "flow_confidence = low без предупреждения в quality.warnings даёт I-10; с предупреждением — не даёт.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "low_conf_no_warn", "detail.code": {"eq": "I-10"}}, "min": 1},
+          {"none": {"event": "VALIDATE.VIOL", "detail.scenario": "low_conf_warned", "detail.code": {"eq": "I-10"}}}
+        ]
+      },
+      {
+        "id": "C9",
+        "text": "Несколько испорченных инвариантов сообщаются вместе, а не по одному.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.scenario": "multi", "detail.n": {"gte": 2}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0200": {
+    "text": "Петля воды определяется парой условий: ratio ≥ 3 И участок внутри контура (site_inside). Пакет, где loop есть, но site_inside=false, внутренне противоречив и должен ловиться инвариантом I-05.",
+    "source": "README «Вода», строка «петля — только при ratio ≥ 3 и участок внутри контура (site_inside), иначе bend_kind: bend»; код инварианта I-05 «петля без критерия отношения»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "loop с ratio < 3 даёт I-05.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "loop_small_ratio", "detail.code": {"eq": "I-05"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "loop с ratio ≥ 3, но site_inside = false не является петлёй по определению — валидатор обязан дать I-05.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "loop_outside", "detail.code": {"eq": "I-05"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "loop с ratio ≥ 3 и site_inside = true — корректная петля, I-05 не возникает.",
+        "expect": [
+          {"none": {"event": "VALIDATE.VIOL", "detail.scenario": "loop_ok", "detail.code": {"eq": "I-05"}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0300": {
+    "text": "Водные врата: если обе стороны замера упёрлись в предел (capped_sides = 2), closure_index обязан быть null с причиной flat_valley; индекс, заданный при упёртом замере, — нарушение I-04. Нулевые ширина/высоты бортов при флаге предела — нарушение I-12.",
+    "source": "docs/calc/water_mouth.md п.2 и п.6; validate.py CODES I-04, I-12",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "closure_index задан при width_capped=true и capped_sides=2 → I-04.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "capped2_index", "detail.code": {"eq": "I-04"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Условие «обе стороны упёрлись» определяется capped_sides=2 даже без флага width_capped: заданный closure_index всё равно нарушение I-04.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "capped2_no_flag", "detail.code": {"eq": "I-04"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "closure_index = 0 при флаге предела → I-12.",
+        "expect": [
+          {"match": {"event": "VALIDATE.VIOL", "detail.scenario": "zero_closure_capped", "detail.code": {"eq": "I-12"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Одна упёршаяся сторона с малым индексом (Лондон: 0.01, low) — не нарушение.",
+        "expect": [
+          {"none": {"event": "VALIDATE.VIOL", "detail.scenario": "london_like_mouth", "detail.code": {"in": ["I-04", "I-12"]}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0400": {
+    "text": "Скрытая вода: теги culvert / covered / underground дают kind: culvert в объекте воды пакета — как бы ни был выражен исходный вид.",
+    "source": "README «Вода», строка «Скрытая вода | culvert, covered, underground → kind: culvert»; README также сообщает, что в пакете Лондона 38 скрытых (culvert)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "WaterMetrics с kind='culvert' даёт WaterObject с kind='culvert'.",
+        "expect": [
+          {"match": {"event": "WATER.OBJ", "detail.kind_in": "culvert", "detail.kind_out": "culvert"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "WaterMetrics с kind='underground' (та же скрытая вода по README) должен дать kind='culvert', а не подмену на 'lake'.",
+        "expect": [
+          {"match": {"event": "WATER.OBJ", "detail.kind_in": "underground", "detail.kind_out": "culvert"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0500": {
+    "text": "Направление течения в пакете: поля flow_chosen, flow_rule, flow_confidence обязаны присутствовать в WaterObject, собранном из измерений.",
+    "source": "README «Вода»: «пять правил выбора, в пакете flow_chosen, flow_rule, flow_confidence»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если измерение дало flow_chosen/flow_rule/flow_confidence, собранный WaterObject их несёт.",
+        "expect": [
+          {"match": {"event": "WATER.OBJ", "detail.flow_chosen_kept": true, "detail.flow_rule_kept": true, "detail.flow_conf_kept": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0600": {
+    "text": "Водные врата в пакете: при упоре замера в предел в WaterMouth сохраняются width_capped и причина (closure_reason), при flat_valley closure_index = null.",
+    "source": "README «Вода»: «width_capped и null с причиной flat_valley»; docs/calc/water_mouth.md п.6–7 (closure_reason, closure_confidence)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "WaterMouth, собранный из измерения с width_capped/capped_sides/closure_reason, сохраняет эти поля (иначе I-04/I-12 в собранном пакете непроверяемы).",
+        "expect": [
+          {"match": {"event": "WATER.OBJ", "detail.mouth_capped_kept": true, "detail.mouth_reason_kept": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0700": {
+    "text": "Доля воды по секторам: 24 сектора по 15°, гора 子 центрирована на севере (352.5°…7.5°, через ноль); доля — доля пикселей воды в кольце, значение в [0,1].",
+    "source": "README «Что именно считается» (24 горы, границы 子); water_pack.sector_water_share",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Вода на азимутах 353° и 3° попадает в сектор 子 (сектор через ноль); вода на 10° — в соседний сектор, не в 子.",
+        "expect": [
+          {"match": {"event": "WATER.SHARE", "detail.scenario": "wrap", "detail.zi": {"gt": 0.0}, "detail.north10_in_zi": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Все доли в [0,1] и при полном отсутствии воды равны 0.",
+        "expect": [
+          {"match": {"event": "WATER.SHARE", "detail.scenario": "empty", "detail.all_in_01": true, "detail.all_zero": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0800": {
+    "text": "Растр воды: линии водотоков и замкнутые полигоны дают ненулевую маску на сетке рельефа; без фигур маска пустая.",
+    "source": "README «Вода» (маска OSM по сетке); water_pack.water_mask docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия, проходящая через центры пикселей сетки, даёт mask_sum > 0; пустой список фигур — mask_sum = 0.",
+        "expect": [
+          {"match": {"event": "WATER.MASK", "detail.scenario": "line", "detail.mask_sum": {"gt": 0}}, "min": 1},
+          {"match": {"event": "WATER.MASK", "detail.scenario": "empty", "detail.mask_sum": {"eq": 0}}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

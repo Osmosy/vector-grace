@@ -1,0 +1,395 @@
+{
+  "REQ-0001": {
+    "text": "Петля русла фиксируется только при отношении длины к разрыву не меньше 3, повороте не меньше 180° и площади кольца не меньше 0.05·gap²; иначе это не петля.",
+    "source": "README.md, раздел «Что именно считается», пункт «Излучина»; src/geosite/water.py, docstring _detect_loop",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В логе есть хотя бы одна распознанная петля, и нет ни одной распознанной петли, нарушающей хотя бы один из трёх объявленных порогов.",
+        "expect": [
+          {
+            "match": {
+              "event": "LOOP.DETECT.CHECK",
+              "detail.loop_true": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "LOOP.DETECT.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Уверенность петли определяется по худшему запасу относительно трёх порогов: меньше 10 % — low, до 30 % — medium, дальше — high.",
+    "source": "src/geosite/water.py, docstring loop_confidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого вызова loop_confidence записанная уверенность совпадает с правилом по минимальному относительному запасу.",
+        "expect": [
+          {
+            "match": {
+              "event": "LOOP.CONF.CHECK",
+              "detail.loop_conf": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "LOOP.CONF.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Водные врата считают ширину и высоты бортов, enclosure = mean(left_hill_m, right_hill_m) / (width_m / 2), closure_index = enclosure / (1 + enclosure); при двух упёршихся сторонах closure_index равен null с причиной flat_valley, при любом упоре уверенность low.",
+    "source": "docs/calc/water_mouth.md, разделы «Формула и пороги» и «Предел замера»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В логе нет водных врат с нарушенной формулой enclosure/closure_index, неверным признаком width_capped, неверной причиной flat_valley или неверной уверенностью по правилам документа.",
+        "expect": [
+          {
+            "match": {
+              "event": "MOUTH.CHECK",
+              "detail.has_result": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "MOUTH.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Длина русла в круге радиуса radius_m измеряется как длина части ломаной, реально лежащей внутри круга.",
+    "source": "src/geosite/water.py, docstring _coverage_m",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На контрольном отрезке, пересекающем круг и имеющем оба конца снаружи, измеренная длина совпадает с длиной хорды внутри круга.",
+        "expect": [
+          {
+            "match": {
+              "event": "COVERAGE.CHECK",
+              "detail.marker": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "COVERAGE.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Пересечения ломаной с окружностью находятся для каждого отрезка, включая отрезок, оба конца которого лежат вне окружности, но сам отрезок проходит сквозь неё.",
+    "source": "src/geosite/water.py, docstring _crossings_with_circle",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На контрольном отрезке от −20000 до +20000 м при радиусе 8000 м найдены две точки пересечения.",
+        "expect": [
+          {
+            "match": {
+              "event": "CROSSINGS.CHECK",
+              "detail.marker": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "CROSSINGS.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Обрезка ломаной по кругу сохраняет участок внутри круга с точками пересечения на границе, даже если ни один исходный узел не лежит внутри круга.",
+    "source": "src/geosite/water.py, docstring clip_near",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Контрольный отрезок от −20000 до +20000 м при окне 12000 м даёт один кусок с границами на ±12000 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLIP.CHECK",
+              "detail.marker": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "CLIP.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Видимость ухода воды — прямая видимость по рельефу из точки участка с глазом 2 м до точки выхода воды; при наличии сетки рельефа и водных врат результат должен быть определён, а не отсутствовать из-за неверной точки старта.",
+    "source": "README.md, таблица воды, строка «Видимость ухода воды»; src/geosite/water.py, measure_feature и _line_of_sight",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На контрольном ровном DEM с руслом, пересекающим круг 8 км, водные врата существуют, а outflow_visible не равен null.",
+        "expect": [
+          {
+            "match": {
+              "event": "MEASURE.CHECK",
+              "detail.visibility_marker": true,
+              "detail.has_mouth": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "MEASURE.CHECK",
+              "detail.visibility_marker": true,
+              "detail.visibility_missing": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "При очистке пакета явные null в полях, где null является ответом, сохраняются, а null в прочих полях и пустые списки/словари удаляются.",
+    "source": "src/geosite/pack.py, docstring _prune и константа KEEP_NULL",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого словаря, переданного в _prune, наличие ключей после очистки совпадает с правилом KEEP_NULL и удаления пустых контейнеров.",
+        "expect": [
+          {
+            "match": {
+              "event": "PRUNE.CHECK"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "PRUNE.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Сериализация пакета оставляет валидный JSON и сохраняет все объекты воды без изменения их числа.",
+    "source": "src/geosite/pack.py, docstring _dump_pack",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для пакета с двумя объектами воды результат _dump_pack разбирается как JSON и содержит два объекта воды.",
+        "expect": [
+          {
+            "match": {
+              "event": "DUMP.CHECK",
+              "detail.has_water": true,
+              "detail.ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "DUMP.CHECK",
+              "detail.ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Если фасад не задан, ось по модели направляет спину к горе с наибольшим максимумом в кольце 2–8 км мезо-охвата, а фасад — на 180° от неё.",
+    "source": "README.md, раздел «Использование»; src/geosite/cli.py, docstring _model_facing",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Рассчитанный фасад совпадает с противоположным направлением к найденной по кольцу 2–8 км горе, и причина содержит имя этой горы.",
+        "expect": [
+          {
+            "match": {
+              "event": "FACING.CHECK",
+              "detail.model_case": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "FACING.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Труба — свойство всей линии: hidden_share равна доле скрытой длины; при hidden_share не меньше 0.8 водоток получает kind culvert и visible false.",
+    "source": "README.md, таблица воды, строка «Скрытая вода»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для составной линии из скрытого и открытого кусков зафиксированная hidden_share равна отношению скрытой длины к полной.",
+        "expect": [
+          {
+            "match": {
+              "event": "MERGE.HIDDEN.CHECK",
+              "detail.hidden_marker": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "MERGE.HIDDEN.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Линия с hidden_share не меньше 0.8 при измерении получает kind culvert и visible false.",
+        "expect": [
+          {
+            "match": {
+              "event": "MEASURE.CHECK",
+              "detail.hidden_marker": true,
+              "detail.kind": "culvert",
+              "detail.visible": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "MEASURE.CHECK",
+              "detail.hidden_marker": true,
+              "detail.hidden_bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Поля с эвристикой сопровождаются парной уверенностью: flow_chosen — flow_confidence, water_mouth.closure_index и enclosure — water_mouth.closure_confidence.",
+    "source": "docs/calc/invariants.md, инвариант I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Среди измеренных водных объектов нет записи с flow_chosen без flow_confidence и нет водных врат с closure_index или enclosure без closure_confidence.",
+        "expect": [
+          {
+            "match": {
+              "event": "MEASURE.CHECK"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "MEASURE.CHECK",
+              "detail.i10_bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "Слияния на один водоток ограничены max_per_line, отсортированы по расстоянию и не выходят за радиус поиска.",
+    "source": "src/geosite/water.py, docstring find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В каждом результате find_confluences списки слияний не длиннее max_per_line, отсортированы по dist_m и содержат только dist_m не больше radius_m.",
+        "expect": [
+          {
+            "match": {
+              "event": "CONF.CHECK"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "CONF.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "Сохранённый ответ Overpass читается как gzip по магии файла, даже если расширение файла не .gz.",
+    "source": "src/geosite/cli.py, docstring _load_osm_file",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Gzip-файл с именем magic_gzip.json успешно прочитан и содержит элементы ответа Overpass.",
+        "expect": [
+          {
+            "match": {
+              "event": "OSM.FILE.CHECK",
+              "detail.magic_case": true,
+              "detail.elements_count": {
+                "gt": 0
+              }
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0015": {
+    "text": "Водотоком считается только линейная геометрия вида river, stream, canal или culvert; площадной контур водоёма водотоком не является.",
+    "source": "src/geosite/water.py, docstring is_watercourse; E-018",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат is_watercourse совпадает с правилом geom == line и kind из {river, stream, canal, culvert}.",
+        "expect": [
+          {
+            "match": {
+              "event": "COURSE.CHECK"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "COURSE.CHECK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

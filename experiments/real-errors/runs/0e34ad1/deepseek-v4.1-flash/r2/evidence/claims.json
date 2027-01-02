@@ -1,0 +1,235 @@
+{
+  "REQ-0001": {
+    "text": "Кусочки одного именованного водотока из OSM перед измерением склеиваются в линию: подряд идущие куски с разрывом не более 150 м должны принадлежать одной линии независимо от того, к какому концу уже собранной цепочки они примыкают; куски с большим разрывом, разные имена и анонимные куски не склеиваются.",
+    "source": "README.md, раздел «Вода» (склейка ways по имени); src/geosite/water.py, merge_by_name и её docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Непрерывная цепочка именованных кусков, у которой куски примыкают к обоим концам самого длинного куска, должна дать одну MergedLine.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.has_named": true}, "min": 1},
+          {"none": {"event": "WATER.MERGE", "detail.split_connected": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Куски с разрывом больше допустимого не должны сливаться в одну линию.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.n_input": {"gte": 2}}, "min": 1},
+          {"none": {"event": "WATER.MERGE", "detail.overmerged": true}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Анонимные куски не склеиваются между собой.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.has_anonymous": true}, "min": 1},
+          {"none": {"event": "WATER.MERGE", "detail.anonymous_overmerged": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Вода с тегами tunnel=culvert, covered=yes/culvert или location=underground распознаётся как скрытая, а измеренная такая вода имеет kind=culvert.",
+    "source": "README.md, таблица «Вода» (скрытая вода); src/geosite/water.py, is_hidden и поле WaterMetrics.kind",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Признак скрытой воды определяется именно по перечисленным тегам и не срабатывает на обычной воде.",
+        "expect": [
+          {"match": {"event": "WATER.HIDDEN", "detail.expected_hidden": true, "detail.recognized": true}, "min": 1},
+          {"none": {"event": "WATER.HIDDEN", "detail.expected_hidden": true, "detail.recognized": false}},
+          {"none": {"event": "WATER.HIDDEN", "detail.expected_hidden": false, "detail.recognized": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если входная вода скрыта, результат измерения имеет kind=culvert.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.hidden_expected": true, "detail.hidden_kind_ok": true}, "min": 1},
+          {"none": {"event": "WATER.MEASURE", "detail.hidden_expected": true, "detail.hidden_kind_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Для 來水/去水 находились точки входа и выхода русла из круга заданного радиуса: пересечение с окружностью должно обнаруживаться на каждом отрезке ломаной, который реально пересекает окружность.",
+    "source": "README.md, таблица «Вода» (來水 / 去水: азимуты входа и выхода из круга 2 км); src/geosite/water.py, _crossings_with_circle",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Отрезок, оба конца которого лежат снаружи окружности, но сам отрезок проходит сквозь неё, даёт две точки пересечения.",
+        "expect": [
+          {"match": {"event": "WATER.CIRCLE", "detail.radius_m": 2000.0, "detail.expected_count": 2}, "min": 1},
+          {"none": {"event": "WATER.CIRCLE", "detail.missing_crossings": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Возвращённые точки пересечения лежат на заданной окружности.",
+        "expect": [
+          {"match": {"event": "WATER.CIRCLE", "detail.radius_m": {"exists": true}}, "min": 1},
+          {"none": {"event": "WATER.CIRCLE", "detail.off_circle": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Ближайшее расстояние до русла измеряется до ломаной в метрах; сторона участка относительно центра кривизны даёт inner/outer вместе с радиусом кривизны, а прямой участок у участка распознаётся как прямой.",
+    "source": "README.md, таблица «Вода» (ближайшее расстояние, обнимает/отворачивается, прямой участок); поля WaterMetrics nearest_m, bend, curvature_radius_m, straight_at_site",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Поле nearest_m совпадает с независимо посчитанным расстоянием от участка до сегментов русла.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.nearest_expected_m": {"exists": true}}, "min": 1},
+          {"none": {"event": "WATER.MEASURE", "detail.nearest_mismatch": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Прямое русло даёт straight_at_site=true; дуга вокруг участка — bend=inner, дуга с центром по другую сторону от участка — bend=outer, с ненулевым радиусом.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.feature_name": "PROBE_STRAIGHT", "detail.straight_at_site": true}, "min": 1},
+          {"match": {"event": "WATER.MEASURE", "detail.feature_name": "PROBE_INNER", "detail.bend": "inner", "detail.curvature_radius_m": {"gt": 500}}, "min": 1},
+          {"match": {"event": "WATER.MEASURE", "detail.feature_name": "PROBE_OUTER", "detail.bend": "outer", "detail.curvature_radius_m": {"gt": 500}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Слияния разных водотоков находятся как пересечения их линий; каждая запись слияния содержит расстояние до участка и гору (азимут) без отсутствующих полей и без расстояний за пределами заданного радиуса.",
+    "source": "README.md, таблица «Вода» (слияния); src/geosite/water.py, find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На перекрещивающихся водотоках слияние найдено, а записи о слияниях корректны.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE", "detail.reported": {"gt": 0}}, "min": 1},
+          {"none": {"event": "WATER.CONFLUENCE", "detail.bad_entry": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Излучина распознаётся, если две части русла разнесены по длине не менее чем на 1.5 км и сближаются меньше порога; для найденной петли сообщается, лежит ли участок внутри неё.",
+    "source": "README.md, таблица «Вода» (излучина); src/geosite/water.py, _detect_loop",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Петля U-образной формы распознаётся, а прямая линия не распознаётся как петля.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.expected_detected": true, "detail.detected": true}, "min": 1},
+          {"match": {"event": "WATER.LOOP", "detail.detected": false}, "min": 1},
+          {"none": {"event": "WATER.LOOP", "detail.mismatch": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если участок находится внутри обнаруженной петли, site_inside=true.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.site_inside": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Признак between_branches истинен, когда около участка есть две ветви русла примерно с противоположных направлений, и ложен для одной односторонней ветви.",
+    "source": "src/geosite/water.py, site_between_branches и поле between_branches; README.md, описание излучины и ветвей русла",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Две ветви по разные стороны участка дают between_branches=true.",
+        "expect": [
+          {"match": {"event": "WATER.BETWEEN", "detail.between_branches": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Одна ветвь с одной стороны участка даёт between_branches=false.",
+        "expect": [
+          {"match": {"event": "WATER.BETWEEN", "detail.between_branches": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Водные врата измеряют долину в точке выхода воды из круга 8 км: ширина берётся поперёк локального течения в точке выхода, сообщаются высоты бортов, а closure_index считается по ширине как 1 − ширина / 4 км.",
+    "source": "README.md, таблица «Вода» (водные врата); src/geosite/water.py, _water_mouth и поле water_mouth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На изогнутом русле ширина долины измеряется поперёк локального направления русла в точке выхода, а не поперёк вектора от ближайшей к участку точки до выхода.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.mouth_width_expected_m": {"gt": 0}}, "min": 1},
+          {"none": {"event": "WATER.MEASURE", "detail.mouth_width_mismatch": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Запись водных врат содержит ширину, высоты бортов и closure_index.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.has_mouth": true, "detail.banks_present": true, "detail.mouth_width_m": {"gt": 0}, "detail.mouth_closure_index": {"exists": true}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Для ширины не больше 4 км closure_index равен 1 − ширина / 4000 м.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.closure_checked": true}, "min": 1},
+          {"none": {"event": "WATER.MEASURE", "detail.closure_mismatch": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Видимость ухода воды определяется прямой видимостью по рельефу из точки участка с высотой глаза 2 м до точки выхода воды.",
+    "source": "README.md, таблица «Вода» (видимость ухода воды); src/geosite/water.py, _line_of_sight и outflow_visible",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если между участком и точкой выхода есть высокий барьер, outflow_visible=false; луч должен начинаться из участка, а не из начала координат.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.visibility_checked": true}, "min": 1},
+          {"none": {"event": "WATER.MEASURE", "detail.visibility_mismatch": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Доля кусков реки, где порядок отрисовки OSM совпадает с падением рельефа, считается по концам кусков: конец ниже начала не менее чем на заданный перепад считается совпавшим.",
+    "source": "README.md, таблица «Вода» (соглашение OSM ↔ рельеф); src/geosite/water.py, flow_convention_share",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На двух одинаковых по геометрии, но противоположно ориентированных кусках с одним согласным рельефу получается доля 0.5.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW_SHARE", "detail.total": {"gt": 0}}, "min": 1},
+          {"none": {"event": "WATER.FLOW_SHARE", "detail.mismatch": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Пока HydroRIVERS не подключён, поле order не заполняется; доля воды по секторам (water_share) не выдаётся.",
+    "source": "README.md, раздел «Чего пока нет и почему»; поля WaterMetrics.order и отсутствие water_share",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В измеренной воде order отсутствует (None).",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.order_present": false}, "min": 1},
+          {"none": {"event": "WATER.MEASURE", "detail.order_present": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "В результате измерения нет поля water_share.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.has_water_share": false}, "min": 1},
+          {"none": {"event": "WATER.MEASURE", "detail.has_water_share": true}}
+        ]
+      }
+    ]
+  }
+}

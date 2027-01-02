@@ -1,0 +1,161 @@
+{
+  "REQ-0001": {
+    "text": "Петля воды ставится только при ratio ≥ 3 И участок лежит внутри контура петли (site_inside); иначе bend_kind: bend. Поле site_inside должно присутствовать в данных петли.",
+    "source": "README.md, таблица «Что считается по каждой воде»: «петля — только при ratio ≥ 3 и участок внутри контура (site_inside), иначе bend_kind: bend»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У петли с ratio ≥ 3, где участок НЕ внутри контура, bend_kind не должен быть 'loop'",
+        "expect": [
+          {"none": {"event": "WATER.LOOP", "detail.is_loop": true, "detail.site_inside": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "В записи петли должно существовать поле site_inside (обещано README и читается golden-тестом)",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.site_inside": {"exists": true}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Излучина: сообщается минимальный разрыв между двумя частями русла, разнесёнными по длине русла не менее чем на 1.5 км.",
+    "source": "README.md, таблица воды, строка «Излучина»: «минимальный разрыв между двумя частями русла, разнесёнными по длине ≥1.5 км»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Среди пар точек русла с вдоль-русла расстоянием ≥ 1.5 км выбранный gap_m — минимальный из возможных",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.gap_is_minimal": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Водные врата: если борт не поднялся на 20 м за 3 км, сторона считается упёршейся в предел (capped_sides += 1), ширина этой стороны принимается равной 3 км, и это не должно считаться найденным бортом.",
+    "source": "docs/calc/water_mouth.md, «Предел замера и флаг width_capped»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При упоре одной стороны в предел ширина = найденный борт + 3000 м, width_capped: true, capped_sides: 1",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": 1, "detail.width_capped": true}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": 1, "detail.width_equals_found_plus_3000": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Уверенность врат: low при любом упоре в предел или enclosure < 0.05; high при enclosure ≥ 0.2; иначе medium.",
+    "source": "docs/calc/water_mouth.md, пункт 7 и последний абзац",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При enclosure ≥ 0.2 и без упора уверенность high",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.enclosure": {"gte": 0.2}, "detail.capped_sides": 0, "detail.closure_confidence": "high"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При enclosure < 0.05 уверенность low",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.enclosure": {"lt": 0.05}, "detail.closure_confidence": "low"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При enclosure в [0.05, 0.2) без упора уверенность medium",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.enclosure": {"eq": 0.125}, "detail.capped_sides": 0, "detail.closure_confidence": "medium"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Скрытая вода: водоток, скрытый (culvert/covered/underground) на ≥ 0.8 длины, считается невидимым (visible: false).",
+    "source": "README.md «Скрытая вода»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При hidden_share > 0.8 поле visible равно false",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.hidden_share": {"gt": 0.8}, "detail.visible": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Склейка линий по имени должна соединять куски реки с обеих сторон цепочки (пришивание к началу тоже), чтобы «ближайшая река» не распадалась на случайные куски.",
+    "source": "README.md «Вода»: «линии сначала склеиваются по имени, и только потом измеряются — иначе „ближайшая река“ оказывается случайным куском»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Три куска одной реки, где второй кусок примыкает к НАЧАЛУ самого длинного, склеиваются в одну линию",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.name": "R", "detail.lines": 1, "detail.ways": 3}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Приливность: если нет ни тега OSM, ни записи в таблице — tidal: null, без догадок.",
+    "source": "README.md «Вода»: «нет данных — null, без догадок»; «в OSM приливность есть не везде: где нет ни тега, ни записи в таблице, tidal: null»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У водотока без тега tidal и без записи в таблице tidal остаётся null",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.tidal": null, "detail.name": "Unknown Brook"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Слияния: точки одной пары ближе merge_m схлопываются в одну запись; на каждую линию не больше max_per_line ближайших, отсортированных по расстоянию.",
+    "source": "src/geosite/water.py find_confluences docstring (W3)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Записи слияний для линии отсортированы по dist_m по возрастанию и их не больше 5",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE_LIST", "detail.sorted": true, "detail.count": {"lte": 5}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Направление течения: правило 3 (high) применяется только когда рельеф и OSM согласны (snr ≥ 3); при расхождении — правило 4 с уверенностью low.",
+    "source": "README.md таблица воды «Направление течения»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При snr ≥ 3 и согласии направлений выбрано правило 3 с уверенностью high",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.flow_rule": 3, "detail.flow_confidence": "high"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При snr ≥ 3 и расхождении выбрано правило 4 с уверенностью low",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.flow_rule": 4, "detail.flow_confidence": "low"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Видимость ухода воды: прямая видимость по рельефу из точки участка (глаз 2 м) до точки выхода воды; если рельеф в пути выше линии взгляда — не видна (outflow_visible: false).",
+    "source": "README.md таблица воды «Видимость ухода воды»: «прямая видимость по рельефу из точки с глазом 2 м»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Холм 60 м между участком и выходом воды перекрывает взгляд: outflow_visible false",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": "Blocked River", "detail.outflow_visible": false}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

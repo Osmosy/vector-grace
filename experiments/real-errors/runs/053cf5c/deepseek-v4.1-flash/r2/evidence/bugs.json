@@ -1,0 +1,15 @@
+{
+  "REQ-0001#C1": "sea.detect отбрасывает OSM-полигон bay/harbour без дополнительного подтверждения (берег/прилив/снимок) и возвращает present=false, хотя docs/calc/sea.md и docstring требуют present=true уже при наличии OSM-признака polygon.",
+  "REQ-0001#C5": "Приливный признак проверяется только по coast_m, coast_wide_m игнорируется; при береге в 9–15 км (известном только как coastline_wide) tidal-evidence не создаётся, хотя правило говорит о береге в пределах 15 км.",
+  "REQ-0002#C1": "KIND_PRIORITY ставит bay раньше harbour, поэтому при одновременных harbour и bay выбирается bay; документация задаёт старшинство harbour → lagoon → bay → estuary → ocean.",
+  "REQ-0002#C2": "KIND_PRIORITY ставит bay раньше lagoon, поэтому при одновременных lagoon и bay выбирается bay, а не lagoon.",
+  "REQ-0002#C3": "_polygon_kind не распознаёт тег water=estuary и возвращает None, из-за чего вид падает в ocean вместо estuary.",
+  "REQ-0003#C1": "payload_polygons явно отбрасывает water=lagoon без natural=bay (и _query его не запрашивает), хотя таблица признаков моря перечисляет water=bay|lagoon|harbour.",
+  "REQ-0003#C2": "payload_polygons берёт координаты только из поля center; у node place=sea|ocean координаты лежат в lat/lon, поэтому distance_m остаётся None.",
+  "REQ-0005#C1": "_prune удаляет sea.present со значением null, потому что ключа present нет в KEEP_NULL; в итоговом пакете неизвестное море теряет обязательный ответ present:null.",
+  "REQ-0005#C2": "_prune удаляет water_mouth.width_m со значением null, потому что ключа width_m нет в KEEP_NULL; явный null при упоре замера в предел не сохраняется.",
+  "REQ-0006#C1": "ALGO в pack.py не включает sea.ALGO_VERSION, хотя поля и числа модуля sea присутствуют в пакете; это нарушает I-11.",
+  "REQ-0007#C1": "_strip_area_fields/AREA_DROP не удаляет length_2km_m у объекта geom=area, хотя length_2km_m — речное поле.",
+  "REQ-0007#C2": "_strip_area_fields/AREA_DROP не удаляет same_mountain_reason у объекта geom=area, хотя причина совпадения входа и выхода относится только к руслу и не применима к контуру водоёма.",
+  "REQ-0008#C1": "trim_water вычисляет nearest = item.nearest_m or 1e9, поэтому nearest_m=0.0 превращается в 1e9 и водоток, проходящий через саму точку, выбрасывается из пакета."
+}

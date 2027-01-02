@@ -1,0 +1,255 @@
+{
+  "REQ-0001": {
+    "text": "Водные врата: профиль поперёк течения идёт до 3 км в каждую сторону, упор в предел честно записывается, при двух упорах closure_index равен null с причиной flat_valley, enclosure и closure_index считаются по опубликованной формуле, а closure_confidence следует порогам.",
+    "source": "docs/calc/water_mouth.md; src/geosite/water.py::_water_mouth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "width_capped и capped_sides согласованы; при двух упорах closure_index отсутствует, а причина равна flat_valley.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH"}, "min": 1},
+          {"none": {"detail.bad_cap_state": {"eq": true}}},
+          {"none": {"detail.bad_flat_state": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "enclosure равен среднему высот бортов, делённому на полуширину; closure_index монотонен в [0,1]; closure_confidence соответствует документированным порогам.",
+        "expect": [
+          {"none": {"detail.bad_formula": {"eq": true}}},
+          {"none": {"detail.bad_confidence": {"eq": true}}},
+          {"none": {"detail.bad_index_range": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "V-образная долина со склонами 30° даёт высокую замкнутость без упора, а плоская равнина — null/flat_valley с двумя упорами.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.v_valley_ok": {"eq": true}}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.flat_valley_ok": {"eq": true}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Видимость ухода воды — прямая видимость по рельефу из точки участка с глазом 2 м, а не из произвольной точки системы координат.",
+    "source": "README.md, таблица «Вода»: видимость ухода воды; src/geosite/water.py::measure_feature/_line_of_sight",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если вода покидает круг 8 км и есть DEM, outflow_visible согласуется с независимой проверкой видимости из site_xy.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE_FEATURE"}, "min": 1},
+          {"none": {"detail.visibility_mismatch": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Если в круге 2 км нет ни метра русла, вход и выход воды не измерены: in_mountain, out_mountain, flow_chosen и flow_confidence не должны выдаваться как результат.",
+    "source": "docs/calc/invariants.md, I-07b, строка «вне круга выборки» (7.4.0)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При length_2km_m = 0 в результате нет гор входа/выхода и выбранного направления течения.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE_FEATURE"}, "min": 1},
+          {"none": {"detail.no_circle_has_flow_fields": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "length_2km_m — это длина русла, действительно лежащая внутри круга 2 км, а не сумма целых отрезков по признаку середины.",
+    "source": "docs/calc/invariants.md, I-07a/I-07b; src/geosite/water.py::_coverage_m",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Возвращённая длина в круге совпадает с геометрически обрезанной длиной ломаной в пределах 1 м.",
+        "expect": [
+          {"match": {"event": "WATER.COVERAGE"}, "min": 1},
+          {"none": {"detail.coverage_mismatch": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Пересечения русла с окружностью 2 км или другого радиуса находятся геометрически, в том числе когда оба конца отрезка лежат вне круга, а сам отрезок его пересекает.",
+    "source": "README.md: азимуты входа и выхода из круга 2 км; src/geosite/water.py::_crossings_with_circle",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если у ломаной есть пересечение с окружностью, список пересечений не пуст.",
+        "expect": [
+          {"match": {"event": "WATER.CROSSINGS"}, "min": 1},
+          {"none": {"detail.crossing_missed": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "clip_near возвращает все куски ломаной, попадающие в круг, сохраняя границу круга; вышедшие за предел точки в результат не попадают.",
+    "source": "src/geosite/water.py::clip_near, docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В результате нет точек вне круга, а проходящий через круг отрезок не теряется целиком.",
+        "expect": [
+          {"match": {"event": "WATER.CLIP"}, "min": 1},
+          {"none": {"detail.clip_outside": {"eq": true}}},
+          {"none": {"detail.clip_missed": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Для видимого водотока совпадение гор входа и выхода получает причину из I-07b; короткий кусок или касательная у river/stream с выбранным течением понижают flow_confidence до low; скрытая вода из этой проверки исключена.",
+    "source": "docs/calc/invariants.md, I-07a/I-07b",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Видимое русло с одинаковыми непустыми горами входа и выхода и ненулевой длиной имеет same_mountain_reason.",
+        "expect": [
+          {"none": {"detail.bad_same_mountain_no_reason": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для причины «короткий кусок» или «касательная» при наличии flow_chosen уверенность равна low.",
+        "expect": [
+          {"none": {"detail.bad_short_tangent_confidence": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "У скрытого водотока причина совпадения гор не выставляется.",
+        "expect": [
+          {"none": {"detail.bad_reason_hidden": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Труба — свойство всей линии (линейного водотока): при hidden_share ≥ 0.8 вид становится culvert и вода невидима; при hidden_share < 0.8 поверхностное русло (river/stream/canal) не становится трубой и остаётся видимым.",
+    "source": "README.md, таблица «Вода», строка «Скрытая вода»; src/geosite/water.py::measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для линейного объекта kind и visible согласованы с hidden_share по правилу «труба — свойство всей линии».",
+        "expect": [
+          {"none": {"detail.hidden_state_mismatch": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Контур водоёма получает только поля водоёма: площадь, положение участка и ближайшую точку; полей русла — входа/выхода, изгиба, петли, течения, врат и приливности — у него нет.",
+    "source": "src/geosite/water.py::_measure_waterbody, E-018",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У площадного объекта речные поля отсутствуют, а площадь и site_inside заполнены для замкнутого контура.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE_FEATURE"}, "min": 1},
+          {"none": {"detail.area_has_river_fields": {"eq": true}}},
+          {"none": {"detail.area_shape_bad": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Петля ставится только при ratio ≥ 3, повороте ≥ 180° и площади кольца ≥ 0.05·gap²; site_position находится среди inside / outside_convex / outside_concave; уверенность берётся из допустимого набора.",
+    "source": "README.md, строка «Петля или изгиб»; src/geosite/water.py::_detect_loop, loop_confidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Флаг is_loop согласуется с порогами, положение участка и уверенность допустимы.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP"}, "min": 1},
+          {"none": {"detail.bad_loop_threshold": {"eq": true}}},
+          {"none": {"detail.bad_loop_position": {"eq": true}}},
+          {"none": {"detail.bad_loop_confidence": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Слияния возвращаются с неотрицательным расстоянием в пределах радиуса, допустимым типом, отсортированы по возрастанию расстояния и ограничены max_per_line; в итоговых metric.confluences близкие дубли одной пары схлопнуты.",
+    "source": "README.md, строка «Слияния»; src/geosite/water.py::find_confluences, _dedupe_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Сырые списки слияний отсортированы по возрастанию, ограничены, расстояния и типы корректны; в итоговых metric.confluences близких дублей нет.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCES"}, "min": 1},
+          {"match": {"event": "WATER.MEASURE_WATER"}, "min": 1},
+          {"none": {"detail.bad_confluence_sort": {"eq": true}}},
+          {"none": {"detail.bad_confluence_cap": {"eq": true}}},
+          {"none": {"detail.bad_confluence_bounds": {"eq": true}}},
+          {"none": {"detail.bad_confluence_kind": {"eq": true}}},
+          {"none": {"detail.bad_measure_confluence_duplicate": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Вход русла в водоём пишется отдельно как waterbody_links с типом enters_waterbody, расстоянием в пределах радиуса и именем/идентификатором водоёма.",
+    "source": "README.md: вход русла в водоём пишется в waterbody_links; src/geosite/water.py::find_waterbody_links",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Все записи waterbody_links имеют корректный тип, водоём и расстояние.",
+        "expect": [
+          {"match": {"event": "WATER.LINKS"}, "min": 1},
+          {"none": {"detail.bad_waterbody_link": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "Склейка рек даёт уникальные uid, hidden_share в [0,1] и допустимый вид линии.",
+    "source": "src/geosite/water.py::merge_by_name, MergedLine",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "uid линий уникальны, доля скрытого участка нормирована, вид относится к известным видам.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE"}, "min": 1},
+          {"none": {"detail.bad_merge_uid": {"eq": true}}},
+          {"none": {"detail.bad_merge_hidden_share": {"eq": true}}},
+          {"none": {"detail.bad_merge_kind": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "В итоговом списке воды одна именованная река одного вида геометрии даёт одну запись; на объект пишется не более четырёх ближайших слияний и четырёх входов в водоёмы.",
+    "source": "README.md: у реки одна запись; src/geosite/water.py::measure_water/_one_entry_per_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Нет дублей «имя + geom», а списки слияний и links ограничены четырьмя.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE_WATER"}, "min": 1},
+          {"none": {"detail.bad_measure_duplicate": {"eq": true}}},
+          {"none": {"detail.bad_measure_cap": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0015": {
+    "text": "Эвристические поля несут парную уверенность; приливная река выбирает направление по правилу 2.",
+    "source": "docs/calc/invariants.md, I-10; README.md: приливная река — решает OSM",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При наличии flow_chosen есть flow_confidence; при наличии closure_index или enclosure есть closure_confidence; приливная river/stream имеет flow_rule = 2.",
+        "expect": [
+          {"none": {"detail.bad_flow_conf_missing": {"eq": true}}},
+          {"none": {"detail.bad_mouth_conf_missing": {"eq": true}}},
+          {"none": {"detail.bad_tidal_rule": {"eq": true}}}
+        ]
+      }
+    ]
+  }
+}

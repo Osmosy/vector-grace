@@ -1,0 +1,193 @@
+{
+  "REQ-0001": {
+    "text": "Пересечения русла с кругом заданного радиуса должны находиться для всех отрезков ломаной, включая отрезок, оба конца которого лежат вне круга, но сам отрезок проходит через круг; от этого зависит вход и выход воды.",
+    "source": "README.md, раздел «Вода» (вход/выход из круга 2 км → горы); docs/calc/invariants.md I-07; описание _crossings_with_circle в src/geosite/water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для отрезка с обоими концами вне круга, проходящего через круг, найдены обе точки пересечения.",
+        "expect": [
+          {"match": {"event": "WATER.CROSS.CHECK"}, "min": 1},
+          {"none": {"event": "WATER.CROSS.CHECK", "detail.ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Обрезка ломаной по кругу должна сохранять часть линии внутри круга и точки пересечения с его границей, даже если оба конца исходного отрезка лежат вне круга.",
+    "source": "Описание clip_near в src/geosite/water.py; README.md, раздел «Вода» (склейка режется окном)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Отрезок, проходящий через круг при обоих внешних концах, после обрезки даёт кусок длиной, равной части отрезка внутри круга.",
+        "expect": [
+          {"match": {"event": "WATER.CLIP.CHECK"}, "min": 1},
+          {"none": {"event": "WATER.CLIP.CHECK", "detail.ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Длина русла в круге 2 км (length_2km_m) должна быть длиной именно той части русла, которая лежит внутри круга, а не суммой целых отрезков по положению их середины.",
+    "source": "docs/calc/invariants.md I-07a/I-07b (length_2km_m); README.md, таблица воды и инварианты",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для отрезка, пересекающего границу круга, вычисленная длина совпадает с длиной его части внутри круга.",
+        "expect": [
+          {"match": {"event": "WATER.COVERAGE.CHECK"}, "min": 1},
+          {"none": {"event": "WATER.COVERAGE.CHECK", "detail.ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Отношение OSM с площадью воды должно собираться целиком: все внешние контуры отношения внутри круга обрезки становятся полигонами; молчаливое ограничение числа полигонов недопустимо.",
+    "source": "docs/calc/water_share.md, шаги 1–3 и E-022; README.md, описание поверхности Темзы как отношения из 88 полигонов",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если отношение содержит несколько раздельных замкнутых внешних контуров, все они присутствуют в результате сборки.",
+        "expect": [
+          {"match": {"event": "WATER.RELATION.ASSEMBLE"}, "min": 1},
+          {"none": {"event": "WATER.RELATION.ASSEMBLE", "detail.ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Скрытость воды и признак трубы относятся ко всей склеенной линии: hidden_share должен считаться по этой линии, а водоток с hidden_share ≥ 0.8 обязан быть kind=culvert и visible=false.",
+    "source": "README.md, таблица воды («Скрытая вода», «труба — свойство всей линии»); описание MergedLine и measure_feature в src/geosite/water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У открытой линии, не соединённой с подземной одноимённой линией, hidden_share не превышает 0.8 из-за подземного участка другой линии.",
+        "expect": [
+          {"match": {"event": "WATER.HIDDEN.SPLIT"}, "min": 1},
+          {"none": {"event": "WATER.HIDDEN.SPLIT", "detail.ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Водоток с hidden_share ≥ 0.8 измеряется как culvert и невидим.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE.HIDDEN"}, "min": 1},
+          {"none": {"event": "WATER.FEATURE.HIDDEN", "detail.ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Пустой ответ Overpass допустимо принять только тогда, когда пустоту подтвердили все зеркала; если часть зеркал недоступна, пустой ответ одного зеркала не должен возвращаться как результат.",
+    "source": "Описание _ask в src/geosite/water.py («Пустой ответ принимается только после того, как его дали все зеркала»)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При пустом ответе одного зеркала и ошибках остальных функция не возвращает пустой payload.",
+        "expect": [
+          {"none": {"event": "WATER.ASK.PARTIAL_EMPTY", "detail.accepted_empty": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Водные врата должны подчиняться формулам и порогам: width_capped при любом упоре в лимит, при двух упёршихся сторонах closure_index=null и closure_reason=flat_valley, closure_index связан с enclosure формулой enclosure/(1+enclosure), а closure_confidence понижается при упоре или малом enclosure.",
+    "source": "docs/calc/water_mouth.md, пункты 1–7; описание _water_mouth в src/geosite/water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Поля width_capped, enclosure, closure_index, closure_reason и closure_confidence согласованы с правилами.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH.CHECK"}, "min": 1},
+          {"none": {"event": "WATER.MOUTH.CHECK", "detail.ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Видимость ухода воды должна проверяться прямой видимостью по рельефу из самого участка с высотой глаза 2 м к точке выхода воды.",
+    "source": "README.md, таблица воды («Видимость ухода воды»); описание _line_of_sight в src/geosite/water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На ровной площадке, покрывающей участок и точку выхода, видимость выхода воды определяется как истинная.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE.LOS"}, "min": 1},
+          {"none": {"event": "WATER.FEATURE.LOS", "detail.ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Петлёй считается русло только при одновременном выполнении ratio ≥ 3, поворота ≥ 180° и площади кольца ≥ 0.05·gap²; положение участка относительно петли должно быть одним из inside/outside_convex/outside_concave.",
+    "source": "README.md, таблица воды («Петля или изгиб», «Излучина»); описание _detect_loop и loop_confidence в src/geosite/water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Флаг is_loop согласован с тремя порогами, site_position имеет допустимое значение, а confidence согласована с margin при достаточном удалении от границ.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP.CHECK"}, "min": 1},
+          {"none": {"event": "WATER.LOOP.CHECK", "detail.ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Слияния водотоков должны возвращаться с расстоянием, горой и типом, быть отсортированы по расстоянию и ограничены не более max_per_line на линию.",
+    "source": "README.md, таблица воды («Слияния»); описание find_confluences в src/geosite/water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Списки слияний у каждой линии отсортированы, не превышают лимит и содержат допустимые типы.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE.CHECK"}, "min": 1},
+          {"none": {"event": "WATER.CONFLUENCE.CHECK", "detail.ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Калибровка доли воды обязана: ставить причину при расхождении клина свыше 3 п.п., понижать уверенность до low при причине или расхождении сверх допуска и выбирать только одно из двух исходных значений, оставляя OSM при отсутствии причины и при tidal_flat, а при слепом OSM и подтверждающей причине axis_line/stale_osm — значение WorldCover.",
+    "source": "docs/calc/water_share.md («Правило выбора значения», допуски, коды причин); docs/calc/invariants.md I-14; описания reason_for, confidence_for, choose в src/geosite/calibrate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Причина отсутствует ровно при расхождении в пределах 3 п.п. и присутствует при расхождении свыше 3 п.п.",
+        "expect": [
+          {"match": {"event": "CALIB.REASON.CHECK"}, "min": 1},
+          {"none": {"event": "CALIB.REASON.CHECK", "detail.ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Уверенность low при причине или расхождении сверх допуска; иначе medium при выходе кольца за 1 п.п. и high в допуске.",
+        "expect": [
+          {"match": {"event": "CALIB.CONFIDENCE.CHECK"}, "min": 1},
+          {"none": {"event": "CALIB.CONFIDENCE.CHECK", "detail.ok": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Выбранное значение является OSM или WorldCover; без причины и при tidal_flat остаётся OSM, а при слепом OSM с axis_line/stale_osm выбирается WorldCover.",
+        "expect": [
+          {"match": {"event": "CALIB.CHOOSE.CHECK"}, "min": 1},
+          {"none": {"event": "CALIB.CHOOSE.CHECK", "detail.ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Сохранённый ответ Overpass в JSON, в том числе gzip, должен читаться в структуру с массивом elements; формат gzip определяется по магии файла.",
+    "source": "README.md, раздел «Тесты» (широкая выгрузка gzip); описание _load_osm_file в src/geosite/cli.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Успешно прочитанный файл содержит массив elements.",
+        "expect": [
+          {"match": {"event": "CLI.OSM_FILE.CHECK"}, "min": 1},
+          {"none": {"event": "CLI.OSM_FILE.CHECK", "detail.ok": false}}
+        ]
+      }
+    ]
+  }
+}

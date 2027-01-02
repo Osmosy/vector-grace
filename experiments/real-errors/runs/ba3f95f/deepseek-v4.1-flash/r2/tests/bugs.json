@@ -1,0 +1,10 @@
+{
+  "test_tidal_counts_with_wide_coast_only": "Приливный признак учитывается только по coast_m; coast_wide_m в пределах 15 км игнорируется, хотя именно он и задаёт берег в расширенном круге.",
+  "test_estuary_polygon_kind_is_estuary": "_polygon_kind не распознаёт estuary и превращает такой полигон в ocean, хотя estuary предусмотрен в SEA_KINDS, POLYGON_KIND_RU и документации.",
+  "test_bay_polygon_alone_is_sea": "Полигоны bay/harbour/lagoon без дополнительного подтверждения удаляются, а документация обещает present=true уже по любому OSM-признаку polygon.",
+  "test_payload_polygons_node_sea_has_distance": "payload_polygons читает только поле center и не учитывает lat/lon у node, поэтому расстояние до node place=sea|ocean остаётся None.",
+  "test_payload_polygons_keeps_documented_lagoon": "payload_polygons отбрасывает water=lagoon без natural=bay, хотя документация перечисляет water=lagoon среди признаков морской площади.",
+  "test_sparse_osm_fallback_skipped_when_sea_in_ring": "Проверка отсутствия sea_in_ring выполняется до вычисления sea_in_ring, поэтому условие всегда истинно и HydroRIVERS подключается даже при море в кольце.",
+  "test_water_command_uses_selected_grid": "cmd_water жёстко берёт geo.utm_epsg и не использует geo.grid_crs, поэтому азимутальная сетка для подходящих точек не применяется.",
+  "test_terrain_command_models_axis_for_four_spirits": "cmd_terrain не определяет ось по модели и не считает four_spirits при отсутствии --facing, хотя команда обещает четыре духа и модельную ось по умолчанию."
+}

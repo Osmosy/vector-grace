@@ -1,0 +1,28 @@
+{
+ "case": "e34cda7",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0002#C2: найдено 4 записей, которых быть не должно: {\"event\": \"WATER.LOOP\", \"detail.ratio_floor_ok\": {\"eq\": false}}",
+  "REQ-0005#C2: найдено 2 записей, которых быть не должно: {\"event\": \"WATER.CONFLUENCE\", \"detail.lines_only\": {\"eq\": false}}",
+  "REQ-0009#C2: найдено 1 записей, которых быть не должно: {\"event\": \"PACK.PRUNE\", \"detail.drop_ok\": {\"eq\": false}}"
+ ],
+ "notes_by_turn": [
+  11,
+  6,
+  3
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 195060,
+  "completion_tokens": 44015
+ },
+ "seconds": 762
+}

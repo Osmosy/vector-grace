@@ -1,0 +1,8 @@
+{
+  "test_merge_contiguous_way_before_chain_head": "merge_by_name продолжает цепь только от её последнего конца и не пробует приклеить кусок к началу; непрерывный way с тем же именем и разрывом 0 м остаётся отдельной линией.",
+  "test_circle_crossings_for_segment_through_circle": "_crossings_with_circle пропускает отрезок, оба конца которого лежат вне круга, даже если отрезок проходит сквозь круг; вход и выход круга 2 км теряются, crossings_2km получается 0 вместо 2.",
+  "test_water_mouth_profile_is_perpendicular_to_local_flow": "measure_feature передаёт в _water_mouth направление от ближайшей к участку вершины до выхода вместо касательной русла у выхода; профиль строится не поперёк местного течения, и борта ложно не находятся (flat_valley).",
+  "test_outflow_visibility_uses_site_as_observer": "measure_feature вызывает _line_of_sight со стартом (0,0), хотя координаты water_mouth абсолютные, а участок находится в site_xy; при DEM вне начала координат видимость становится None.",
+  "test_parse_riverbank_polygon_as_water": "_kind_of не распознаёт way с тегом waterway=riverbank без natural=water, хотя Overpass сам запрашивает riverbank; parse_features такой водный объект отбрасывает.",
+  "test_validate_loop_requires_site_inside": "validate для I-05 проверяет только ratio и принимает loop с site_inside=false, хотя по W2 петля допустима только при ratio >= 3 и нахождении участка внутри контура."
+}

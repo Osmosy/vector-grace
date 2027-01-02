@@ -1,0 +1,8 @@
+{
+  "test_river_circle_crossing_detected_without_inside_vertices": "_crossings_with_circle пропускает отрезок, у которого обе вершины вне круга, хотя сам отрезок пересекает круг дважды; вход и выход воды не находятся.",
+  "test_length_2km_counts_only_part_inside_circle": "_coverage_m относит к длине русла в круге весь отрезок, если его середина внутри круга, и не вычитает части снаружи; length_2km_m неверна.",
+  "test_nearest_coast_uses_whole_line_not_every_40th_vertex": "_coast_distance_m проверяет только примерно каждую сороковую вершину береговой линии и не считает расстояние до её отрезков; ближайшее расстояние до берега завышается.",
+  "test_hidden_is_property_of_whole_river_not_nearest_piece": "_one_entry_per_name обновляет hidden_share и visible по самому скрытому куску, но не меняет kind на culvert; получается невидимая река с видом river.",
+  "test_clip_keeps_segment_crossing_window_without_inside_vertices": "clip_runs_near возвращает пустой список для отрезка, пересекающего окно замеров, если обе вершины вне окна; такое русло затем полностью выбрасывается из измерения.",
+  "test_waterway_relation_members_survive_as_named_line": "parse_features при известных координатах отправляет любое отношение с членами в сборку полигона; открытые члены линейного отношения waterway=river не дают полигона и исчезают вместе с именем отношения."
+}

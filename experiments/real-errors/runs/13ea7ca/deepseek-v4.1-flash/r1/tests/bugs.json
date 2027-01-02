@@ -1,0 +1,10 @@
+{
+  "test_cli_osm_file_payload_is_used_for_metrics": "cli._measure_water не передаёт payload в water.measure_water: при заданном --osm-file метрики воды берутся через fetch_raw, а не из переданного ответа Overpass.",
+  "test_crossings_2km_counts_segment_crossing_circle": "_crossings_with_circle пропускает отрезок, оба конца которого вне круга, даже если он пересекает круг; crossings_2km получает 0 вместо 2.",
+  "test_measure_water_keeps_long_segment_crossing_window": "clip_near отбрасывает отрезок с обоими концами вне окна, хотя отрезок пересекает окно; длинный прямой way через участок теряется.",
+  "test_water_area_polygons_are_queried_and_parsed": "parse_features/_kind_of не признают water=* и landuse=reservoir/basin водными полигонами, а _query не запрашивает landuse=reservoir/basin.",
+  "test_dedupe_confluences_keeps_distinct_mountains": "_dedupe_confluences схлопывает слияния только по совпадению with и близости dist_m, не учитывая разные горы/точки, и теряет реальное второе слияние.",
+  "test_merge_distant_pieces_count_own_ways": "merge_by_name присваивает второму и последующим разорванным кускам накопленное число ways (например, 2 вместо 1).",
+  "test_one_entry_per_name_marks_whole_line_culvert": "_one_entry_per_name после выбора max hidden_share >= 0.8 обновляет visible, но не kind; труба всей линии остаётся kind=river.",
+  "test_outflow_visibility_uses_site_not_grid_origin": "measure_feature вызывает _line_of_sight от координат (0,0) вместо site_xy; видимость ухода воды считается из чужой точки."
+}

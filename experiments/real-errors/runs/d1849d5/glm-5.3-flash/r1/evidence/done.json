@@ -1,0 +1,26 @@
+{
+ "case": "d1849d5",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0800#C1: ожидалось ≥1 записей {\"event\": \"WATER.MASK\", \"detail.scenario\": \"line\", \"detail.mask_sum\": {\"gt\": 0}}, найдено 0"
+ ],
+ "notes_by_turn": [
+  14,
+  2,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 58520,
+  "completion_tokens": 33313
+ },
+ "seconds": 1057
+}

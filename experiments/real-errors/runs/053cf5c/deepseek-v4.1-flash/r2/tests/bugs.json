@@ -1,0 +1,8 @@
+{
+  "test_sea_polygon_alone_is_sea": "sea.detect отбрасывает полигон natural=bay без дополнительного подтверждения и возвращает present=false, хотя docs/calc/sea.md требует present=true для любого OSM-признака polygon.",
+  "test_sea_tidal_uses_wide_coast_within_15km": "При проверке tidal учитывается только coast_m, а coast_wide_m до 15 км игнорируется; признак tidal не попадает в evidence, уверенность остаётся medium вместо high.",
+  "test_sea_lagoon_is_requested_and_parsed": "water=lagoon отсутствует в Overpass-запросе sea._query и отфильтровывается в sea.payload_polygons, хотя docs/calc/sea.md включает water=bay|lagoon|harbour в признаки моря.",
+  "test_pack_keeps_explicit_null_sea_present": "pack._prune удаляет sea.present=null, потому что ключа present нет в KEEP_NULL; пакет теряет обещанный ответ «не знаю».",
+  "test_algo_versions_include_sea_module": "pack.ALGO не содержит версию модуля sea, хотя sea.ALGO_VERSION существует и поля sea попадают в пакет; нарушается I-11.",
+  "test_water_names_use_true_azimuth_in_utm": "Привязка имён воды к горам в cli._measure_water считает азимут по координатам UTM без поправки на сходимость меридианов; имя может попасть в соседнюю 15-градусную гору вопреки требованию «азимуты только истинные»."
+}

@@ -1,0 +1,110 @@
+{
+  "REQ-0001": {
+    "text": "Гора 子 (север) центрирована на севере и занимает 352.5°…7.5°; каждая из 24 гор — сектор 15°.",
+    "source": "README.md, раздел «Что именно считается»",
+    "claims": [
+      {"id": "C1", "text": "центр сектора 子 — 0° (север): середина его 15° дуги попадает в ±0.1° от севера", "expect": [{"match": {"event": "MOUNT.BOUNDS", "detail.mountain": "子", "detail.center_deg": {"gte": -0.1, "lte": 0.1}}, "min": 1}]},
+      {"id": "C2", "text": "ширина каждого сектора 15° (меньшая дуга между границами)", "expect": [{"match": {"event": "MOUNT.BOUNDS", "detail.span_deg": {"gte": 14.9, "lte": 15.1}}, "min": 1}, {"none": {"event": "MOUNT.BOUNDS", "detail.span_deg": {"lt": 14.9}}}]}
+    ]
+  },
+  "REQ-0002": {
+    "text": "Петля признаётся петлёй только при ratio ≥ 3 вместе с поворотом русла ≥ 180° и площадью кольца ≥ 0.05·gap²; иначе это изгиб. Уверенность петли — по худшему из трёх запасов: <10% low, <30% medium, дальше high.",
+    "source": "README.md (вода, петля) + docs/calc/water.py LOOP_MIN_* + docstring loop_confidence (E-021)",
+    "claims": [
+      {"id": "C1", "text": "запас по каждому порогу считается как value/порог − 1", "expect": [{"match": {"event": "LOOP.CONF", "detail.margin_ratio": {"gte": 0.0}}, "min": 1}]},
+      {"id": "C2", "text": "уверенность по худшему запасу: <0.10 → low, <0.30 → medium, иначе high", "expect": [{"match": {"event": "LOOP.CONF", "detail.worst": {"lt": 0.10}, "detail.confidence": "low"}, "min": 1}, {"match": {"event": "LOOP.CONF", "detail.worst": {"gte": 0.10, "lt": 0.30}, "detail.confidence": "medium"}, "min": 1}, {"match": {"event": "LOOP.CONF", "detail.worst": {"gte": 0.30}, "detail.confidence": "high"}, "min": 1}, {"none": {"event": "LOOP.CONF", "detail.worst": {"lt": 0.10}, "detail.confidence": {"in": ["medium", "high"]}}}, {"none": {"event": "LOOP.CONF", "detail.worst": {"gte": 0.10, "lt": 0.30}, "detail.confidence": {"in": ["low", "high"]}}}]}
+    ]
+  },
+  "REQ-0003": {
+    "text": "Водные врата: ширина долины — до подъёма борта на 20 м, шаг 50 м, предел 3 км на сторону; упор в предел даёт width_capped и (при двух упорах) closure_index null с причиной flat_valley; enclosure = mean(борта)/(width/2); closure_index = enclosure/(1+enclosure); уверенность low при упоре или enclosure<0.05, high при ≥0.2, иначе medium.",
+    "source": "docs/calc/water_mouth.md",
+    "claims": [
+      {"id": "C1", "text": "оба борта не поднялись на 20 м за 3 км → closure_index null, reason flat_valley, width 6000", "expect": [{"match": {"event": "MOUTH.DONE", "detail.capped_sides": 2, "detail.closure_index": null, "detail.closure_reason": "flat_valley", "detail.width_m": 6000.0}, "min": 1}]},
+      {"id": "C2", "text": "V-долина со склонами 30°: борта найдены (width_capped false), closure_index ≥ 0.7", "expect": [{"match": {"event": "MOUTH.DONE", "detail.width_capped": false, "detail.closure_index": {"gte": 0.7}}, "min": 1}]},
+      {"id": "C3", "text": "один упор → width_capped true и уверенность low", "expect": [{"match": {"event": "MOUTH.DONE", "detail.capped_sides": 1, "detail.width_capped": true, "detail.closure_confidence": "low"}, "min": 1}]},
+      {"id": "C4", "text": "enclosure < 0.05 без упора → уверенность low; enclosure ≥ 0.2 → high", "expect": [{"match": {"event": "MOUTH.DONE", "detail.enclosure": {"lt": 0.05}, "detail.closure_confidence": "low"}, "min": 1}, {"match": {"event": "MOUTH.DONE", "detail.enclosure": {"gte": 0.2}, "detail.closure_confidence": "high"}, "min": 1}, {"none": {"event": "MOUTH.DONE", "detail.enclosure": {"lt": 0.05}, "detail.closure_confidence": {"in": ["medium", "high"]}}}]}
+    ]
+  },
+  "REQ-0004": {
+    "text": "I-07b: совпадение входа и выхода у видимого русла объясняется причиной same_mountain_reason (петля / короткий кусок / касательная / вне круга выборки); при «вне круга выборки» горы входа-выхода, направление и уверенность не пишутся вовсе.",
+    "source": "docs/calc/invariants.md, раздел I-07",
+    "claims": [
+      {"id": "C1", "text": "русло с length_2km_m = 0 и одинаковыми горами получает причину «вне круга выборки», а in_mountain/out_mountain/flow_chosen/flow_confidence остаются None", "expect": [{"match": {"event": "WATER.SAME_MOUNTAIN", "detail.reason": "вне круга выборки", "detail.in_mountain": null, "detail.out_mountain": null, "detail.flow_chosen": null, "detail.flow_confidence": null}, "min": 1}]},
+      {"id": "C2", "text": "короткий кусок (0 < length_2km < 500) получает причину «короткий кусок» и пониженную до low уверенность", "expect": [{"match": {"event": "WATER.SAME_MOUNTAIN", "detail.reason": "короткий кусок", "detail.flow_confidence": "low"}, "min": 1}]},
+      {"id": "C3", "text": "длинный кусок с углом < 30° получает причину «касательная»", "expect": [{"match": {"event": "WATER.SAME_MOUNTAIN", "detail.reason": "касательная", "detail.crossing_angle_deg": {"lt": 30.0}}, "min": 1}]}
+    ]
+  },
+  "REQ-0005": {
+    "text": "Труба — свойство всей линии: hidden_share ≥ 0.8 → kind culvert, visible false, течения нет (правило 0, flow_chosen None); река с коротким засыпанным куском (share < 0.8) остаётся рекой и видимой.",
+    "source": "README.md (скрытая вода) + tests test_partly_buried_river_is_not_a_culvert / test_culvert_gets_no_flow_rule",
+    "claims": [
+      {"id": "C1", "text": "hidden_share 0.95 → kind culvert, visible false, flow_rule 0", "expect": [{"match": {"event": "WATER.FEATURE", "detail.hidden_share": {"gte": 0.8}, "detail.kind": "culvert", "detail.visible": false, "detail.flow_rule": 0, "detail.flow_chosen": null}, "min": 1}]},
+      {"id": "C2", "text": "hidden_share 0.10 → kind river, visible true", "expect": [{"match": {"event": "WATER.FEATURE", "detail.hidden_share": {"lt": 0.8}, "detail.kind": "river", "detail.visible": true}, "min": 1}, {"none": {"event": "WATER.FEATURE", "detail.hidden_share": {"lt": 0.8}, "detail.kind": "culvert"}}]}
+    ]
+  },
+  "REQ-0006": {
+    "text": "Правила выбора направления течения: канал/труба — правило 0 без течения; явный тег направления — правило 1 high; приливная — правило 2 medium; рельеф согласен и snr ≥ 3 — правило 3 high; рельеф противоречит — правило 4 low и решает OSM; иначе правило 5 medium.",
+    "source": "README.md (направление течения, «пять правил выбора»)",
+    "claims": [
+      {"id": "C1", "text": "приливный тег у участка даёт правило 2", "expect": [{"match": {"event": "WATER.FEATURE", "detail.tidal": true, "detail.flow_rule": 2, "detail.flow_confidence": "medium"}, "min": 1}]},
+      {"id": "C2", "text": "канал получает правило 0 и flow_chosen null", "expect": [{"match": {"event": "WATER.FEATURE", "detail.kind": "canal", "detail.flow_rule": 0, "detail.flow_chosen": null}, "min": 1}]},
+      {"id": "C3", "text": "не бывает правила вне 0…5", "expect": [{"none": {"event": "WATER.FEATURE", "detail.flow_rule": {"lt": 0}}}, {"none": {"event": "WATER.FEATURE", "detail.flow_rule": {"gt": 5}}}]}
+    ]
+  },
+  "REQ-0007": {
+    "text": "Склейка по имени: «River X» и «The X» — один водоток; тип куска берётся по старшему виду (river старше stream); куски одной реки получают разные uid при общем key.",
+    "source": "README.md (река разрезана на десятки ways) + tests test_alias_names_merge, test_merge_kind_priority_river_over_stream",
+    "claims": [
+      {"id": "C1", "text": "алиасы склеиваются в одну линию", "expect": [{"match": {"event": "MERGE.DONE", "detail.lines": 1, "detail.ways": 2}, "min": 1}]},
+      {"id": "C2", "text": "stream-кусок не переименовывает реку: kind линии — river", "expect": [{"match": {"event": "MERGE.DONE", "detail.kind": "river"}, "min": 1}]},
+      {"id": "C3", "text": "разные куски одной реки имеют одинаковый key и разные uid", "expect": [{"match": {"event": "MERGE.UID", "detail.same_key": true, "detail.diff_uid": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0008": {
+    "text": "Одна река — одна запись: остаётся кусок с наибольшим покрытием русла в радиусе участка (при равенстве — ближайший), число кусков пишется в pieces.",
+    "source": "README.md (у реки одна запись) + docs/calc комментарии E-014",
+    "claims": [
+      {"id": "C1", "text": "главное русло вытесняет ближний обрывок: запись одна, pieces = 2, у записи расстояние главного русла", "expect": [{"match": {"event": "WATER.ONE_ENTRY", "detail.kept": 1, "detail.pieces": 2}, "min": 1}]}
+    ]
+  },
+  "REQ-0009": {
+    "text": "Приливность: тег OSM, иначе таблица известных границ; нет данных — null без догадок; без широкой выгрузки — null с причиной no_wide_payload; решение по положению вдоль русла даёт tidal_source known_limit.",
+    "source": "README.md (приливность) + docs/calc/rivers.md ссылка + test_tidal_resolved_from_wide_payload",
+    "claims": [
+      {"id": "C1", "text": "нет тега и нет широкой выгрузки → tidal null, reason no_wide_payload", "expect": [{"match": {"event": "TIDAL.RESOLVE", "detail.tidal": null, "detail.tidal_reason": "no_wide_payload"}, "min": 1}]},
+      {"id": "C2", "text": "по широкой выгрузке участок ниже границы прилива → tidal true, source known_limit, reason null", "expect": [{"match": {"event": "TIDAL.RESOLVE", "detail.tidal": true, "detail.tidal_source": "known_limit", "detail.tidal_reason": null}, "min": 1}]}
+    ]
+  },
+  "REQ-0010": {
+    "text": "Слияния: только между линиями русел (контуры водоёмов не участвуют, I-13/E-017); куски одной реки не дают слияния; близкие точки схлопываются (50 м); на линию не больше 5 ближайших, отсортированных по расстоянию.",
+    "source": "README.md (слияния, E-017) + docs/calc/invariants.md I-13",
+    "claims": [
+      {"id": "C1", "text": "два куска одной реки не дают слияния", "expect": [{"match": {"event": "CONFL.DONE", "detail.total": 0}, "min": 1}]},
+      {"id": "C2", "text": "пересечение разных рек даёт слияние на обеих, расстояние < 200 м", "expect": [{"match": {"event": "CONFL.DONE", "detail.total": 2}, "min": 1}, {"match": {"event": "CONFL.DONE", "detail.max_dist": {"lt": 200}}, "min": 1}]},
+      {"id": "C3", "text": "зигзаг из двух пересечений даёт четыре записи (по два на реку) с разными расстояниями", "expect": [{"match": {"event": "CONFL.DONE", "detail.total": 4}, "min": 1}]}
+    ]
+  },
+  "REQ-0011": {
+    "text": "Ось по модели: спина к главной возвышенности мезо-охвата (кольцо 2–8 км), фасад — в противоположную сторону; ось не зависит от полушария.",
+    "source": "README.md («Если фасад не задан…») + test_axis_does_not_depend_on_hemisphere",
+    "claims": [
+      {"id": "C1", "text": "холм в горе 午 (центр 180°, юг) даёт фасад 0° (север) — спина к югу", "expect": [{"match": {"event": "AXIS.MODEL", "detail.facing_deg": 0.0, "detail.hill_center_deg": 180.0, "detail.source": "model"}, "min": 1}]}
+    ]
+  },
+  "REQ-0012": {
+    "text": "I-11: блок algo собирается только из констант модулей, без ручных строк версий; версия pack совпадает с ALGO_VERSION.",
+    "source": "docs/calc/invariants.md, I-11",
+    "claims": [
+      {"id": "C1", "text": "ALGO.pack == pack.ALGO_VERSION и все ключи из констант модулей", "expect": [{"match": {"event": "ALGO.CHECK", "detail.pack_matches": true, "detail.all_from_modules": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0013": {
+    "text": "Пороги пакета воды: реки до 3 км, док/море — до 2 км, прочая вода — до 1 км; объекты со слияниями остаются в пакете.",
+    "source": "pack.py RIVER_KEEP_M/OTHER_KEEP_M/WATERBODY_KEEP_M + E-018",
+    "claims": [
+      {"id": "C1", "text": "река в 2.9 км остаётся, река в 3.1 км без слияний отбрасывается", "expect": [{"match": {"event": "TRIM.DONE", "detail.river_near_kept": true, "detail.river_far_kept": false}, "min": 1}]},
+      {"id": "C2", "text": "док в 1.8 км остаётся (E-018)", "expect": [{"match": {"event": "TRIM.DONE", "detail.dock_mid_kept": true}, "min": 1}]},
+      {"id": "C3", "text": "ручей в 1.5 км без слияний отбрасывается", "expect": [{"match": {"event": "TRIM.DONE", "detail.stream_mid_kept": false}, "min": 1}]}
+    ]
+  }
+}

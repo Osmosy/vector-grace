@@ -1,0 +1,4 @@
+{
+  "test_sea_rule1_any_osm_feature_means_present": "docs/calc/sea.md, правило 1: «есть любой признак OSM (coastline, polygon, tidal) → present: true». Код (sea.detect) при отсутствии второго подтверждения (берег в 15 км, прилив, снимок ≥30 %) выбрасывает полигоны видов bay/harbour/lagoon из признаков (ветка corroborated/dropped), и залив natural=bay без береговой линии даёт present: false вместо true. Либо документация, либо ветка corroborated неверна — сейчас код противоречит записанному правилу.",
+  "test_sea_kind_priority_harbour_over_lagoon": "docs/calc/sea.md: «Вид моря (sea.kind): harbour → lagoon → bay → estuary → ocean по старшинству тегов». В коде KIND_PRIORITY = [bay, harbour, lagoon, estuary, ocean] — bay стоит выше harbour, поэтому при наличии и гавани, и лагуны вид определяется как bay, а не harbour."
+}

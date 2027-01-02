@@ -1,0 +1,191 @@
+{
+  "REQ-0001": {
+    "text": "Расстояние от точки до ломаной HydroRIVERS вычисляется в метрах: конечное, неотрицательное, ноль на вершине и с метрической величиной для известного масштаба.",
+    "source": "README.md, таблица воды: «Ближайшее расстояние — до ломаной русла, метры»; hydro.py: docstring _distance_m и nearest.",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат _distance_m конечен и неотрицателен.",
+        "expect": [
+          {"match": {"event": "HYDRO.DISTANCE", "detail.finite": {"eq": true}, "detail.nonnegative": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.DISTANCE", "detail.finite": {"eq": false}}},
+          {"none": {"event": "HYDRO.DISTANCE", "detail.nonnegative": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для точки на экваторе и вертикального отрезка на 0.001° восточнее расстояние измеряется в метрах, а не в градусах.",
+        "expect": [
+          {"match": {"event": "HYDRO.DISTANCE", "detail.case": {"eq": "equator_001"}, "detail.equator_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.DISTANCE", "detail.case": {"eq": "equator_001"}, "detail.equator_ok": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если точка совпадает с вершиной ломаной, расстояние равно нулю.",
+        "expect": [
+          {"match": {"event": "HYDRO.DISTANCE", "detail.case": {"eq": "zero_vertex"}, "detail.zero_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.DISTANCE", "detail.case": {"eq": "zero_vertex"}, "detail.zero_ok": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "nearest возвращает ближайший участок HydroRIVERS в пределах заданного радиуса с расстоянием, полями HydroRIVERS и источником; при отсутствии участка в радиусе возвращается None.",
+    "source": "hydro.py: описание nearest; docs/calc/hydro.md: поля участка и источник HydroRIVERS.",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Выбран ближайший участок в радиусе, расстояние не больше радиуса, присутствуют поля и источник HydroRIVERS.",
+        "expect": [
+          {"match": {"event": "HYDRO.NEAREST", "detail.selection_ok": {"eq": true}, "detail.within_max": {"eq": true}, "detail.fields_present": {"eq": true}, "detail.source_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.NEAREST", "detail.selection_ok": {"eq": false}}},
+          {"none": {"event": "HYDRO.NEAREST", "detail.within_max": {"eq": false}}},
+          {"none": {"event": "HYDRO.NEAREST", "detail.source_ok": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если в радиусе нет участка, nearest возвращает None, а не участок за пределами радиуса.",
+        "expect": [
+          {"match": {"event": "HYDRO.NEAREST", "detail.case": {"eq": "empty_radius"}, "detail.empty_result": {"eq": true}, "detail.selection_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.NEAREST", "detail.case": {"eq": "empty_radius"}, "detail.empty_result": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "reaches_within возвращает все участки HydroRIVERS в радиусе с расстоянием от точки до ломаной; по запросу сохраняет геометрию участка.",
+    "source": "hydro.py: описание reaches_within; docs/calc/hydro.md: участки в радиусе 2 км.",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Все возвращённые расстояния неотрицательны и не превышают заданный радиус.",
+        "expect": [
+          {"match": {"event": "HYDRO.REACHES", "detail.all_within": {"eq": true}, "detail.distances_nonneg": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.REACHES", "detail.all_within": {"eq": false}}},
+          {"none": {"event": "HYDRO.REACHES", "detail.distances_nonneg": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Множество участков соответствует участкам в радиусе, а при with_geometry=true у записей есть точки геометрии.",
+        "expect": [
+          {"match": {"event": "HYDRO.REACHES", "detail.count_matches": {"eq": true}, "detail.with_geometry": {"eq": true}, "detail.geometry_ok": {"eq": true}, "detail.fields_present": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.REACHES", "detail.count_matches": {"eq": false}}},
+          {"none": {"event": "HYDRO.REACHES", "detail.with_geometry": {"eq": true}, "detail.geometry_ok": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Главный участок HydroRIVERS выбирается в радиусе 2 км по наибольшему ORD_STRA, при равенстве — по наибольшему DIS_AV_CMS; вместе с ним публикуются порядок, расход, расстояние и источник.",
+    "source": "docs/calc/hydro.md: «Почему не ближайший участок»; hydro.py: описание site_reach; README.md, строка «Порядок и расход».",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "site_reach выбирает ожидаемый главный участок только среди участков в пределах max_km, возвращает расстояние не больше радиуса, поля результата и источник HydroRIVERS.",
+        "expect": [
+          {"match": {"event": "HYDRO.SITE_REACH", "detail.selection_ok": {"eq": true}, "detail.within_radius": {"eq": true}, "detail.fields_present": {"eq": true}, "detail.source_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.SITE_REACH", "detail.selection_ok": {"eq": false}}},
+          {"none": {"event": "HYDRO.SITE_REACH", "detail.within_radius": {"eq": false}}},
+          {"none": {"event": "HYDRO.SITE_REACH", "detail.fields_present": {"eq": false}}},
+          {"none": {"event": "HYDRO.SITE_REACH", "detail.source_ok": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При равном ORD_STRA выбирается участок с большим DIS_AV_CMS.",
+        "expect": [
+          {"match": {"event": "HYDRO.SITE_REACH", "detail.tie_case": {"eq": true}, "detail.tie_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.SITE_REACH", "detail.tie_case": {"eq": true}, "detail.tie_ok": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При обычном выборе по индексу участок вне радиуса не становится главным.",
+        "expect": [
+          {"match": {"event": "HYDRO.SITE_REACH", "detail.case": {"eq": "fake_radius"}, "detail.selection_ok": {"eq": true}, "detail.within_radius": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.SITE_REACH", "detail.case": {"eq": "fake_radius"}, "detail.selection_ok": {"eq": false}}},
+          {"none": {"event": "HYDRO.SITE_REACH", "detail.case": {"eq": "fake_radius"}, "detail.within_radius": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Порядок и расход назначаются только водотоку (реке или каналу) не дальше 1 км от участка, если не менее 60% точек участка HydroRIVERS лежат в 400 м от его русла; доки и иные водоёмы порядка не получают.",
+    "source": "docs/calc/hydro.md: «Почему порядок ставится не каждой воде»; hydro.py: описание assign.",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Ровно 60% точек участка HydroRIVERS в пределах 400 м дают назначение порядка и расхода.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN.METRIC", "detail.tag": {"eq": "SCN_EXACT_60"}, "detail.code_assigned": {"eq": true}, "detail.discharge_matches": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.ASSIGN.METRIC", "detail.tag": {"eq": "SCN_EXACT_60"}, "detail.code_assigned": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Меньше 60% совпадающих точек — порядок не назначается.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN.METRIC", "detail.tag": {"eq": "SCN_BELOW_60"}, "detail.code_assigned": {"eq": false}, "detail.order_is_null": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.ASSIGN.METRIC", "detail.tag": {"eq": "SCN_BELOW_60"}, "detail.code_assigned": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Водоток дальше 1 км от участка порядок не получает, даже если его геометрия близка к участку HydroRIVERS.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN.METRIC", "detail.tag": {"eq": "SCN_TOO_FAR"}, "detail.code_assigned": {"eq": false}, "detail.order_is_null": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.ASSIGN.METRIC", "detail.tag": {"eq": "SCN_TOO_FAR"}, "detail.code_assigned": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Док не является водотоком и порядок реки не получает.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN.METRIC", "detail.tag": {"eq": "SCN_DOCK"}, "detail.code_assigned": {"eq": false}, "detail.order_is_null": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.ASSIGN.METRIC", "detail.tag": {"eq": "SCN_DOCK"}, "detail.code_assigned": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Канал при совпадении геометрии получает порядок и расход.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN.METRIC", "detail.tag": {"eq": "SCN_CANAL"}, "detail.code_assigned": {"eq": true}, "detail.discharge_matches": {"eq": true}}, "min": 1},
+          {"none": {"event": "HYDRO.ASSIGN.METRIC", "detail.tag": {"eq": "SCN_CANAL"}, "detail.code_assigned": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Если совпадения геометрии нет или участок HydroRIVERS не выбран, порядок остаётся null, а в предупреждениях записывается причина; подстановка порядка ближайшей реке запрещена.",
+    "source": "docs/calc/hydro.md: «Если совпадения нет — порядок остаётся null… Подставлять ближайшей реке запрещено»; hydro.py: assign.",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При несовпадении геометрии порядок не назначается, есть предупреждение с указанием site.hydro.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN.CALL", "detail.tag": {"eq": "SCN_NO_MATCH"}, "detail.no_assignment": {"eq": true}, "detail.warning_site_hydro": {"eq": true}, "detail.warning_count": {"gt": 0}}, "min": 1},
+          {"none": {"event": "HYDRO.ASSIGN.CALL", "detail.tag": {"eq": "SCN_NO_MATCH"}, "detail.no_assignment": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При отсутствии участка HydroRIVERS порядок не назначается и есть предупреждение с упоминанием HydroRIVERS.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN.CALL", "detail.tag": {"eq": "SCN_NO_REACH"}, "detail.no_assignment": {"eq": true}, "detail.warning_hydro": {"eq": true}, "detail.warning_count": {"gt": 0}}, "min": 1},
+          {"none": {"event": "HYDRO.ASSIGN.CALL", "detail.tag": {"eq": "SCN_NO_REACH"}, "detail.no_assignment": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если у участка HydroRIVERS нет геометрии для проверки, порядок не назначается и пишется предупреждение.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN.CALL", "detail.tag": {"eq": "SCN_NO_POINTS"}, "detail.no_assignment": {"eq": true}, "detail.warning_count": {"gt": 0}}, "min": 1},
+          {"none": {"event": "HYDRO.ASSIGN.CALL", "detail.tag": {"eq": "SCN_NO_POINTS"}, "detail.no_assignment": {"eq": false}}}
+        ]
+      }
+    ]
+  }
+}

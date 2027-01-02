@@ -1,0 +1,192 @@
+{
+  "REQ-0001": {
+    "text": "Доля воды по секторам считается по ВСЕМ полигонам площади воды, собранным из отношений OSM (E-022): ни один кусок мультиполигона не отбрасывается молча — иначе площадь Темзы в Лондоне занижается в разы относительно обещанных 0.93 км² в кольце 0.5–2 км.",
+    "source": "docs/calc/water_share.md: «поверхность Темзы в OSM — отношение natural=water, water=river (89 членов)… Теперь берег собирается в 88 полигонов и даёт 0.93 км² в ближнем кольце»; README: «доля воды — по полигонам OSM аналитически в UTM».",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При сборке отношения-берега Темзы (89 членов) из него выходит не меньше 20 площадных кусков; обрезка лимитом означала бы занижение площади в разы.",
+        "expect": [
+          {"match": {"event": "WATERSHARE.RELATION_PIECES", "detail.pieces": {"gte": 20}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Водные врата: ширина долины измеряется до подъёма борта на 20 м, но не дальше 60 шагов × 50 м = 3 км в каждую сторону; упор в предел пишется как width_capped/capped_sides, а не как измеренная ширина.",
+    "source": "docs/calc/water_mouth.md: «Профиль поперёк течения идёт шагом 50 м, не дальше 60 шагов = 3 км в каждую сторону».",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для любой измеренной ширины долины width_m не превосходит 6000 м (две стороны по 3 км); ширина больше 6 км означала бы выход за предел замера.",
+        "expect": [
+          {"match": {"event": "MOUTH.WIDTH", "detail.width_m": {"lte": 6000.0}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Уверенность водных врат: low при упоре в предел или enclosure < 0.05, high при enclosure ≥ 0.2, иначе medium.",
+    "source": "docs/calc/water_mouth.md: «closure_confidence: low при любом упоре, high при enclosure ≥ 0.2, иначе medium».",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждой пары (enclosure, confidence): enclosure ≥ 0.2 ⇒ high; 0.05 ≤ enclosure < 0.2 без упора ⇒ medium; enclosure < 0.05 или упор ⇒ low.",
+        "expect": [
+          {"match": {"event": "MOUTH.CONF", "detail.rule_ok": true}, "min": 1},
+          {"none": {"event": "MOUTH.CONF", "detail.rule_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Правило выбора значения water_share: основа — OSM; WorldCover заменяет её ТОЛЬКО когда OSM воды почти не видит (osm < 0.5 % или osm < четверти wc при wc ≥ 1 %). Во всех остальных случаях остаётся OSM; подгонять значение под снимок запрещено.",
+    "source": "docs/calc/water_share.md, раздел «Правило выбора значения» (П4); docs/calc/water_share_calibration.md.",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждой пары (osm, wc) выбор water_share совпадает с osm, кроме случая «OSM почти не видит воду»; в этом случае выбранное равно wc.",
+        "expect": [
+          {"match": {"event": "CALIBRATE.CHOICE", "detail.rule_ok": true}, "min": 1},
+          {"none": {"event": "CALIBRATE.CHOICE", "detail.rule_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "I-07b: причина совпадения входа и выхода в одной горе пишется только для видимой воды (hidden_share < 0.8); у скрытой воды (труба) in/out могут совпадать без причины. Причина «вне круга выборки» (length_2km = 0) обязана убрать in_mountain/out_mountain и flow_chosen/flow_confidence — пара 來水/去水 не измерена.",
+    "source": "docs/calc/invariants.md I-07a/I-07b (E-020).",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У видимой воды с in_mountain == out_mountain поле same_mountain_reason заполнено одной из причин; у скрытой воды (hidden_share ≥ 0.8) same_mountain_reason отсутствует.",
+        "expect": [
+          {"match": {"event": "WATER.SAME_MOUNTAIN", "detail.hidden": false, "detail.reason": {"exists": true}}, "min": 1},
+          {"none": {"event": "WATER.SAME_MOUNTAIN", "detail.hidden": true, "detail.reason": {"exists": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Причина «вне круга выборки» ⇒ in_mountain, out_mountain, flow_chosen, flow_confidence все null.",
+        "expect": [
+          {"match": {"event": "WATER.SAME_MOUNTAIN", "detail.reason": "вне круга выборки", "detail.in_mountain": {"exists": false}, "detail.flow_chosen": {"exists": false}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Уверенность направления течения понижается до low ТОЛЬКО у river/stream с коротким куском или касательной (I-07b); у петли уверенность не должна понижаться из-за совпадения гор.",
+    "source": "docs/calc/invariants.md I-07b: «Для короткого ручья или касательной у river и stream с выбранным направлением течения flow_confidence понижается до low» — других причин понижения список не называет.",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У водотока с причиной «петля» уверенность направления остаётся той, что дало правило течения (не low из-за совпадения гор).",
+        "expect": [
+          {"match": {"event": "WATER.SAME_MOUNTAIN", "detail.reason": "петля", "detail.flow_confidence": {"ne": "low"}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Петля (R4) — свойство русла: ratio ≥ 3 И поворот ≥ 180° И площадь кольца ≥ 0.05·gap². Если хоть одно условие не выполнено — это изгиб, а не петля; bend_kind не должен становиться loop.",
+    "source": "README: «петля — только при ratio ≥ 3 вместе с этими двумя условиями, иначе изгиб».",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждой найденной петли все три условия выполнены одновременно; объект без полного набора условий не помечен петлёй.",
+        "expect": [
+          {"match": {"event": "LOOP.CHECK", "detail.is_loop": true, "detail.all_conditions": true}, "min": 1},
+          {"none": {"event": "LOOP.CHECK", "detail.is_loop": true, "detail.all_conditions": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Пустой ответ Overpass принимается только после того, как его дали все зеркала: непустой ответ любого зеркала принимается сразу, и пустой ответ не кешируется.",
+    "source": "water.py _ask/fetch_raw: «Пустой ответ принимается только после того, как его дали все зеркала»; «пустой ответ не кешируем».",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если одно зеркало дало пустой ответ, а следующее непустой — возвращается непустой ответ.",
+        "expect": [
+          {"match": {"event": "OVERPASS.EMPTY_THEN_FULL", "detail.returned_elements": {"gt": 0}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Слияния водотоков (E-017): в слиянии участвуют только линии русла (geom=line, kind river/stream/canal); контуры водоёмов никогда не становятся участником слияния.",
+    "source": "README: «слияния — только между руслами, контуры водоёмов в них не участвуют — E-017»; инвариант I-13.",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Поиск слияний выполнен на реальных данных (фикстура Лондона).",
+        "expect": [
+          {"match": {"event": "CONFLUENCE.SCAN"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Ни одна запись слияния не порождена контуром (area) или не-руслом: оба участника — линии русла.",
+        "expect": [
+          {"none": {"event": "CONFLUENCE.PAIR", "detail.both_lines": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Приливность: тег OSM у ближайшего куска реки, иначе таблица tidal_limits — граница ставится по положению ВДОЛЬ русла, а не по координате; нет данных — null без догадок.",
+    "source": "README «Приливность»; water.py _resolve_tidal_by_reach: «Сравнение по координате ошибается на изгибах: Кингстон западнее Теддингтона, но стоит выше него по течению».",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Граница прилива решается по расстоянию вдоль русла: участок ниже границы по течению — приливная (tidal true); без широкой выгрузки — null с причиной, а не догадка.",
+        "expect": [
+          {"match": {"event": "TIDAL.REACH", "detail.decided": true, "detail.tidal": true}, "min": 1},
+          {"match": {"event": "TIDAL.REACH", "detail.decided": false, "detail.tidal": null}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Склейка реки по имени не теряет теги ближайшего к участку куска: приливность и порядок отрисовки берутся у куска, ближайшего к участку, а не у первого попавшегося.",
+    "source": "README: «теги для приливности и порядка отрисовки берутся у куска, ближайшего к участку»; water.py merge_by_name.",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Теги склейки совпадают с тегами ближайшего к участку куска, а не какого-либо другого.",
+        "expect": [
+          {"match": {"event": "MERGE.TAGS", "detail.from_nearest": true}, "min": 1},
+          {"none": {"event": "MERGE.TAGS", "detail.from_nearest": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Одна река — одна запись (E-014): остаётся кусок с наибольшим покрытием русла в радиусе участка, при равенстве — ближайший; число кусков пишется в pieces.",
+    "source": "water.py _one_entry_per_name docstring; README: «у реки одна запись, слияния собираются по всем её кускам».",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждой группы одноимённых кусков (≥2) оставленная запись имеет максимальное покрытие в радиусе (или минимальное nearest_m при равенстве).",
+        "expect": [
+          {"match": {"event": "ONEENTRY.CHECK", "detail.picked_best": true}, "min": 1},
+          {"none": {"event": "ONEENTRY.CHECK", "detail.picked_best": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "Вход русла в водоём — не слияние: пишется отдельно в waterbody_links (E-017).",
+    "source": "README: «вход русла в водоём пишется отдельно, в waterbody_links»; water.py find_waterbody_links.",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Поиск входов в водоёмы выполнен на реальных данных (фикстура Лондона).",
+        "expect": [
+          {"match": {"event": "WATERBODY.LINK_SCAN"}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

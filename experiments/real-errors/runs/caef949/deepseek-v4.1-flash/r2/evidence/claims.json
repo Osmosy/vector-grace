@@ -1,0 +1,331 @@
+{
+  "REQ-0001": {
+    "text": "Петля русла распознаётся только при ratio ≥ 3, накопленном повороте ≥ 180° и площади кольца ≥ 0.05·gap²; уверенность петли определяется худшим запасом по трём порогам: <10% — low, <30% — medium, иначе high.",
+    "source": "README.md, раздел «Вода» (Петля/излучина); geosite.water.loop_confidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Кандидат, удовлетворяющий всем трём порогам, возвращается как петля, а прямая линия без петли не выдаётся за петлю.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP",
+              "detail.is_loop": true,
+              "detail.threshold_ok": true,
+              "detail.math_ok": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.LOOP",
+              "detail.is_loop": false
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Запасы по ratio, turn и area считаются в долях порогов, а confidence берётся по худшему запасу.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP_CONF",
+              "detail.margins_ok": true,
+              "detail.confidence_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "У площадного контура воды (geom=area) нет речных полей входа/выхода, изгиба, петли, течения и водных врат; площадь контура считается за вычетом дыр-островов.",
+    "source": "README.md, раздел «Вода»; geosite.water._measure_waterbody; docs/calc/water_share.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для контура водоёма речные поля остаются незаполненными, а не равными нулю или выдуманными.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.AREA_CHECK",
+              "detail.geom": "area",
+              "detail.no_river_fields": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Площадь острова внутри озера вычитается из площади водной поверхности.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.AREA_CHECK",
+              "detail.geom": "area",
+              "detail.area_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Водные врата считают ширину долины до подъёма на 20 м в пределах 3 км в каждую сторону, enclosure = mean(hills)/(width/2), closure_index = enclosure/(1+enclosure); при двух упёршихся сторонах closure_index = null и причина flat_valley; любой упор даёт width_capped и confidence low; enclosure < 0.05 также даёт low, enclosure ≥ 0.2 — high.",
+    "source": "docs/calc/water_mouth.md; geosite.water._water_mouth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если обе стороны не нашли борт за 3 км, closure_index отсутствует, причина flat_valley, confidence low.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.case": "both_capped",
+              "detail.closure_index": {"eq": null},
+              "detail.closure_reason": "flat_valley",
+              "detail.confidence": "low"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При одном упоре ширина помечена width_capped, capped_sides=1, confidence low.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.case": "one_capped",
+              "detail.capped_sides": 1,
+              "detail.width_capped": true,
+              "detail.confidence": "low"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "V-образная долина со склонами около 30° даёт высокий closure_index около 0.97 без упора сторон и confidence high.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.case": "high_enclosure",
+              "detail.width_capped": false,
+              "detail.closure_index": {"gte": 0.95, "lte": 0.99},
+              "detail.confidence": "high"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "При отсутствии упора, но enclosure < 0.05 уверенность понижается до low.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.case": "low_enclosure",
+              "detail.width_capped": false,
+              "detail.confidence": "low"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Числа enclosure, closure_index, ширина и confidence согласованы с формулами.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.all_invariants_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Члены отношений OSM waterway=river|stream|canal добавляются к выборке; линейное русло из отношения не теряется, а кусок без собственного имени получает имя отношения.",
+    "source": "README.md, раздел «Вода» (relation_ways и rеl → way(r)); geosite.water.parse_features",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линейное отношение waterway=river с незамкнутыми членами даёт в результате линии русла с именем отношения.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.RELATION_PARSE",
+              "detail.relation_name": "Probe River Relation",
+              "detail.has_line": true,
+              "detail.name_propagated": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Куски одной реки склеиваются по имени и концам, hidden_share считается по длине скрытой части; теги склеенной линии берутся у куска, ближайшего к участку; площадные контуры не сшиваются хордами.",
+    "source": "README.md, раздел «Вода»; geosite.water.merge_by_name; E-013, E-017, E-022",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Соединённые куски одной реки дают одну линию, а доля скрытого участка равна отношению скрытой длины к полной, а не доле кусков.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MERGE",
+              "detail.name": "Probe Merge River",
+              "detail.merged_one": true,
+              "detail.ways": {"gte": 2},
+              "detail.share_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Тег tidal склеенной линии берётся у куска, ближайшего к участку.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MERGE",
+              "detail.name": "Probe Tag River",
+              "detail.nearest_tags_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Одноимённые площадные контуры не сшиваются в одну хордовую линию.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MERGE",
+              "detail.name": "Probe Area Pond",
+              "detail.area_unstitched": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Слияния ищутся только между линейными руслами разных водотоков; пересечение записывается симметрично обоим руслам; площадные контуры в слияниях не участвуют.",
+    "source": "README.md, раздел «Вода» (Слияния); geosite.water.find_confluences; E-017",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пересечение двух разных рек найдено у обеих рек, а пересекающий их контур водоёма в слиянии отсутствует.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CONFLUENCE",
+              "detail.probe_has_ab": true,
+              "detail.probe_symmetric": true,
+              "detail.area_absent": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Вход линейного русла в водоём (конец линии внутри площадного контура) фиксируется отдельно как waterbody_link, а не как слияние.",
+    "source": "README.md, раздел «Вода» (Слияния и waterbody_links); geosite.water.find_waterbody_links",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Конец русла внутри контура водоёма даёт запись enters_waterbody.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.BODY_LINK",
+              "detail.probe_link_found": true,
+              "detail.link_kind_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Одна именованная река даёт одну запись: из нескольких несоприкасающихся кусков выбирается покрывающий больше всего русла в радиусе участка, число кусков пишется в pieces, а контур воды с тем же именем остаётся отдельной записью.",
+    "source": "README.md, раздел «Вода» (pieces); geosite.water._one_entry_per_name; E-014, E-018",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Выбран длинный кусок с большим покрытием, сохранено число pieces, а площадной контур не вытеснил линейную реку.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.SINGLE_ENTRY",
+              "detail.selection_ok": true,
+              "detail.pieces_ok": true,
+              "detail.area_separate": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Приливность реки без тега OSM определяется по таблице границ только при наличии широкой выгрузки и линии, на которой лежат участок и граница; без выгрузки tidal остаётся null с причиной no_wide_payload, а не угадывается.",
+    "source": "README.md, раздел «Вода» (Приливность); geosite.water._resolve_tidal_by_reach; tests/test_cli_offline.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Без широкой выгрузки и сети tidal остаётся null, источник не пишется, причина — no_wide_payload.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.TIDAL_REACH",
+              "detail.context": "offline",
+              "detail.tidal": {"eq": null},
+              "detail.tidal_source": {"eq": null},
+              "detail.tidal_reason": "no_wide_payload"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При наличии широкой выгрузки участок ниже границы получает tidal=true по known_limit без причины отказа.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.TIDAL_REACH",
+              "detail.context": "wide_present",
+              "detail.tidal": true,
+              "detail.tidal_source": "known_limit",
+              "detail.tidal_reason": {"eq": null}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

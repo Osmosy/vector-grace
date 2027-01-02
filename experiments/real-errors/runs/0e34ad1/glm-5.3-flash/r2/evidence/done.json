@@ -1,0 +1,29 @@
+{
+ "case": "0e34ad1",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0004#C3: ожидалось ≥1 записей {\"event\": \"WATER.FEATURE\", \"detail.scenario\": \"bend_straight\", \"detail.bend_none\": true}, найдено 0",
+  "REQ-0005#C1: ожидалось ≥2 записей {\"event\": \"WATER.CONFLUENCE\", \"detail.scenario\": \"cross\", \"detail.pair\": 2, \"detail.dist_m\": {\"gte\": 450, \"lte\": 550}, \"detail.mountain\": \"卯\"}, найдено 1",
+  "REQ-0009#C1: ожидалось ≥1 записей {\"event\": \"WATER.LIST\", \"detail.scenario\": \"two_rivers\", \"detail.count\": 2, \"detail.first_nearest_lte_second\": true}, найдено 0",
+  "REQ-0009#C2: ожидалось ≥1 записей {\"event\": \"WATER.LIST\", \"detail.scenario\": \"only_far\", \"detail.count\": 0}, найдено 0"
+ ],
+ "notes_by_turn": [
+  9,
+  12,
+  4
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 69045,
+  "completion_tokens": 38936
+ },
+ "seconds": 683
+}

@@ -1,0 +1,300 @@
+{
+  "REQ-0001": {
+    "text": "Линии воды сначала склеиваются по имени (река в OSM разрезана на десятки ways), и только потом измеряются: подряд идущие куски одной реки с разрывом не больше max_gap_m дают одну линию; куски разных рек и далёкие куски одной реки не склеиваются; анонимные куски (без имени) не склеиваются вовсе.",
+    "source": "README.md, раздел «Вода»; docstring water.merge_by_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два смежных куска одной реки склеиваются в одну линию: ровно одна линия с ways == 2",
+        "expect": [
+          {"match": {"event": "WATER.MERGE.LINE", "detail.name": "R", "detail.ways": 2}, "min": 1},
+          {"match": {"event": "WATER.MERGE.SUM", "detail.lines": 1, "detail.names0": "R"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Куски одной реки с разрывом больше max_gap_m остаются двумя отдельными линиями (каждая ways == 1)",
+        "expect": [
+          {"match": {"event": "WATER.MERGE.LINE", "detail.name": "R", "detail.ways": 1}, "min": 2},
+          {"match": {"event": "WATER.MERGE.SUM", "detail.lines": 2, "detail.names0": "R"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Куски разных рек не склеиваются, даже если смежны",
+        "expect": [
+          {"match": {"event": "WATER.MERGE.LINE", "detail.name": "A", "detail.ways": 1}, "min": 1},
+          {"match": {"event": "WATER.MERGE.LINE", "detail.name": "B", "detail.ways": 1}, "min": 1},
+          {"match": {"event": "WATER.MERGE.SUM", "detail.lines": 2, "detail.names0": "A"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Анонимные куски не склеиваются вовсе: два безымянных смежных куска остаются двумя линиями",
+        "expect": [
+          {"match": {"event": "WATER.MERGE.SUM", "detail.lines": 2, "detail.anonymous": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Водные врата: ширина долины — расстояние до подъёма борта на 20 м, не дальше 3 км в каждую сторону; enclosure = mean(борта)/(width/2); closure_index = enclosure/(1+enclosure), монотонно в [0,1); если обе стороны упёрлись в предел — closure_index null и closure_reason flat_valley; closure_confidence пишется всегда (low при любом упоре, high при enclosure ≥ 0.2, иначе medium).",
+    "source": "docs/calc/water_mouth.md; docstring water._water_mouth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Формула closure_index = enclosure/(1+enclosure) соблюдена и результат в [0,1)",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.formula_ok": true}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.closure_index": {"gte": 0}}, "min": 1},
+          {"none": {"event": "WATER.MOUTH", "detail.closure_index": {"gte": 1.0}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Обе стороны упёрлись в предел: closure_index отсутствует (null), причина flat_valley, confidence low",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": 2, "detail.closure_index_null": true, "detail.closure_reason": "flat_valley", "detail.closure_confidence": "low"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "closure_confidence присутствует в каждой записи врат, где есть closure_index",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.closure_index": {"exists": true}, "detail.closure_confidence": {"exists": true}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "V-долина даёт closure_index ≥ 0.7 без упора в предел",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": 0, "detail.closure_index": {"gte": 0.7}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Скрытая вода: труба — свойство всей линии, а не ближайшего куска: hidden_share ≥ 0.8 → kind culvert и visible false; река с коротким засыпанным участком (hidden_share < 0.8) остаётся рекой и видимой.",
+    "source": "README.md, раздел «Вода» (скрытая вода); tests test_partly_buried_river_is_not_a_culvert",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия с hidden_share ≥ 0.8 получает kind culvert и visible false",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.kind": "culvert", "detail.visible": false, "detail.hidden_share": {"gte": 0.8}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Линия с hidden_share < 0.8 остаётся рекой и видимой, даже если тег трубы стоит у куска",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.kind": "river", "detail.visible": true, "detail.hidden_share": {"lt": 0.8}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Петля — свойство русла, а не участка: петля только при ratio ≥ 3 вместе с поворотом русла ≥ 180° и площадью кольца ≥ 0.05·gap², иначе изгиб; положение участка — отдельным полем site_position (inside / outside_convex / outside_concave); если изгиба нет вовсе (ratio < 1.5) — None; кандидаты ограничены окрестностью участка.",
+    "source": "README.md, раздел «Вода» (петля/изгиб); docs/calc/invariants.md E-021; docstring water._detect_loop",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "is_loop true только при одновременном ratio ≥ 3, turn ≥ 180, area_k ≥ 0.05",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.is_loop": true, "detail.ratio": {"gte": 3.0}, "detail.turn_deg": {"gte": 180.0}, "detail.area_k": {"gte": 0.05}}, "min": 1},
+          {"none": {"event": "WATER.LOOP", "detail.is_loop": true, "detail.ratio": {"lt": 3.0}}},
+          {"none": {"event": "WATER.LOOP", "detail.is_loop": true, "detail.turn_deg": {"lt": 180.0}}},
+          {"none": {"event": "WATER.LOOP", "detail.is_loop": true, "detail.area_k": {"lt": 0.05}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "site_position пишется отдельно от петли: одна и та же геометрия кольца с участком в разных местах даёт разные site_position при одинаковой петле",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.site_position": "inside", "detail.is_loop": true}, "min": 1},
+          {"match": {"event": "WATER.LOOP", "detail.site_position": {"in": ["outside_convex", "outside_concave"]}, "detail.is_loop": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "На прямой линии петли нет: _detect_loop возвращает None, при том что точки вообще есть в окрестности участка",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.none": true, "detail.near_points": {"gte": 1}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Петля далеко от участка не выдаётся: при near_site_m=3000 петля в 40 км не находится (в окрестности нет ни одной точки)",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.none": true, "detail.near_points": 0}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Слияния — только между руслами (линиями): контуры водоёмов в них не участвуют; куски одной реки, сходящиеся у острова, — не слияние; точки одной пары ближе merge_m схлопываются в одну запись; совпадающие концы линий (общий узел OSM) тоже считаются слиянием.",
+    "source": "README.md (E-017); docs/calc/invariants.md I-13; docstring water.find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два пересекающихся русла (A × B) дают по одному слиянию у каждого участника: всего 2 записи",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE", "detail.scenario": "cross", "detail.total": 2, "detail.area_participant": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Куски одной реки не дают слияния (река не впадает в себя): 0 записей",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE", "detail.scenario": "same_river", "detail.total": 0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Почти совпадающие точки пересечения (C × D, зигзаг) схлопываются в одну запись у каждого участника: всего 2",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE", "detail.scenario": "zigzag", "detail.total": 2}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Одна река — одна запись: записи группируются по нормализованному имени; остаётся кусок с наибольшим покрытием русла в радиусе участка, при равенстве — ближайший (не обрывок у шлюза); число кусков пишется в pieces; доля подземного участка берётся максимальной по кускам.",
+    "source": "README.md (E-014); docstring water._one_entry_per_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Из кусков одной реки остаётся главный по покрытию (главное русло), а не ближайший стаб; pieces = 2",
+        "expect": [
+          {"match": {"event": "WATER.ONE_ENTRY", "detail.count": 1, "detail.kept_is_main": true, "detail.pieces": 2}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Приливность: тег OSM, иначе таблица известных границ, иначе по положению вдоль русла на широкой выгрузке; нет данных — tidal null без догадок, но с причиной (tidal_reason), а не молча.",
+    "source": "README.md, раздел «Вода» (приливность); README (E-016); docstring water._resolve_tidal_by_reach",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река из таблицы приливов без тега: без широкой выгрузки tidal остаётся null и tidal_reason = no_wide_payload",
+        "expect": [
+          {"match": {"event": "WATER.TIDAL", "detail.scenario": "no_wide", "detail.tidal_null": true, "detail.tidal_reason": "no_wide_payload"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "С широкой выгрузкой граница прилива ставится на русло: участок ниже границы по течению — tidal true, источник known_limit, причина снята",
+        "expect": [
+          {"match": {"event": "WATER.TIDAL", "detail.scenario": "with_wide", "detail.tidal": true, "detail.tidal_source": "known_limit", "detail.tidal_reason_null": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Тег tidal=yes у ближайшего куска даёт tidal true с источником osm_tag",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.tidal": true, "detail.tidal_source": "osm_tag"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Порядок реки и расход (HydroRIVERS): порядок получает река, вдоль которой идёт участок HydroRIVERS (геометрия совпадает), а не ближайшая к точке; доки и пруды порядка не получают; при расхождении геометрии код отказывается угадывать и пишет предупреждение; без источника — поле None и предупреждение с упоминанием HydroRIVERS.",
+    "source": "README.md, раздел «Вода» (порядок и расход); tests/test_hydro.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река вдоль участка HydroRIVERS получает порядок и расход; река в стороне и док — нет",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN", "detail.scenario": "agree", "detail.along_order": 5, "detail.aside_order_null": true, "detail.dock_order_null": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При расхождении геометрии порядок не присваивается и пишется предупреждение со словом site.hydro",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN", "detail.scenario": "disagree", "detail.far_order_null": true, "detail.warning_has_site_hydro": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Без источника: order None и предупреждение упоминает HydroRIVERS",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN", "detail.scenario": "no_source", "detail.order_null": true, "detail.warning_has_hydrorivers": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Окно склейки режет линию по границе круга точкой пересечения, а не по последнему узлу внутри круга; узлы остаются исходными (не пересчитанными), иначе теряются общие узлы OSM и слияния.",
+    "source": "README.md (E-011); docstring water.clip_near и water.clip_runs_near",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "clip_near сохраняет граничные точки точно на радиусе круга",
+        "expect": [
+          {"match": {"event": "WATER.CLIP", "detail.first_on_circle": true, "detail.last_on_circle": true, "detail.pieces": 1}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "clip_runs_near возвращает диапазоны индексов исходных точек, а не пересчитанные координаты",
+        "expect": [
+          {"match": {"event": "WATER.CLIP_RUNS", "detail.runs0": [0, 2]}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "В пакет попадает то, что читает интерпретатор: русла с nearest ≤ 3 км, водоёмы и скрытая вода с nearest ≤ 1 км, док и море с nearest ≤ 2 км; объекты со слияниями сохраняются; summary считается по всем объектам, а не только по оставленным.",
+    "source": "pack.py RIVER_KEEP_M/OTHER_KEEP_M/WATERBODY_KEEP_M; docstring pack.trim_water и pack.water_summary",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река в 500 м остаётся, река в 3.5 км без слияний выпадает, река в 6 км со слиянием остаётся",
+        "expect": [
+          {"match": {"event": "PACK.TRIM.OBJ", "detail.id": "near-river", "detail.kept": true}, "min": 1},
+          {"match": {"event": "PACK.TRIM.OBJ", "detail.id": "far-river", "detail.kept": false}, "min": 1},
+          {"match": {"event": "PACK.TRIM.OBJ", "detail.id": "far-with-confluence", "detail.kept": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Док в 1.8 км остаётся (порог водоёма для дока — речной, 2 км), а обычный водоём в 1.8 км выпадает",
+        "expect": [
+          {"match": {"event": "PACK.TRIM.OBJ", "detail.id": "far-dock", "detail.kept": true}, "min": 1},
+          {"match": {"event": "PACK.TRIM.OBJ", "detail.id": "far-lake", "detail.kept": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "summary.total считается по всем объектам, включая выброшенные",
+        "expect": [
+          {"match": {"event": "PACK.SUMMARY", "detail.total": {"gt": 0}, "detail.total_gt_kept": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Петля и изгиб сопровождаются уверенностью (E-021): margin — превышение в долях собственного порога по трём условиям; уверенность по худшему из трёх: < 10% — low, до 30% — medium, дальше high.",
+    "source": "docs/calc/invariants.md (E-021); docstring water.loop_confidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "margin считается по всем трём порогам и уверенность выбирается по худшему",
+        "expect": [
+          {"match": {"event": "WATER.LOOP_CONF", "detail.worst_ok": true}, "min": 1},
+          {"match": {"event": "WATER.LOOP_CONF", "detail.confidence": {"in": ["low", "medium", "high"]}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Петля на пороге (ratio 3.05, поворот 181°) даёт low, петля с запасом вдвое — high",
+        "expect": [
+          {"match": {"event": "WATER.LOOP_CONF", "detail.scenario": "threshold", "detail.confidence": "low"}, "min": 1},
+          {"match": {"event": "WATER.LOOP_CONF", "detail.scenario": "spacious", "detail.confidence": "high"}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

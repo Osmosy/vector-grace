@@ -1,0 +1,30 @@
+{
+ "case": "cc22586",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0001#C2: ожидалось ≥1 записей {\"event\": \"MOUTH.DONE\", \"detail.case\": \"flat\", \"detail.capped_sides\": 2, \"detail.closure_reason\": \"flat_valley\", \"detail.closure_index_null\": true}, найдено 0",
+  "REQ-0003#C1: ожидалось ≥1 записей {\"event\": \"WATER.MEASURED\", \"detail.case\": \"horseshoe\", \"detail.bend_kind\": \"loop\", \"detail.site_inside\": true, \"detail.loop_ratio\": {\"gte\": 3}}, найдено 0",
+  "REQ-0003#C2: найдено 1 записей, которых быть не должно: {\"event\": \"WATER.MEASURED\", \"detail.case\": \"thames\", \"detail.bend_kind\": \"loop\"}",
+  "REQ-0004#C1: ожидалось ≥1 записей {\"event\": \"WATER.MEASURED\", \"detail.case\": \"culvert\", \"detail.hidden_input\": true, \"detail.kind\": \"culvert\"}, найдено 0",
+  "REQ-0004#C2: ожидалось ≥1 записей {\"event\": \"WATER.MEASURED\", \"detail.case\": \"culvert\", \"detail.tidal_null\": true, \"detail.tidal_false\": false}, найдено 0"
+ ],
+ "notes_by_turn": [
+  6,
+  6,
+  5
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 108092,
+  "completion_tokens": 34576
+ },
+ "seconds": 584
+}

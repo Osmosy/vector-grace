@@ -1,0 +1,26 @@
+{
+ "case": "7b4ddf1",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0008#C1: найдено 14 записей, которых быть не должно: {\"event\": \"CLIP.DONE\", \"detail.boundary_err\": {\"gt\": 1.0}}"
+ ],
+ "notes_by_turn": [
+  1,
+  13,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 242299,
+  "completion_tokens": 63007
+ },
+ "seconds": 763
+}

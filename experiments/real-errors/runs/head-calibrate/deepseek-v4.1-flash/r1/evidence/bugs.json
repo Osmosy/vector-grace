@@ -1,0 +1,3 @@
+{
+  "REQ-0011#C1": "calibrate.choose не заменяет OSM на WorldCover, когда OSM слеп (osm < 0.5 % или osm < 0.25·wc, wc ≥ 1 %), но reason=None. Замена разрешена только для reason из {axis_line, stale_osm}, хотя правило и docstring choose требуют замены при слепом OSM; например choose(0.004, 0.02, reason=None) возвращает 0.004 вместо 0.02."
+}

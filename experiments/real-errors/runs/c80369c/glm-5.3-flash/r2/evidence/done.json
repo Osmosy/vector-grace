@@ -1,0 +1,26 @@
+{
+ "case": "c80369c",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0008#C2: ожидалось ≥1 записей {\"event\": \"WATER.MEASURED\", \"detail.name\": \"River Open\", \"detail.outflow_visible\": true}, найдено 0"
+ ],
+ "notes_by_turn": [
+  2,
+  1,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 103564,
+  "completion_tokens": 52308
+ },
+ "seconds": 775
+}

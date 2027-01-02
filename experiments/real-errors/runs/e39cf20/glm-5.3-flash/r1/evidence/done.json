@@ -1,0 +1,27 @@
+{
+ "case": "e39cf20",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": false,
+ "notes": [
+  "PROBE.LIMIT: {\"limit\": 100000}",
+  "REQ-0005#C2: ожидалось ≥1 записей {\"event\": \"WATER.MEASURE\", \"detail.same_reason\": \"вне круга выборки\", \"detail.outside_circle_ok\": true}, найдено 0"
+ ],
+ "notes_by_turn": [
+  14,
+  3,
+  2
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 227623,
+  "completion_tokens": 39487
+ },
+ "seconds": 2048
+}

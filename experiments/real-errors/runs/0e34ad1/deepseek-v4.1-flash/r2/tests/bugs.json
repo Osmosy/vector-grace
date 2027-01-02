@@ -1,0 +1,9 @@
+{
+  "test_split_merged_lines_report_own_way_count": "При разбиении группы на отдельные линии поле ways у последующих линий накапливает куски уже закрытых линий (например, [1, 2] вместо [1, 1]).",
+  "test_merge_stitches_contiguous_pieces_on_both_sides_of_longest": "Жадная сшивка начинает с самого длинного куска и присоединяет только к хвосту, не умея сшивать второй конец; соседние куски остаются раздельными.",
+  "test_hidden_culvert_survives_merging_with_distant_open_piece": "hidden вычисляется как all(...) по всей группе до разбиения, поэтому скрытый culvert-кусок с тем же именем рядом с открытым дальним куском теряет признак и получает kind river.",
+  "test_outflow_visibility_measured_from_site": "measure_feature вызывает _line_of_sight с началом (0,0) вместо абсолютных координат участка site_xy, поэтому при UTM-координатах видимость ухода не вычисляется или вычисляется неверно.",
+  "test_confluences_found_beyond_three_km": "measure_water ищет слияния только среди линий ближе 3 км, хотя измеряется круг 8 км и обещаны слияния пересекающихся водотоков в радиусе.",
+  "test_flow_agree_is_per_feature": "measure_water перезаписывает пофичевый flow_agree глобальным порогом flow_share >= 0.6, хотя общая доля уже выводится в flow_ways_share.",
+  "test_water_mouth_uses_local_flow_direction_at_exit": "Направление течения в точке выхода задаётся хордой от ближайшей к участку точки, а не локальным касательным участком русла у выхода."
+}

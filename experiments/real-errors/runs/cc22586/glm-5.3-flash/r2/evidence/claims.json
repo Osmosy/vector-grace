@@ -1,0 +1,162 @@
+{
+  "REQ-0001": {
+    "text": "Водные врата: ширина долины — расстояние до подъёма борта на 20 м от уровня воды; если борт не поднялся за 3 км (60 шагов по 50 м), сторона упёрлась в предел (capped_sides += 1, ширина стороны = 3000 м). Обе стороны упёрлись → closure_index = null, closure_reason = 'flat_valley'. enclosure = mean(бортов)/(width/2); closure_index = enclosure/(1+enclosure), монотонно в [0,1). Уверенность: low при любом упоре или enclosure < 0.05, high при enclosure >= 0.2, иначе medium.",
+    "source": "docs/calc/water_mouth.md, README.md (таблица «Водные врата»)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "V-долина со склонами 30°: борта найдены, closure_index >= 0.7, width_capped = false",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.case": "v_valley", "detail.capped_sides": 0, "detail.closure_index": {"gte": 0.7}, "detail.width_capped": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Плоская равнина: обе стороны упёрлись → closure_index отсутствует (null), причина flat_valley",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.case": "flat", "detail.capped_sides": 2, "detail.closure_reason": "flat_valley", "detail.closure_index_null": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "closure_index, если задан, лежит в [0,1)",
+        "expect": [
+          {"none": {"event": "MOUTH.DONE", "detail.closure_index_null": false, "detail.closure_index": {"lt": 0}}},
+          {"none": {"event": "MOUTH.DONE", "detail.closure_index_null": false, "detail.closure_index": {"gte": 1}}}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Уверенность врат согласована с формулой: low при упоре или enclosure<0.05, high при enclosure>=0.2, иначе medium",
+        "expect": [
+          {"none": {"event": "MOUTH.DONE", "detail.conf_formula_ok": false}}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Высота борта — максимум превышения по всему профилю до конца замера, поэтому у стороны, которая НЕ упёрлась в предел, борт выше порога 20 м: при capped_sides=0 оба борта > 20 м, при capped_sides=1 хотя бы один > 20 м",
+        "expect": [
+          {"none": {"event": "MOUTH.DONE", "detail.capped_sides": 0, "detail.min_hill_m": {"lt": 19.95}}},
+          {"none": {"event": "MOUTH.DONE", "detail.capped_sides": 1, "detail.max_hill_m": {"lt": 19.95}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "來水/去水: азимуты входа и выхода воды считаются по пересечениям русла с окружностью радиуса 2 км вокруг участка. Пересечение обязано находиться для любого отрезка русла, который проходит через круг, включая длинный прямой отрезок, у которого оба конца лежат вне круга, а середина — внутри.",
+    "source": "README.md: «來水 / 去水 — азимуты входа и выхода из круга 2 км»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Прямой отрезок русла длиной 8 км, проходящий в 500 м от участка (оба конца вне круга 2 км, середина внутри), даёт два пересечения с окружностью 2 км",
+        "expect": [
+          {"match": {"event": "CROSS.COUNT", "detail.case": "chord", "detail.independent_crossings": 2, "detail.n_crossings": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для такого русла crossings_2km >= 2, и вход/выход берутся с точек пересечения (не с концов линии): азимуты входа и выхода различаются и соответствуют точкам на окружности 2 км",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.case": "chord", "detail.crossings_2km": 2}, "min": 1},
+          {"none": {"event": "WATER.MEASURED", "detail.case": "chord", "detail.crossings_2km": 0}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Петля или изгиб: ratio = длина по руслу / разрыв; петля — только при ratio >= 3 И участок внутри контура (site_inside), иначе bend_kind = 'bend'. Излучина — пара частей русла, разнесённых по длине не менее чем на 1.5 км.",
+    "source": "README.md, таблица «Петля или изгиб» и «Излучина»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Подкова-«U» вокруг участка (участок внутри контура, ratio > 3): bend_kind = 'loop', loop задан, site_inside = true",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.case": "horseshoe", "detail.bend_kind": "loop", "detail.site_inside": true, "detail.loop_ratio": {"gte": 3}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Темза у Сити (ближайшая к участку линия Темзы, как в эталоне): участок снаружи изгиба → петли нет, bend_kind = 'bend'",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.case": "thames", "detail.bend_kind": "bend"}, "min": 1},
+          {"none": {"event": "WATER.MEASURED", "detail.case": "thames", "detail.bend_kind": "loop"}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если loop найден, его ratio >= 3 (инвариант I-05)",
+        "expect": [
+          {"none": {"event": "WATER.MEASURED", "detail.bend_kind": "loop", "detail.loop_ratio": {"lt": 3}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Скрытая вода: теги culvert / covered / underground дают kind = 'culvert'. Приливность: тег OSM tidal, иначе таблица tidal_limits; нет данных — null, без догадок.",
+    "source": "README.md, строки «Скрытая вода» и «Приливность»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Кусок с tunnel=culvert измеряется как скрытая вода: kind = 'culvert'",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.case": "culvert", "detail.hidden_input": true, "detail.kind": "culvert"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У того же куска, где нет ни тега tidal, ни записи в таблице, tidal = null (не false, без догадок)",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.case": "culvert", "detail.tidal_null": true, "detail.tidal_false": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Инвариант I-05: петля в пакете обязана иметь ratio >= 3.0; петля с ratio < 3 — нарушение I-05. Инвариант I-04: closure_index не может быть задан, когда обе стороны упёрлись в предел. Инвариант I-12: нулевое значение width_m/left_hill_m/right_hill_m/closure_index при флаге предела — нарушение.",
+    "source": "src/geosite/validate.py CODES, docs/calc/water_mouth.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "loop с ratio = 1.5 → нарушение I-05; loop с ratio = 6.7 и site_inside → нарушений I-05 нет",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.case": "loop_small", "detail.has_I05": true}, "min": 1},
+          {"match": {"event": "VALIDATE.DONE", "detail.case": "loop_ok", "detail.has_I05": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "closure_index задан при capped_sides = 2 → нарушение I-04",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.case": "i04", "detail.has_I04": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "width_m = 0 при width_capped = true → нарушение I-12",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.case": "i12", "detail.has_I12": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Склейка линий: подряд идущие куски одной реки сшиваются по ближайшим концам, если разрыв не больше 150 м; куски с большим разрывом остаются отдельными линиями; разные реки не склеиваются.",
+    "source": "README.md («линии сначала склеиваются по имени»), docstring merge_by_name, тесты test_merge_*",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Три куска одной реки, где средний кусок примыкает к началу (голове) самого длинного, а не к его хвосту, склеиваются в одну линию из 6 точек",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.case": "head", "detail.n_lines": 1, "detail.ways": 3, "detail.coords": 6}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Куски с разрывом больше 150 м не склеиваются",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.case": "distant", "detail.n_lines": 2}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

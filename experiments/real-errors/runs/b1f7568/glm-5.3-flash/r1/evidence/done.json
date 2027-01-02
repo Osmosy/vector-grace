@@ -1,0 +1,29 @@
+{
+ "case": "b1f7568",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0004#C1: ожидалось ≥1 записей {\"event\": \"WATER.SAME_MOUNTAIN\", \"detail.reason\": \"вне круга выборки\", \"detail.in_mountain\": null, \"detail.out_mountain\": null, \"detail.flow_chosen\": null, \"detail.flow_confidence\": null}, найдено 0",
+  "REQ-0004#C2: ожидалось ≥1 записей {\"event\": \"WATER.SAME_MOUNTAIN\", \"detail.reason\": \"короткий кусок\", \"detail.flow_confidence\": \"low\"}, найдено 0",
+  "REQ-0004#C3: ожидалось ≥1 записей {\"event\": \"WATER.SAME_MOUNTAIN\", \"detail.reason\": \"касательная\", \"detail.crossing_angle_deg\": {\"lt\": 30.0}}, найдено 0",
+  "REQ-0013#C3: ожидалось ≥1 записей {\"event\": \"TRIM.DONE\", \"detail.stream_mid_kept\": false}, найдено 0"
+ ],
+ "notes_by_turn": [
+  24,
+  9,
+  4
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 248695,
+  "completion_tokens": 41982
+ },
+ "seconds": 721
+}

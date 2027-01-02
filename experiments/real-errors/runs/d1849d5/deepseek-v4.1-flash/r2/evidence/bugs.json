@@ -1,0 +1,10 @@
+{
+  "REQ-0004#C2": "validate.py проверяет closure_index как 0 <= value <= 1.0, хотя обещано [0, 1); значение 1.0 ошибочно принимается.",
+  "REQ-0005#C2": "I-04 срабатывает только при width_capped is True; при capped_sides=2 и не-null closure_index без дополнительного флага нарушение не обнаруживается.",
+  "REQ-0006#C3": "I-05 проверяет только ratio и не требует site_inside=true для существования петли; петля с site_inside=false принимается.",
+  "REQ-0014#C1": "water_pack.to_objects создаёт WaterMouth только с mountain, closure_index, width_m, left_hill_m и right_hill_m, теряя width_capped, capped_sides и closure_reason.",
+  "REQ-0014#C2": "water_pack.to_objects теряет enclosure и closure_confidence из водных врат.",
+  "REQ-0015#C1": "water_pack.to_objects не переносит flow_chosen, flow_rule и flow_confidence из метрик в WaterObject.",
+  "REQ-0015#C2": "water_pack.to_objects не переносит dem_slope_snr.",
+  "REQ-0016#C4": "water_mask растягивает на radius_px всю маску, включая залитые полигоны, хотя расширение обещано только для линий; площадь водоёма завышается."
+}

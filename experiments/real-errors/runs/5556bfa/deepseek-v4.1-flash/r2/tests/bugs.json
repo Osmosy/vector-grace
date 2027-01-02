@@ -1,0 +1,14 @@
+{
+  "test_circle_intersections_include_chord_with_endpoints_outside": "_crossings_with_circle пропускает отрезок, у которого оба конца вне окружности, хотя отрезок пересекает её хордой; crossings_2km получается 0 вместо 2.",
+  "test_clip_near_keeps_segment_crossing_window_without_vertices_inside": "clip_near не сохраняет пересекающий окно отрезок, если ни одна вершина ломаной не попала внутрь круга; возвращается пустой список.",
+  "test_outflow_visibility_starts_from_site_not_utm_origin": "Для outflow_visible _line_of_sight вызывается от (0, 0) в абсолютных координатах UTM вместо точки участка; на корректной ровной сетке видимость получается null вместо true.",
+  "test_mouth_profile_is_across_local_flow_at_circle_exit": "Профиль водных врат строится перпендикулярно хорде от ближайшей к участку точки до выхода из круга, а не перпендикулярно локальному направлению русла в точке выхода.",
+  "test_anonymous_water_keeps_null_name": "merge_by_name присваивает анонимному водотоку синтетическое имя '#<osm_id>' в поле name вместо null; оно затем может попадать в пользовательские списки именованной воды.",
+  "test_one_entry_per_name_separates_different_kind": "_one_entry_per_name группирует записи только по нормализованному имени, игнорируя тип, вопреки описанию; река и озеро с одинаковым именем схлопываются в одну запись.",
+  "test_loop_with_large_neck_is_detected_by_ratio_turn_area": "_detect_loop имеет скрытый предел разрыва near_m=2000 м и возвращает None для петли с разрывом 2.5 км, хотя ratio > 3, поворот > 180° и площадь кольца достаточны по документированному правилу.",
+  "test_reservoir_and_basin_polygons_are_fetched_and_parsed": "_query не запрашивает landuse=reservoir и landuse=basin, а _kind_of/parse_features отбрасывают такие замкнутые полигоны как other, хотя они должны входить в расчёт доли воды.",
+  "test_sector_water_name_uses_nearest_point_on_polyline": "При выборе sectors[].water расстояние считается только до вершин OSM, а не до ближайшей точки ломаной; река, проходящая в 500 м от участка отрезком с вершинами дальше 2 км, пропадает из именованной воды сектора.",
+  "test_confluence_at_4km_inside_radius_is_preserved": "measure_water предварительно оставляет для поиска слияний только водотоки с вершиной ближе 3 км, хотя слияния ищутся и публикуются в радиусе 8 км; пересечение на 4 км теряется.",
+  "test_tidal_dem_conflict_becomes_flow_conflict_warning": "При приливной реке (правило 2) расхождение направления DEM и OSM не попадает в flow_conflict: CLI собирает конфликты только из flow_rule == 4.",
+  "test_overpass_empty_not_accepted_while_mirrors_fail": "_ask возвращает пустой ответ, если хотя бы одно зеркало вернуло elements: [], даже когда остальные зеркала завершились ошибкой; пустой ответ принимается не после всех зеркал."
+}

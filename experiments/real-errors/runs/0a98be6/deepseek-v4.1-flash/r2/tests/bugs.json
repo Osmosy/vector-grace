@@ -1,0 +1,10 @@
+{
+  "test_ask_empty_requires_all_mirrors": "_ask принимает пустой ответ, если его вернуло хотя бы одно зеркало, даже когда остальные недоступны; по описанию пустой ответ допустим только после подтверждения всеми зеркалами.",
+  "test_geom_of_open_natural_water_is_line": "_geom_of считает незамкнутый way с natural=water площадью, хотя по описанию площадью является только замкнутый natural=water, а всё остальное — линия.",
+  "test_coverage_2km_counts_only_inside_circle": "_coverage_m проверяет только середину сегмента и при попадании внутрь круга добавляет сегмент целиком; length_2km_m не равен длине русла в круге 2 км.",
+  "test_nearest_coast_distance_uses_polyline": "_coast_distance_m измеряет расстояние только до прореженных вершин береговой линии, а не до её отрезков; близкий берег между вершинами теряется.",
+  "test_nearest_azimuth_points_to_closest_segment_point": "measure_feature берёт первую вершину ближайшего сегмента вместо проекции ближайшей точки на сегмент, поэтому nearest_azimuth_deg и nearest_mountain указывают не на ближайшую воду.",
+  "test_waterbody_link_not_inside_island_hole": "find_waterbody_links строит Polygon без holes и считает входом в водоём точку внутри острова-дыры; остров по требованию — суша.",
+  "test_single_crossing_is_not_outflow_mouth": "measure_feature создаёт water_mouth при единственном пересечении круга 8 км независимо от направления: вода втекает в круг, но врата ухода всё равно записываются.",
+  "test_outflow_visibility_starts_at_site": "measure_feature/_line_of_sight передаёт началом луча (0, 0) вместо site_xy, поэтому outflow_visible считается из начала координат UTM, а не из точки участка."
+}

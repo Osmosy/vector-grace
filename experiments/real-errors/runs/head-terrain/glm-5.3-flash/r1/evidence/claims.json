@@ -1,0 +1,128 @@
+{
+  "REQ-0001": {
+    "text": "24 горы — сектора по 15°, гора 子 центрирована на севере (352.5°…7.5°); пик в данном истинном азимуте попадает в свою гору",
+    "source": "README.md, раздел «Что именно считается» → 24 горы",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "самая высокая точка сетки учтена в той горе, которой принадлежит её истинный азимут, в кольце, куда попадает её расстояние",
+        "expect": [
+          {"match": {"event": "MOUNTAIN.ASSIGN", "detail.ok": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "По каждой горе и кольцу пишутся: максимум и среднее превышение над точкой, угол горизонта и азимут самого высокого луча, доля возвышенностей (порог 5 м превышения); кольца 0–0.5 / 0.5–2 / 2–8 / 8–50 км",
+    "source": "README.md «24 горы — … кольца 0–0.5 / 0.5–2 / 2–8 / 8–50 км: максимум и среднее превышение над точкой, угол горизонта, доля возвышенностей, азимут самого высокого луча»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "max_rel_elev_m, mean_rel_elev_m, horizon_deg, horizon_azimuth в кольце с данными совпадают с независимым пересчётом по маске сектора и кольца",
+        "expect": [
+          {"match": {"event": "MOUNTAIN.RING", "detail.metrics_ok": true}, "min": 5}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "hill_share считается по превышению строго больше 5 м (HILL_THRESHOLD_M), а не по любому положительному превышению",
+        "expect": [
+          {"match": {"event": "MOUNTAIN.RING", "detail.hillshare_ok": true}, "min": 5}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Азимуты в полярной рамке — истинные: сеточный север UTM повёрнут к центральному меридиану, поправка на сходимость меридианов обязательна (у Лондона ~2.27°)",
+    "source": "README.md «Ловушки, уже учтённые → Азимуты истинные»; docs/calc/geometry.md; docstring polar_frame",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "для UTM-сетки bearing пикселя, лежащего строго к северу по геодезии, равен 0° с точностью лучше 0.1°",
+        "expect": [
+          {"match": {"event": "POLAR.NORTH", "detail.grid_utm": true, "detail.err_deg": {"lt": 0.1}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Четыре духа считаются от оси участка, а не от сторон света: back — фасад+180°, front — фасад, left — фасад−90°, right — фасад+90°; в пакете нейтральные имена back/front/left/right",
+    "source": "README.md «Четыре духа — от оси участка, а не от сторон света»; H4 в коде и тестах",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "превышение и расстояние каждого духа совпадают с независимым пересчётом по сектору ±45° вокруг соответствующего азимута оси",
+        "expect": [
+          {"match": {"event": "SPIRITS.AXIS", "detail.back_ok": true, "detail.front_ok": true, "detail.left_ok": true, "detail.right_ok": true}, "min": 2}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "left_vs_right равно разности превышений left − right",
+        "expect": [
+          {"match": {"event": "SPIRITS.AXIS", "detail.lvr_ok": true}, "min": 2}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Драконья жила — восхождение по градиенту от точки до локального максимума: длина считается по фактическим шагам пути, перепад — высота пика минус высота точки",
+    "source": "README.md «Драконья жила — восхождение по градиенту от точки до локального максимума: длина, перепад, число изгибов…»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "length_km равна сумме длин фактических шагов пути (пересчёт по координатам пути), drop_m равна высоте последней точки пути минус z0",
+        "expect": [
+          {"match": {"event": "VEIN.PATH", "detail.len_ok": true, "detail.drop_ok": true}, "min": 3}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "каждый шаг пути не ведёт вниз больше чем на 1 м (восхождение, плоские шаги допустимы)",
+        "expect": [
+          {"match": {"event": "VEIN.PATH", "detail.monotonic_ok": true}, "min": 3}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "E-031: если высота точки не измерена (пустота DEM в самой точке), относительные высоты и драконья жила не считаются: dragon_vein = null, четыре духа не пишутся, причина — в terrain_notes; нуль вместо «не измерено» запрещён",
+    "source": "docs/calc/invariants.md и комментарий E-031 в measure_site; README «Защита от неверных расчётов»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "на сетке с пустотой (NaN) в точке участка elev_m = null, dragon_vein = null, four_spirits отсутствует, в terrain_notes есть причина",
+        "expect": [
+          {"match": {"event": "SITE.VOID", "detail.elev_none": true, "detail.vein_none": true, "detail.no_spirits": true, "detail.note_ok": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Точка: уклон, экспозиция, форма (гребень / низина / склон / плоско-уступ) и превышение над окрестностью в радиусе 200 м; уклон и экспозиция на плоскости с уклоном 0.2 к югу дают аспект 180°",
+    "source": "README.md «Точка — уклон, экспозиция, форма…, превышение над окрестностью в радиусе 200 м»; test_slope_and_aspect_on_plane_falling_south",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "на синтетическом склоне к югу aspect_deg ≈ 180°, slope_deg ≈ atan(0.2), lift_over_200m_m присутствует и форма из допустимого набора",
+        "expect": [
+          {"match": {"event": "POINT.DONE", "detail.aspect_ok": true, "detail.slope_ok": true, "detail.shape_ok": true, "detail.lift_present": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Пустоты (море, дыры съёмки) не интерполируются и не читаются как «плоско»: в кольце с пустотой пишется void_share, а высоты — null с причиной",
+    "source": "README.md и комментарий G4.4/S5 в mountain_sectors; test_voids_are_counted_and_do_not_become_zero",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "кольцо без измерений даёт max/mean/horizon = null, а не нули",
+        "expect": [
+          {"match": {"event": "MOUNTAIN.RING", "detail.void_ring": true, "detail.nulls_ok": true}, "min": 1},
+          {"match": {"event": "MOUNTAIN.RING", "detail.void_ring": true, "detail.zero_as_measurement": false}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

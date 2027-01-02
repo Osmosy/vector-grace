@@ -1,0 +1,28 @@
+{
+ "case": "7b4ddf1",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0002#C3: найдено 1 записей, которых быть не должно: {\"event\": \"MOUTH.CHECK\", \"detail.width_ok\": false}",
+  "REQ-0006#C1: найдено 5 записей, которых быть не должно: {\"event\": \"WATER.KIND\", \"detail.kind_ok\": false}",
+  "REQ-0009#C1: найдено 1 записей, которых быть не должно: {\"event\": \"CLIP.CHECK\", \"detail.boundary_ok\": false}"
+ ],
+ "notes_by_turn": [
+  4,
+  3,
+  3
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 189100,
+  "completion_tokens": 46329
+ },
+ "seconds": 806
+}

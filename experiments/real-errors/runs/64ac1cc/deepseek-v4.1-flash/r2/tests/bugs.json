@@ -1,0 +1,12 @@
+{
+  "test_river_crossing_measurement_window_without_inside_node_is_kept": "clip_runs_near отбирает только вершины внутри окна: отрезок, пересекающий окно замера без узлов внутри, целиком выбрасывается, и река через участок исчезает из метрик.",
+  "test_zero_length_in_two_km_circle_clears_in_and_out_mountains": "При length_2km_m = 0 очистка in_mountain/out_mountain и причина «вне круга выборки» выполняются только внутри условия in_mountain == out_mountain; если концы далёкого куска лежат в разных горах, поля ошибочно заполняются.",
+  "test_length_in_two_km_circle_is_measured_for_clipped_segment": "_coverage_m считает весь отрезок по попаданию его середины в круг 2 км, а не фактическую длину части отрезка внутри круга.",
+  "test_nearest_water_side_uses_projection_not_segment_start_vertex": "Ближайший азимут, сторона и точка для тегов берутся по pts[nearest_seg] — начальной вершине ближайшего отрезка, а не по проекции участка на этот отрезок.",
+  "test_circle_crossings_found_for_segment_with_both_endpoints_outside": "_crossings_with_circle пропускает отрезок, у которого оба конца вне круга, даже если сам отрезок проходит через круг и должен дать два пересечения.",
+  "test_merge_uses_piece_nearest_by_geometry_for_tags": "merge_by_name выбирает кусок с тегами по минимуму расстояния до его вершин, поэтому длинный кусок, проходящий рядом с участком, проигрывает более далёкому куску с близкой вершиной.",
+  "test_tidal_tag_is_not_taken_from_farther_tagged_piece_when_nearest_piece_has_no_tag": "_resolve_tidal_by_tags ищет ближайший кусок только среди кусков, имеющих тег tidal, и берёт тег с более дальней части реки, хотя ближайший к участку кусок тега не имеет.",
+  "test_water_query_requests_documented_area_polygons": "Overpass-запрос воды не выбирает landuse=reservoir и landuse=basin, хотя эти полигоны входят в документированный источник площадной воды.",
+  "test_loop_detected_for_valid_geometry_with_few_nodes": "_detect_loop безусловно возвращает None при числе точек меньше 20, хотя петля задаётся отношением длины, поворотом и площадью, а не числом вершин.",
+  "test_confluences_are_measured_through_the_whole_water_radius": "measure_water ищет слияния только среди кусков ближе 3 км к участку, поэтому слияние водотоков в пределах заявленного радиуса 8 км не попадает в пакет."
+}

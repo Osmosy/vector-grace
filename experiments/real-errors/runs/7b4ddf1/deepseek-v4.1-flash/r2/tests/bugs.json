@@ -1,0 +1,10 @@
+{
+  "test_overpass_empty_answer_requires_all_mirrors": "`_ask` возвращает пустой ответ, если одно зеркало вернуло пустой список, а остальные упали; по обещанию пустой ответ допустим только после пустого ответа всех зеркал.",
+  "test_outflow_visibility_starts_at_site_with_eye_height": "`measure_feature` вызывает `_line_of_sight` из абсолютной точки (0, 0), а не из `site_xy`, поэтому видимость ухода воды считается от чужой точки и на ровном DEM получается None вместо True.",
+  "test_one_entry_per_name_hidden_kind_consistent": "`_one_entry_per_name` поднимает hidden_share до максимума ≥ 0.8 и ставит visible=false, но не меняет kind на culvert; получается труба с kind river.",
+  "test_validate_i05_loop_requires_turn_and_area": "I-05 считает отсутствие поворота и отсутствие площади одним условием через AND: петля с turn<180 при достаточной площади или с area<0.05 при достаточном повороте проходит проверку.",
+  "test_validate_i04_capped_sides_without_width_flag": "I-04 не срабатывает при capped_sides == 2, если width_capped не равен True, хотя closure_index в этом случае обязан быть null.",
+  "test_validate_i07_partial_hidden_share_does_not_exempt": "I-07 считает исключением любой ненулевой hidden_share, а не только hidden_share ≥ 0.8; частично скрытая видимая река ошибочно освобождается от проверки.",
+  "test_validate_i07_small_crossing_angle_does_not_exempt": "I-07 добавляет неоговорённое исключение по crossing_angle_deg < 30°, которого нет среди явных исключений инварианта.",
+  "test_validate_flat_valley_not_i12": "I-12 считает нулевые left_hill_m/right_hill_m нарушением при width_capped, хотя для плоской котловины flat_valley нулевое превышение бортов — законный результат."
+}

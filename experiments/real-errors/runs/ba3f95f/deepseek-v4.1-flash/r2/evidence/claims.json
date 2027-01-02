@@ -1,0 +1,669 @@
+{
+  "REQ-0001": {
+    "text": "Береговая линия OSM natural=coastline в круге 8 км означает море в кольце; уверенность high при ближайшем признаке не дальше 2 км и medium иначе; устаревшее sea_in_ring истинно только при present=true и nearest_m ≤ 2000.",
+    "source": "docs/calc/sea.md — признаки coastline, правила согласия 1 и 4, поле deprecated_sea_in_ring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Берег в 1234.5 м: море есть, вид океан, уверенность high, coastline в evidence, deprecated_sea_in_ring=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "COAST_NEAR",
+              "detail.present_is_true": true,
+              "detail.kind": "ocean",
+              "detail.confidence": "high",
+              "detail.deprecated": true,
+              "detail.has_coastline": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Берег в 5432.1 м: море есть, уверенность medium, deprecated_sea_in_ring=false.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "COAST_FAR",
+              "detail.present_is_true": true,
+              "detail.kind": "ocean",
+              "detail.confidence": "medium",
+              "detail.deprecated": false,
+              "detail.has_coastline": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Если береговая линия есть только в расширенном круге 8–15 км, море в кольце присутствует с уверенностью medium, в evidence записан coastline_wide, а deprecated_sea_in_ring не становится истинным.",
+    "source": "docs/calc/sea.md — признак coastline_wide, правило 2, пример Сингапура",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Берег в 12345.6 м при отсутствии берега в 8 км даёт present=true, confidence=medium, evidence coastline_wide.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "COAST_WIDE_ONLY",
+              "detail.present_is_true": true,
+              "detail.kind": "ocean",
+              "detail.confidence": "medium",
+              "detail.has_coastline_wide": true,
+              "detail.deprecated": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Любая площадь воды с признаком моря в круге 8 км (например natural=bay) сама является OSM-признаком моря: present=true, площадь сохраняется в evidence как polygon, вид определяется по тегам, уверенность high при расстоянии не дальше 2 км.",
+    "source": "docs/calc/sea.md — таблица признак polygon и правило согласия 1",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Один залив natural=bay в 666.5 м без берега, прилива и снимка всё равно даёт море, вид bay, confidence=high и polygon в evidence.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "BAY_ONLY",
+              "detail.present_is_true": true,
+              "detail.kind": "bay",
+              "detail.confidence": "high",
+              "detail.has_polygon": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Вид моря sea.kind выбирается по старшинству тегов: harbour → lagoon → bay → estuary → ocean.",
+    "source": "docs/calc/sea.md — раздел «Вид моря (sea.kind)»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При одновременных гавани и залива вид должен быть harbour, даже если залив ближе.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "HARBOUR",
+              "detail.present_is_true": true,
+              "detail.kind": "harbour"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При одновременных лагуны и залива вид должен быть lagoon.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "LAGOON",
+              "detail.present_is_true": true,
+              "detail.kind": "lagoon"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Если OSM-признаков моря нет, а спутниковый снимок даёт не меньше 30 % воды (WorldCover или GSW), море записывается как неопределённое present=null с уверенностью low и предупреждением sea_conflict; порог 30 % включителен.",
+    "source": "docs/calc/sea.md — признак satellite, правило согласия 3, порог 30 %",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Снимок GSW 61.2 % без OSM-признаков даёт present=null, confidence=low и satellite в evidence.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "SAT_CONFLICT",
+              "detail.present_is_null": true,
+              "detail.confidence": "low",
+              "detail.has_satellite": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Ровно 30 % воды по WorldCover — уже конфликт, а не отсутствие моря.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "SAT_BOUNDARY",
+              "detail.present_is_null": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Для конфликта со спутниковым признаком формируется предупреждение, начинающееся с sea_conflict.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.WARNING",
+              "detail.has_conflict": true,
+              "detail.sat_share": {"gte": 0.6}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Если OSM молчит и снимок ниже порога, море отсутствует present=false с уверенностью medium; при полном отсутствии и OSM, и снимка ответ неопределён present=null; если входы правила моря не запрашивались, нельзя выдавать это за «моря нет».",
+    "source": "docs/calc/sea.md — правило 4, строка Арктики в живых проверках; описание W2 «не смотрели» ≠ «моря нет»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Снимок 29.7 % и река без морских признаков дают present=false, confidence=medium.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "SAT_BELOW",
+              "detail.present_is_false": true,
+              "detail.confidence": "medium",
+              "detail.has_satellite": false
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Нет ни OSM-признаков, ни снимка — present=null, confidence=low.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "NO_DATA",
+              "detail.present_is_null": true,
+              "detail.confidence": "low"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При evidence_available=false и отсутствии морских признаков результат null, а причина говорит, что признаки не получены или не смотрели.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "NOT_LOOKED",
+              "detail.present_is_null": true,
+              "detail.confidence": "low",
+              "detail.not_looked_reason": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Правило конфликта со спутником не имеет исключения по внутренним водам OSM: если признаков моря в OSM нет, а снимок показывает не меньше 30 % воды, результат обязан быть present=null с уверенностью low.",
+    "source": "docs/calc/sea.md — правило согласия 3 без оговорки о внутренних водах",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Снимок 39.8 % при OSM-доле внутренней воды 39.8 % и отсутствии морских признаков всё равно даёт present=null, confidence=low.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "INLAND_OVERRIDE",
+              "detail.present_is_null": true,
+              "detail.confidence": "low"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Приливная вода tidal=yes считается признаком моря только при береге в пределах 15 км; при этом берег может быть найден именно в расширенном круге coastline_wide. Без берега в 15 км приливная вода морем не становится.",
+    "source": "docs/calc/sea.md — таблица признак tidal и правило согласия 1",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Приливная река в 400 м и берег coastline_wide в 12 км дают море и tidal в evidence.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "TIDAL_WIDE",
+              "detail.present_is_true": true,
+              "detail.has_tidal": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Та же приливная река без берега в 15 км не даёт моря и tidal-признака.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "TIDAL_FAR",
+              "detail.present_is_false": true,
+              "detail.has_tidal": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "В набор площадей-признаков моря входят water=lagoon и seamark:*; запрос Overpass должен запрашивать такие объекты, а разбор ответа — сохранять их как sea.polygon с соответствующим видом.",
+    "source": "docs/calc/sea.md — таблица признак polygon: natural=bay, water=bay|lagoon|harbour, place=sea|ocean, seamark:*",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Площадь water=lagoon внутри 8 км сохраняется в payload_polygons с видом lagoon.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.PAYLOAD",
+              "detail.marker": "PROBE_LAGOON",
+              "detail.count": {"gte": 1},
+              "detail.kind": "lagoon"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Запрос признаков моря содержит условие для water=lagoon.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.QUERY",
+              "detail.has_lagoon": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Площадь seamark:type=harbour внутри 8 км сохраняется с видом harbour.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.PAYLOAD",
+              "detail.marker": "PROBE_SEAMARK_HARBOUR",
+              "detail.count": {"gte": 1},
+              "detail.kind": "harbour"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Объект place=sea|ocean, пришедший из Overpass как node, тоже имеет измеренное расстояние до участка в sea.evidence/nearest_m.",
+    "source": "docs/calc/sea.md — polygon включает place=sea|ocean, evidence пишется с числами; запрос sea._query получает node place=sea|ocean",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Узел place=sea примерно в 1.1 км от участка получает численное расстояние, а не null.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.PAYLOAD",
+              "detail.marker": "PROBE_SEA_NODE",
+              "detail.count": {"gte": 1},
+              "detail.distance_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Слово «Port» в имени водоёма не считается признаком гавани: Port Jackson / Port Phillip остаются заливами, вид берётся из тегов.",
+    "source": "docs/calc/sea.md — раздел «Вид моря»: слово Port в имени гаванью не считается",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Площадь natural=bay с именем, содержащим Port, классифицируется как bay.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.case": "PORT_NAME",
+              "detail.present_is_true": true,
+              "detail.kind": "bay"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Если азимут фасада не задан, ось по модели строится спиной к главной возвышенности мезо-охвата (кольцо 2–8 км), фасад направляется противоположно; если рельеф измерить нельзя, ось остаётся null с причиной, а не подменяется севером по умолчанию.",
+    "source": "README.md — раздел «Использование» и описание _model_facing; E-029",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Холм на севере даёт фасад 180°, холм на юге — фасад 0°.",
+        "expect": [
+          {
+            "match": {
+              "event": "FACING.MODEL",
+              "detail.case": "NORTH_HILL",
+              "detail.facing": 180.0
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "FACING.MODEL",
+              "detail.case": "SOUTH_HILL",
+              "detail.facing": 0.0
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Возвышенность выбирается по кольцу 2–8 км, даже если в других кольцах есть более высокие пики.",
+        "expect": [
+          {
+            "match": {
+              "event": "FACING.MODEL",
+              "detail.case": "MESO",
+              "detail.facing": 0.0
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Пустой рельеф мезо-охвата даёт facing=null и непустую причину.",
+        "expect": [
+          {
+            "match": {
+              "event": "FACING.MODEL",
+              "detail.case": "VOID",
+              "detail.is_none": true,
+              "detail.has_reason": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "В пакете ориентация с заданным пользователем фасадом имеет source=user_compass и confidence=high; ось по модели — source=model и confidence=low; компасный азимут равен истинному минус склонение; год склонения записан.",
+    "source": "README.md — «Если фасад не задан… source: model, confidence: low» и «Ориентация, склонение, ветер»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пакет с явно заданным фасадом 180° имеет source=user_compass, confidence=high, facing_true_deg=180.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILT",
+              "detail.orientation_source": "user_compass",
+              "detail.orientation_confidence": "high",
+              "detail.facing_true": 180.0
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Пакет без заданного фасада, где ось получена по модели, имеет source=model, confidence=low.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILT",
+              "detail.orientation_source": "model",
+              "detail.orientation_confidence": "low"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "facing_mag_deg согласуется с facing_true_deg − declination_deg.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILT",
+              "detail.magnetic_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "В пакете записан год, на который посчитано склонение.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILT",
+              "detail.declination_year_exists": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "Полушарие и признак «около экватора» в site — факты широты: hemisphere=S при lat<0 и N иначе, equatorial=true при |lat|≤1°.",
+    "source": "src/geosite/cli.py — смысл полей site.hemisphere и site.equatorial; README H1",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "hemisphere в каждом собранном пакете совпадает с широтой.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILT",
+              "detail.hemisphere_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "equatorial в каждом собранном пакете совпадает с условием |lat|≤1°.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILT",
+              "detail.equatorial_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0015": {
+    "text": "Поле site.sea_in_ring остаётся производным от sea.present и sea.nearest_m: оно истинно только при present=true и nearest_m ≤ 2000.",
+    "source": "docs/calc/sea.md — «Старое поле sea_in_ring осталось производным (present and nearest_m <= 2000)»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В собранных пакетах site.sea_in_ring равен sea.present=true и sea.nearest_m≤2000.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILT",
+              "detail.site_sea_checked": true,
+              "detail.site_sea_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0016": {
+    "text": "Если DTM не подключён, сборка пакета явно предупреждает об этом кодом no_dtm, а не молчит.",
+    "source": "README.md — «без DTM — DSM с no_dtm и понижением уверенности»; cli.py cmd_pack",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В warnings собранного без DTM пакета присутствует предупреждение с no_dtm.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILT",
+              "detail.has_no_dtm": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0017": {
+    "text": "Поля с эвристикой обязаны нести парную уверенность: flow_chosen — flow_confidence, water_mouth.closure_index/enclosure — closure_confidence; validate обязан помечать нарушение I-10.",
+    "source": "docs/calc/invariants.md — I-10 и таблица CONFIDENCE_PAIRS",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У объектов воды с заполненным flow_chosen присутствует flow_confidence; хотя бы один такой объект проверен.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.OBJECTS",
+              "detail.flow_checked": {"gte": 1},
+              "detail.flow_conf_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У water_mouth с closure_index или enclosure присутствует closure_confidence; хотя бы один такой объект проверен.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.OBJECTS",
+              "detail.mouth_checked": {"gte": 1},
+              "detail.mouth_conf_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Пакет с удалённой парной уверенностью получает нарушение I-10 при validate.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.FILE",
+              "detail.file_name": "probe_bad_i10.json",
+              "detail.has_i10": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0018": {
+    "text": "У каждого модуля с версией алгоритма, чьи числа есть в пакете, версия записана в algo и сверяется с версией кода; расхождение даёт нарушение I-11.",
+    "source": "docs/calc/invariants.md — I-11",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В собранном пакете есть версия sea и она совпадает с sea.ALGO_VERSION.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILT",
+              "detail.algo_has_sea": true,
+              "detail.algo_sea_matches": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Пакет с подменённой версией algo получает нарушение I-11 при validate.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.FILE",
+              "detail.file_name": "probe_bad_i11.json",
+              "detail.has_i11": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0019": {
+    "text": "Флаг --dem-file у команды geosite water означает готовый вырез DEM вместо загрузки тайлов: готовый DEM должен передаваться в расчёт рельефа.",
+    "source": "src/geosite/cli.py — описание общего флага --dem-file: «готовый вырез DEM (GeoTIFF) вместо загрузки тайлов»; README — офлайн-сборка из фикстур",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При вызове geosite water с --dem-file расчёт рельефа получает непустой dem_path для координаты вызова.",
+        "expect": [
+          {
+            "match": {
+              "event": "TERRAIN.MEASURE",
+              "detail.water_probe_coord": true,
+              "detail.dem_path_exists": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

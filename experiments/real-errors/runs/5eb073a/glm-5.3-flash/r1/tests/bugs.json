@@ -1,0 +1,3 @@
+{
+  "test_tidal_by_reach_fetches_wide_payload_online": "cli._measure_water передаёт в water.measure_water allow_network=payload is None and not offline, но к моменту вызова payload всегда не None (файл или загрузка), поэтому allow_network всегда False: в онлайн-режиме широкая выгрузка 30 км для приливности по руслу никогда не запрашивается, и _resolve_tidal_by_reach всегда пишет tidal_reason=no_wide_payload вместо измерения"
+}

@@ -1,0 +1,50 @@
+{
+ "case": "caef949",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": false,
+ "notes": [
+  "PROBE.MISSING: {\"target\": \"geosite.water._detect_loop\", \"error\": \"ValueError: not enough values to unpack (expected 2, got 1)\"}",
+  "PROBE.MISSING: {\"target\": \"geosite.water._water_mouth\", \"error\": \"ValueError: not enough values to unpack (expected 2, got 1)\"}",
+  "PROBE.MISSING: {\"target\": \"geosite.water.measure_feature\", \"error\": \"ValueError: not enough values to unpack (expected 2, got 1)\"}",
+  "PROBE.MISSING: {\"target\": \"geosite.water.measure_water\", \"error\": \"ValueError: not enough values to unpack (expected 2, got 1)\"}",
+  "REQ-0001#C1: ожидалось ≥1 записей {\"event\": \"WATER.LOOP\", \"detail.is_loop\": true, \"detail.ratio_gte3\": true, \"detail.turn_gte180\": true, \"detail.area_gte_threshold\": true}, найдено 0",
+  "REQ-0002#C1: ожидалось ≥1 записей {\"event\": \"WATER.METRIC\", \"detail.site_position\": \"inside\"}, найдено 0",
+  "REQ-0002#C2: ожидалось ≥1 записей {\"event\": \"WATER.METRIC\", \"detail.site_position\": {\"in\": [\"outside_convex\", \"outside_concave\"]}, \"detail.has_loop\": true}, найдено 0",
+  "REQ-0003#C1: ожидалось ≥1 записей {\"event\": \"WATER.MOUTH\", \"detail.closure_in_range\": true}, найдено 0",
+  "REQ-0003#C2: ожидалось ≥1 записей {\"event\": \"WATER.MOUTH\", \"detail.capped_sides\": 2, \"detail.closure_index\": null, \"detail.reason\": \"flat_valley\"}, найдено 0",
+  "REQ-0003#C3: ожидалось ≥1 записей {\"event\": \"WATER.MOUTH\", \"detail.confidence_consistent\": true}, найдено 0",
+  "REQ-0004#C1: ожидалось ≥1 записей {\"event\": \"WATER.MOUTH.WIDTH\", \"detail.capped2_width_6000\": true}, найдено 0",
+  "REQ-0004#C2: ожидалось ≥1 записей {\"event\": \"WATER.MOUTH.WIDTH\", \"detail.width_lte_6000\": true}, найдено 0",
+  "REQ-0005#C1: ожидалось ≥1 записей {\"event\": \"WATER.TIDAL\", \"detail.tidal\": {\"ne\": null}, \"detail.has_source\": true}, найдено 0",
+  "REQ-0005#C2: ожидалось ≥1 записей {\"event\": \"WATER.TIDAL\", \"detail.tidal\": null}, найдено 0",
+  "REQ-0006#C1: ожидалось ≥1 записей {\"event\": \"WATER.TIDAL\", \"detail.tidal\": true, \"detail.tidal_source\": \"known_limit\"}, найдено 0",
+  "REQ-0007#C1: ожидалось ≥1 записей {\"event\": \"WATER.SAME_MOUNTAIN\", \"detail.reason_consistent\": true}, найдено 0",
+  "REQ-0007#C2: ожидалось ≥1 записей {\"event\": \"WATER.SAME_MOUNTAIN\", \"detail.reason\": \"вне круга выборки\", \"detail.mountains_nulled\": true}, найдено 0",
+  "REQ-0007#C3: ожидалось ≥1 записей {\"event\": \"WATER.SAME_MOUNTAIN\", \"detail.flow_confidence\": \"low\"}, найдено 0",
+  "REQ-0008#C1: ожидалось ≥1 записей {\"event\": \"WATER.METRIC\", \"detail.kind\": {\"ne\": \"culvert\"}, \"detail.hidden_share_lt_08\": true}, найдено 0",
+  "REQ-0008#C2: ожидалось ≥1 записей {\"event\": \"WATER.METRIC\", \"detail.visible_consistent\": true}, найдено 0",
+  "REQ-0009#C1: ожидалось ≥1 записей {\"event\": \"WATER.CONFLUENCE\", \"detail.participants_distinct\": true, \"detail.both_lines\": true}, найдено 0",
+  "REQ-0010#C1: ожидалось ≥1 записей {\"event\": \"WATER.MERGE.ONE_ENTRY\", \"detail.groups\": {\"gte\": 1}}, найдено 0",
+  "REQ-0011#C1: ожидалось ≥1 записей {\"event\": \"WATER.METRIC\", \"detail.is_watercourse\": true, \"detail.flow_rule_in_range\": true}, найдено 0",
+  "REQ-0011#C2: ожидалось ≥1 записей {\"event\": \"WATER.METRIC\", \"detail.flow_rule\": 2, \"detail.flow_chosen\": \"downstream_toward_end\", \"detail.flow_confidence\": \"medium\"}, найдено 0",
+  "REQ-0011#C3: ожидалось ≥1 записей {\"event\": \"WATER.METRIC\", \"detail.is_watercourse\": true, \"detail.flow_pair_consistent\": true}, найдено 0"
+ ],
+ "notes_by_turn": [
+  14,
+  28,
+  28
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 295493,
+  "completion_tokens": 53822
+ },
+ "seconds": 3058
+}

@@ -1,0 +1,10 @@
+{
+  "test_srtm_multitile_mosaic_does_not_duplicate_shared_seam": "При ручной мозаике SRTM соседние HGT-тайлы кладутся без вычитания общей граничной строки/столбца: результирующая сетка содержит дублированную границу (cols*side вместо cols*side-(cols-1)) и растягивается по координатам.",
+  "test_trim_water_keeps_water_at_zero_distance": "trim_water вычисляет nearest как item.nearest_m or 1e9, поэтому расстояние 0.0 м считается отсутствующим и вода у самого участка выбрасывается из пакета.",
+  "test_pack_attribution_uses_srtm_when_srtm_dem_used": "build_pack всегда записывает атрибуцию Copernicus и не учитывает dem_source='srtm'; строка SRTM_ATTRIBUTION из dem.py в пакет не попадает.",
+  "test_i05_loop_requires_both_turn_and_area_thresholds": "Проверка I-05 считает петлю некорректной только когда одновременно turn_deg < 180 и area_k < 0.05; при провале лишь одного из двух обязательных критериев инвариант не срабатывает.",
+  "test_i07_hidden_share_threshold_is_eighty_percent": "I-07 исключает воду при любом непустом hidden_share, а не только при hidden_share >= 0.8; видимая река с малой долей трубы ошибочно освобождается от проверки.",
+  "test_i07_old_pack_without_length_uses_crossings_only": "Для старых пакетов без length_2km_m условие всё равно требует crossing_angle_deg >= 30°, хотя по документации они должны проверяться только по crossings_2km >= 2.",
+  "test_i07_hidden_water_gets_no_same_mountain_warning": "validate.warnings() выдаёт предупреждение I-07b для скрытой воды, хотя скрытая вода исключена из обеих проверок I-07.",
+  "test_i11_pack_module_version_mismatch_is_violation": "I-11 не сверяет algo.pack с pack.ALGO_VERSION: модуль pack отсутствует в CODE_VERSIONS, поэтому устаревшая или подменённая версия сборки пакета нарушением не считается."
+}

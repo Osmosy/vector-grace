@@ -1,0 +1,22 @@
+{
+ "case": "64ac1cc",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [],
+ "notes_by_turn": [
+  5,
+  0
+ ],
+ "finish": [
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 111532,
+  "completion_tokens": 30648
+ },
+ "seconds": 496
+}

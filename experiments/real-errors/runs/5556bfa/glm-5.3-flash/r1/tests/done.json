@@ -1,0 +1,26 @@
+{
+ "case": "5556bfa",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_crossings_counted_within_2km: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  6,
+  4,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 164458,
+  "completion_tokens": 33156
+ },
+ "seconds": 445
+}

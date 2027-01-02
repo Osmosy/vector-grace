@@ -1,0 +1,12 @@
+{
+  "test_sea_bay_polygon_alone_is_an_osm_sign": "sea.detect отбрасывает natural=bay без дополнительного подтверждения, хотя правило OSM polygon → present=true не требует второго признака.",
+  "test_sea_kind_priority_is_harbour_then_lagoon_then_bay": "KIND_PRIORITY ставит bay перед harbour, в то время как документация задаёт старшинство harbour → lagoon → bay → estuary → ocean.",
+  "test_sea_tidal_sign_accepts_coast_within_wide_ring": "Признак tidal проверяет только coast_m и игнорирует coast_wide_m, хотя берег в пределах 15 км должен подтверждать приливную воду.",
+  "test_sea_payload_node_place_sea_gets_distance": "payload_polygons читает только center у way/relation и не берёт lat/lon у node, поэтому у узла place=sea|ocean расстояние остаётся None.",
+  "test_sea_lagoon_is_requested_and_kept_as_osm_polygon": "Запрос _query не запрашивает water=lagoon, а payload_polygons явно отбрасывает water=lagoon, вопреки списку признаков моря-полигона.",
+  "test_prune_keeps_sea_present_null_as_answer": "_prune удаляет sea.present=None, потому что present отсутствует в KEEP_NULL; пакет теряет трёхзначный ответ «не знаю».",
+  "test_prune_keeps_unmeasured_ring_heights_as_null": "_prune удаляет max_rel_elev_m=None и mean_rel_elev_m=None у пустых колец DEM вместо сохранения явного null.",
+  "test_prune_keeps_absent_orientation_axis_as_null": "_prune удаляет facing_true_deg=None, хотя при неопределённой оси поле должно оставаться null с причиной.",
+  "test_trim_water_keeps_river_at_zero_distance": "trim_water вычисляет nearest = item.nearest_m or 1e9, поэтому река с nearest_m=0.0 считается бесконечно далёкой и выбрасывается.",
+  "test_partial_osm_is_not_set_for_sea_when_sea_is_in_ring": "partial_osm вычисляется до sea.detect и проверяет ещё не заполненное sea_in_ring, поэтому у морского участка ошибочно включаются partial_osm и HydroRIVERS."
+}

@@ -1,0 +1,30 @@
+{
+ "case": "7c29314",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_mouth_low_banks_give_near_zero_closure: упал (AssertionError)",
+  "test_outflow_not_visible_behind_hill: упал (AssertionError)",
+  "test_shared_endpoint_counts_as_confluence: упал (AssertionError)",
+  "test_site_outside_convex_for_anti_bow: упал (AssertionError)",
+  "test_u_shape_with_low_ratio_is_bend_not_loop: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  8,
+  7,
+  5
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 137322,
+  "completion_tokens": 32658
+ },
+ "seconds": 490
+}

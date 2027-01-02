@@ -1,0 +1,286 @@
+{
+  "REQ-0001": {
+    "text": "Для видимого водотока вход и выход не могут приходиться на одну гору; исключения только: скрытая вода (hidden_share >= 0.8 или visible: false), наличие петли и менее двух пересечений круга 2 км.",
+    "source": "docs/calc/invariants.md, раздел I-07",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если видимый водоток с crossings_2km >= 2 и без петли не скрыт по документированным признакам, но in_mountain == out_mountain, validate обязан вернуть нарушение I-07.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.I07_CASE"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "VALIDATE.I07_CASE",
+              "detail.reported": {
+                "eq": false
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Петля признаётся только при одновременном выполнении трёх условий: ratio >= 3, поворот >= 180° и площадь кольца >= 0.05·gap². Пакет с петлёй, нарушающей любое из этих условий, не должен проходить validate.",
+    "source": "README.md, таблица «Вода»; src/geosite/validate.py, I-05",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Петля с ratio >= 3, но с поворотом < 180° или площадью < 0.05·gap² должна давать I-05.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.I05_CASE"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "VALIDATE.I05_CASE",
+              "detail.reported": {
+                "eq": false
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Если при измерении водных врат оба борта упёрлись в предел (capped_sides == 2), closure_index должен быть null; ненулевой closure_index в таком пакете является нарушением I-04.",
+    "source": "docs/calc/water_mouth.md, п. 6; src/geosite/validate.py, I-04",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пакет с capped_sides == 2 и непустым closure_index должен получать I-04.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.I04_CASE"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "VALIDATE.I04_CASE",
+              "detail.reported": {
+                "eq": false
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Поля с эвристикой обязаны нести парную уверенность: flow_chosen — flow_confidence, closure_index/enclosure — closure_confidence; уверенность должна быть значением low/medium/high, а не отсутствовать или быть null.",
+    "source": "docs/calc/invariants.md, I-10; docs/calc/water_mouth.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если у эвристического поля confidence отсутствует, равен null или не входит в {low, medium, high}, validate должен сообщить I-10.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.I10_CASE"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "VALIDATE.I10_CASE",
+              "detail.reported": {
+                "eq": false
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Контур водоёма не является руслом: для площадной геометрии вид должен описывать поверхность воды (lake/dock/sea), а не river/stream/canal.",
+    "source": "src/geosite/water.py, комментарий _kind_of и _geom_of (E-018)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Среди площадных объектов, разобранных parse_features, не должно встречаться kind из {river, stream, canal}.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.PARSE_AREA"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.PARSE_AREA",
+              "detail.kind": {
+                "in": [
+                  "river",
+                  "stream",
+                  "canal"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Видимость ухода воды измеряется прямой видимостью по рельефу из точки участка с глазом 2 м; при наличии DEM и водных врат результат outflow_visible должен быть булевым, а не отсутствующим.",
+    "source": "README.md, таблица воды, строка «Видимость ухода воды»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При переданном DEM и непустом water_mouth measure_feature не должен возвращать outflow_visible = None при наличии данных рельефа в точке.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH_VISIBILITY"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH_VISIBILITY",
+              "detail.visible_state": {
+                "eq": "none"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Водные врата: при обоих упёршихся бортах closure_index = null и closure_reason = flat_valley; enclosure = mean(left_hill_m, right_hill_m) / (width_m / 2) как поле уклона бортов.",
+    "source": "docs/calc/water_mouth.md, пп. 2–6",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При capped_sides == 2 должны выставляться closure_index = null, closure_reason = flat_valley, width_capped = true.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH.CAPPED_TWO",
+              "detail.closure_is_none": {
+                "eq": true
+              },
+              "detail.reason": {
+                "eq": "flat_valley"
+              },
+              "detail.width_capped": {
+                "eq": true
+              },
+              "detail.capped_sides": {
+                "eq": 2
+              }
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При числовых width_m, left_hill_m, right_hill_m поле enclosure должно соответствовать формуле (left + right) / width, в том числе когда оба борта упёрлись в предел.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH.ENCLOSURE"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH.ENCLOSURE",
+              "detail.matches": {
+                "eq": false
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "В выборку площадной воды входят замкнутые полигоны OSM, размеченные в том числе landuse=reservoir и landuse=basin.",
+    "source": "docs/calc/water_share.md, раздел «Как считается теперь»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Overpass-запрос воды должен запрашивать landuse=reservoir и landuse=basin.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.QUERY",
+              "detail.has_landuse_reservoir": {
+                "eq": true
+              },
+              "detail.has_landuse_basin": {
+                "eq": true
+              }
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Профиль водных врат проводится поперёк течения в точке выхода воды из круга 8 км, то есть перпендикулярно локальному направлению русла в точке выхода.",
+    "source": "docs/calc/water_mouth.md, п. 1",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Ширина врат, посчитанная кодом, должна совпадать с профилем, построенным перпендикулярно локальному касательному русла в точке выхода, а не хорде от ближайшей к участку точки.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH_TANGENT"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH_TANGENT",
+              "detail.matches": {
+                "eq": false
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Слияния реки собираются по всем её кускам в пределах радиуса выборки, а не только по кускам ближе 3 км к участку; затем они сворачиваются в одну запись реки.",
+    "source": "README.md, таблица воды, строка «Слияния»; tests/test_water.py, test_confluence_found_on_second_chunk_of_same_river",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если у реки есть кусок в 5 км от участка, пересекающийся с притоком в пределах 8 км, слияние должно попасть в запись этой реки.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.METRIC",
+              "detail.name": {
+                "eq": "ProbeConfluenceRiver"
+              },
+              "detail.confluence_count": {
+                "gte": 1
+              }
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

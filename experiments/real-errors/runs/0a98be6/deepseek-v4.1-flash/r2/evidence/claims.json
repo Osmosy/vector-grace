@@ -1,0 +1,584 @@
+{
+  "REQ-0001": {
+    "text": "Длина русла в круге 2 км — это фактическая протяжённость частей отрезков внутри круга, а не длина отрезков, чья середина попала в круг.",
+    "source": "docs/calc/invariants.md (I-07a, length_2km_m); src/geosite/water.py: _coverage_m",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого односегментного вызова _coverage_m найденная длина совпадает с точной длиной пересечения отрезка с кругом radii radius_m (допуск 1 м).",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.COVERAGE",
+              "detail.segments": {"eq": 1}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.COVERAGE",
+              "detail.segments": {"eq": 1},
+              "detail.abs_diff_m": {"gt": 1.0}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Участок ломаной, пересекающий круг окна выборки, должен сохраняться при нарезке окном; его нельзя терять только потому, что внутри круга нет вершины или она одна.",
+    "source": "src/geosite/water.py: clip_runs_near, measure_water; README «Вода»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если ломаная пересекает круг limit_m, результат clip_runs_near не пуст.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLIP.RUNS",
+              "detail.segments": {"gt": 0}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "CLIP.RUNS",
+              "detail.empty": {"eq": true},
+              "detail.intersects": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Ближайшее расстояние до береговой линии измеряется до ломаной берега, а не только до её вершин.",
+    "source": "src/geosite/water.py: _coast_distance_m, nearest_coast_m; README «Вода», приливность у берега",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для береговой линии из не более чем двух вершин расстояние до неё совпадает с расстоянием до отрезка (допуск 50 м).",
+        "expect": [
+          {
+            "match": {
+              "event": "COAST.DIST",
+              "detail.max_vertices": {"lte": 2}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "COAST.DIST",
+              "detail.max_vertices": {"lte": 2},
+              "detail.abs_diff_m": {"gt": 50.0}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "clip_coast оставляет береговую линию, если какой-либо её сегмент проходит в пределах max_m от участка, даже если обе вершины далеко.",
+    "source": "src/geosite/water.py: clip_coast; E-046",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Береговая линия из отрезка, проходящего ближе max_m, не отбрасывается.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLIP.COAST",
+              "detail.line_vertices": {"lte": 2}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "CLIP.COAST",
+              "detail.dropped_near": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Мультиполигон OSM собирается целиком: все замкнутые внешние кольца дают отдельные полигоны, без произвольного усечения по числу частей.",
+    "source": "docs/calc/water_share.md (E-022, «берег собирается в 88 полигонов»); src/geosite/water.py: _assemble_relation",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для отношения из более чем восьми замкнутых внешних колец число собранных частей равно числу колец.",
+        "expect": [
+          {
+            "match": {
+              "event": "RELATION.ASSEMBLED",
+              "detail.ring_count": {"gt": 8}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "RELATION.ASSEMBLED",
+              "detail.truncated": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Остров внутри озера — суша: дыры мультиполигона вычитаются из площади, а участок на острове не считается находящимся внутри водоёма.",
+    "source": "docs/calc/water_share.md: «Площадь считается за вычетом дыр: остров внутри озера — суша»; src/geosite/water.py: _measure_waterbody",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для площадного водоёма с дырой site_inside не бывает true, когда участок лежит внутри дыры; площадь равна площади внешнего кольца минус площадь дыр.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.METRIC",
+              "detail.geom": {"eq": "area"}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.METRIC",
+              "detail.site_inside_hole_bad": {"eq": true}
+            }
+          },
+          {
+            "none": {
+              "event": "WATER.METRIC",
+              "detail.area_hole_mismatch": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Выборка воды из OSM включает площадные way-полигоны landuse=reservoir и landuse=basin, а не только natural=water и отношения.",
+    "source": "docs/calc/water_share.md: берутся natural=water, landuse=reservoir, landuse=basin; src/geosite/water.py: _query",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Запрос _query содержит условие way с тегом landuse для reservoir/basin.",
+        "expect": [
+          {
+            "match": {
+              "event": "QUERY.CHECK",
+              "detail.has_way_landuse": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Водные врата: два упёршихся борта дают closure_index=null и flat_valley; любой упор понижает уверенность до low; width_capped означает именно предел 3 км; малый enclosure<0.05 даёт low; closure_index сопровождается closure_confidence.",
+    "source": "docs/calc/water_mouth.md; docs/calc/invariants.md I-10; src/geosite/water.py: _water_mouth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При capped_sides >= 2 closure_reason равен flat_valley и closure_index отсутствует.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.double_cap_bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При любом capped_sides > 0 уверенность closure_confidence равна low.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.cap_conf_bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если width_capped=true, одна из сторон действительно дошла до предела 3 км, поэтому суммарная ширина не меньше 3000 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.width_cap_bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "При enclosure < 0.05 уверенность closure_confidence равна low.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.low_enc_conf_bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Если closure_index присутствует, рядом присутствует closure_confidence.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.closure_pair_bad": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Если в круге 2 км русла нет вовсе (length_2km_m=0), у видимого линейного русла вход и выход воды не записываются.",
+    "source": "docs/calc/invariants.md I-07b: «вне круга выборки ... in_mountain/out_mountain не пишутся»; src/geosite/water.py: measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У видимого линейного объекта с length_2km_m <= 0 ни in_mountain, ни out_mountain не заполнены.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.METRIC"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.METRIC",
+              "detail.outside_entry_bad": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "У площадного контура водоёма нет речных полей: входа/выхода, изгиба, петли, выбранного течения и водных врат.",
+    "source": "docs/calc/invariants.md (E-018); src/geosite/water.py: _measure_waterbody",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для geom=area речные поля не заполнены.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.METRIC",
+              "detail.geom": {"eq": "area"}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.METRIC",
+              "detail.area_river_fields_present": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Труба — свойство всей линии: при hidden_share >= 0.8 линейное русло получает kind=culvert и visible=false, при hidden_share < 0.8 линия не объявляется трубой; площадные контуры как трубы не описываются.",
+    "source": "README «Скрытая вода»; src/geosite/water.py: measure_feature, _measure_waterbody",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для линейного русла kind=culvert и visible=false появляются ровно при hidden_share >= 0.8.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.METRIC",
+              "detail.hidden_share_present": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.METRIC",
+              "detail.hidden_contract_bad": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Петлёй русло считается только при ratio >= 3, повороте >= 180° и площади кольца >= 0.05·gap²; уверенность петли определяется худшим запасом по трём порогам.",
+    "source": "README «Вода»; src/geosite/water.py: _detect_loop, loop_confidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Объект loop присутствует только при выполнении всех трёх порогов, и bend_kind=loop согласован с ним.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.METRIC"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.METRIC",
+              "detail.loop_contract_bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "loop_confidence возвращает low при худшем запасе < 10%, medium при < 30%, иначе high.",
+        "expect": [
+          {
+            "match": {
+              "event": "LOOP.CONF"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "LOOP.CONF",
+              "detail.conf_mismatch": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "Контур водоёма не считается рекой; замкнутый waterway без area=no считается площадью, а area=no — линией.",
+    "source": "src/geosite/water.py: _kind_of, _geom_of; docs/calc/invariants.md E-018",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Тег natural=water + water=river даёт вид lake, а waterway=river — вид river.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.KIND",
+              "detail.probe": {"eq": "area_river"},
+              "detail.result": {"eq": "lake"}
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.KIND",
+              "detail.probe": {"eq": "river"},
+              "detail.result": {"eq": "river"}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "natural=water и замкнутый waterway дают area; waterway с area=no даёт line.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.GEOM",
+              "detail.probe": {"eq": "natural_water"},
+              "detail.result": {"eq": "area"}
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.GEOM",
+              "detail.probe": {"eq": "closed_river"},
+              "detail.result": {"eq": "area"}
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.GEOM",
+              "detail.probe": {"eq": "area_no"},
+              "detail.result": {"eq": "line"}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "При отсутствии заданного фасада ось берётся по модели: спина к горе с максимальным превышением в кольце 2–8 км, фасад — в противоположную сторону; без пригодного рельефа ось не выдумывается.",
+    "source": "README «Использование»; src/geosite/cli.py: _model_facing; tests/test_pack.py: test_axis_does_not_depend_on_hemisphere",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат _model_facing совпадает с противоположным азимутом самой высокой горы кольца 2–8 км; при отсутствии числовых превышений возвращается null.",
+        "expect": [
+          {
+            "match": {
+              "event": "MODEL.FACING"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "MODEL.FACING",
+              "detail.matches": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0015": {
+    "text": "truncated распознаёт remark Overpass; merge_payloads убирает дубли по (type,id) и сохраняет признак обрезанности, если он был хотя бы в одной части.",
+    "source": "src/geosite/water.py: truncated, merge_payloads; fetch_payload docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "truncated возвращает true при непустом remark и false без него.",
+        "expect": [
+          {
+            "match": {
+              "event": "TRUNCATED",
+              "detail.probe": {"eq": "remark"},
+              "detail.result": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "TRUNCATED",
+              "detail.probe": {"eq": "clean"},
+              "detail.result": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "merge_payloads оставляет два уникальных элемента из трёх записей и сохраняет remark.",
+        "expect": [
+          {
+            "match": {
+              "event": "MERGE.PAYLOAD",
+              "detail.unique_count": {"eq": 2},
+              "detail.has_remark": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0016": {
+    "text": "Добавление членов отношений в fetch_raw не должно терять remark исходного ответа: иначе fetch_payload не увидит обрезанность и не повторит запрос плитками.",
+    "source": "src/geosite/water.py: fetch_raw, fetch_payload, truncated; README «Вода»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если к кешированному ответу с remark добавлены члены отношений, результат fetch_raw сохраняет remark.",
+        "expect": [
+          {
+            "match": {
+              "event": "FETCH.RAW",
+              "detail.marker_scenario": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "FETCH.RAW",
+              "detail.marker_scenario": {"eq": true},
+              "detail.has_remark": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0017": {
+    "text": "Выбранное направление течения всегда сопровождается flow_confidence; при теге tidal=yes и отсутствии явного направления действует правило 2: flow_rule=2, flow_chosen=downstream_toward_end, уверенность medium с понижением до low по I-07b при объяснённой одной горе (петля/короткий кусок/касательная); при отсутствии русла в круге 2 км flow_confidence и flow_chosen не пишутся.",
+    "source": "docs/calc/invariants.md I-07a/I-07b/I-10; README «Вода»: пять правил выбора течения",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если flow_chosen не null, flow_confidence не null.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.METRIC"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.METRIC",
+              "detail.flow_pair_bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При явном tidal=yes, отсутствии direction/oneway и виде river/stream выбирается правило 2 (OSM); уверенность medium, с понижением до low по I-07b при объяснённой одной горе, а при 'вне круга выборки' направление и уверенность отсутствуют.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.METRIC"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.METRIC",
+              "detail.tidal_rule_bad": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

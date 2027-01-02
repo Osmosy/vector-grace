@@ -1,0 +1,28 @@
+{
+ "case": "d1849d5",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_to_objects_keeps_culvert_kind: упал (ValidationError)",
+  "test_to_objects_keeps_measured_fields: упал (ValidationError)",
+  "test_to_objects_mouth_without_cap_flags_still_builds: упал (ValidationError)"
+ ],
+ "notes_by_turn": [
+  4,
+  2,
+  3
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 69849,
+  "completion_tokens": 37983
+ },
+ "seconds": 491
+}

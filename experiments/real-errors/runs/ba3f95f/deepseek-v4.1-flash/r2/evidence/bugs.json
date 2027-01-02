@@ -1,0 +1,12 @@
+{
+  "REQ-0003#C1": "sea.detect отбрасывает площади bay/harbour/lagoon, если нет дополнительного подтверждения (берег, прилив или снимок ≥30 %). Документ docs/calc/sea.md требует считать любой OSM-признак polygon самостоятельным признаком моря и давать present=true; в этом сценарии код даёт present=false и удаляет polygon из evidence.",
+  "REQ-0004#C1": "KIND_PRIORITY начинается с bay, поэтому при одновременных harbour и bay выбирается bay. docs/calc/sea.md задаёт старшинство harbour → lagoon → bay → estuary → ocean, то есть должен выбираться harbour.",
+  "REQ-0004#C2": "KIND_PRIORITY ставит bay выше lagoon; по docs/calc/sea.md лагуна старше залива, должен выбираться lagoon.",
+  "REQ-0007#C1": "В sea.detect есть дополнительная ветка INLAND_EXPLAINS_RATIO: при OSM-доле внутренней воды ≥70 % от спутниковой она возвращает present=false. docs/calc/sea.md, правило 3, не содержит этого исключения: при отсутствии морских OSM-признаков и снимке ≥30 % результат обязан быть present=null, confidence=low.",
+  "REQ-0008#C1": "Признак tidal проверяет только coast_m ≤ 15 км и игнорирует coast_wide_m. Если берег найден только в расширенном круге (coast_m=None, coast_wide_m=12000), приливная вода не считается признаком моря, хотя docs/calc/sea.md разрешает берег в пределах 15 км.",
+  "REQ-0009#C1": "sea.payload_polygons явно отфильтровывает water=lagoon (если нет natural=bay), хотя таблица docs/calc/sea.md включает water=lagoon в площади-признаки моря.",
+  "REQ-0009#C2": "sea._query запрашивает water только по шаблону ^(bay|harbour|strait)$, без lagoon. Поэтому sea.fetch_payload не получает water=lagoon, хотя docs/calc/sea.md включает эту разметку в признак polygon.",
+  "REQ-0009#C3": "sea.payload_polygons отбрасывает объект с одним seamark:type=harbour, если у него нет natural=bay, water=... или place=sea/ocean. docs/calc/sea.md перечисляет seamark:* как самостоятельный признак площади моря.",
+  "REQ-0010#C1": "sea.payload_polygons вычисляет расстояние только по полю center. У Overpass-узла place=sea|ocean координаты лежат в lat/lon, поэтому расстояние остаётся None, хотя docs/calc/sea.md требует evidence с числами, а _query сам запрашивает такие узлы.",
+  "REQ-0019#C1": "cmd_water/common принимает --dem-file, но cmd_water не передаёт args.dem_file как dem_path в terrain.measure_site (в отличие от _measure/cmd_terrain). При офлайн-вызове geosite water --dem-file расчёт рельефа не получает готовый DEM и пытается идти другим путём загрузки DEM."
+}

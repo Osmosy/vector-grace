@@ -1,0 +1,115 @@
+{
+  "REQ-0001": {
+    "text": "Видимость ухода воды (outflow_visible) — прямая видимость по рельефу из точки участка с глазом 2 м до точки выхода воды из круга 8 км; если рельеф недоступен, поле None, а не выдуманное значение.",
+    "source": "README.md, таблица «Что считается по каждой воде», строка «Видимость ухода воды»; water.py measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Луч визирования строится от участка к точке водных врат: стартовый отсчёт рельефа берётся в точке участка, а не в произвольной точке.",
+        "expect": [
+          {"match": {"event": "WATER.OUTFLOW_SIGHT", "detail.start_is_site": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если высота в точке участка недоступна из сетки, видимость честно None.",
+        "expect": [
+          {"match": {"event": "WATER.OUTFLOW_SIGHT", "detail.result": {"in": [true, false, null]}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Слияния водотоков: точки пересечения и общие узлы в пределах радиуса участка (8 км) находятся и записываются с расстоянием и горой; линии, чья геометрия лежит в пределах окна поиска (clip_m = 8 км), допускаются до поиска, а не отсекаются заранее меньшим окном.",
+    "source": "README.md, таблица воды, строка «Слияния»; water.py find_confluences (radius_m=8000, clip_m=8000) — docstring обещает отсечение только по радиусу участка",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия, чья ближайшая точка лежит между 3 и 8 км от участка, допускается до поиска слияний (окно clip_m, а не 3 км).",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE_POOL", "detail.max_line_dist_m": {"gt": 3000},
+                     "detail.max_line_dist_m_lte_clip": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Слияние, лежащее дальше 3 км, но в пределах 8 км от участка, находится и записывается с расстоянием.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE_FOUND", "detail.dist_m": {"gt": 3000},
+                     "detail.dist_m_lte_radius": true, "detail.mountain": {"exists": true}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Петля определяется правилом W2/R4: ratio ≥ 3 И поворот русла ≥ 180° И площадь кольца ≥ 0.05·gap²; иначе это изгиб, а не петля.",
+    "source": "README.md, строка «Петля или изгиб»; docs/calc/rivers.md через README; water.py _detect_loop",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У признанной петли все три условия выполнены одновременно.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP_CHECK", "detail.is_loop": true,
+                     "detail.ratio_gte3": true, "detail.turn_gte180": true, "detail.area_ok": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если хотя бы одно условие не выполнено, is_loop false — даже при большом ratio.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP_CHECK", "detail.is_loop": false,
+                     "detail.ratio_gte3": {"in": [true, false]}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Скрытая вода: труба — свойство всей линии (hidden_share ≥ 0.8), вид (visible) вычисляется из доли скрытого участка, а не из тега ближайшего куска; частично засыпанная река остаётся видимой рекой.",
+    "source": "README.md, строки «Скрытая вода» и «в пакет попадают 42 значимых… 48 в трубе»; water.py measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "visible согласовано с hidden_share: доля ≥ 0.8 → visible false, доля < 0.8 → visible true.",
+        "expect": [
+          {"match": {"event": "WATER.VISIBILITY", "detail.share_gte_08": true, "detail.visible": false}, "min": 1},
+          {"match": {"event": "WATER.VISIBILITY", "detail.share_gte_08": false, "detail.visible": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Водные врата: ширина долины — сумма расстояний до подъёма борта на 20 м по обе стороны, предел замера 3 км на сторону; при упоре одной стороны width_capped true и ширина включает предел 3 км.",
+    "source": "docs/calc/water_mouth.md; water.py _water_mouth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При одном упоре ширина равна найденной стороне + 3000 м (упёршаяся сторона даёт ровно 3000).",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": 1,
+                     "detail.width_minus_3000_eq_found_side": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Уверенность low при любом упоре в предел.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": {"gt": 0},
+                     "detail.closure_confidence": "low"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "來水/去水 — азимуты входа и выхода воды из круга 2 км; если пересечений круга меньше двух, вход и выход не сравниваются (исключение I-07).",
+    "source": "README.md, строка «來水 / 去水»; docs/calc/invariants.md I-07",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При двух и более пересечениях круга 2 км in/out берутся в точках пересечения, а не на концах линии.",
+        "expect": [
+          {"match": {"event": "WATER.INOUT", "detail.from_crossings": true, "detail.crossings_2km": {"gte": 2}}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

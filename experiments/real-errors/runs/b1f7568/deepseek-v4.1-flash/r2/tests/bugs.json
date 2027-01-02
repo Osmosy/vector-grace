@@ -1,0 +1,10 @@
+{
+  "test_overpass_query_fetches_landuse_water_polygon_ways": "Запрос Overpass не включает way с landuse=reservoir|basin, хотя обещано считать такие полигоны воды.",
+  "test_relation_multipolygon_keeps_all_outer_faces": "_assemble_relation по умолчанию ограничивает отношение восемью полигонами (limit=8), поэтому остальные внешние кольца теряются и площадь воды занижается.",
+  "test_circle_crossings_find_segment_passing_through": "_crossings_with_circle пропускает отрезок, у которого оба конца вне круга, даже если отрезок проходит через круг: проверяется только знак произведения радиальных расстояний, но не расстояние до отрезка.",
+  "test_length_in_two_km_uses_clipped_length_not_midpoint": "_coverage_m прибавляет всю длину отрезка, если его середина внутри круга, вместо длины части отрезка внутри круга; length_2km_m получается неверной.",
+  "test_zero_coverage_omits_in_and_out_mountains_even_if_they_differ": "При length_2km_m=0 вход и выход обнуляются только если in_mountain совпал с out_mountain; I-07b требует не писать их вовсе при отсутствии русла в круге 2 км.",
+  "test_trim_water_keeps_object_at_zero_distance": "trim_water вычисляет nearest = item.nearest_m or 1e9, поэтому вода с nearest_m=0.0 считается бесконечно далёкой и выбрасывается из пакета.",
+  "test_nearest_direction_uses_nearest_point_on_segment": "nearest_azimuth_deg и nearest_mountain считаются по первой вершине ближайшего отрезка, а не по ближайшей точке на ломаной.",
+  "test_outflow_visibility_starts_from_site": "_line_of_sight вызывается с началом в (0,0) координат UTM вместо абсолютных координат участка site_xy, поэтому видимость ухода воды почти всегда получается null."
+}

@@ -1,0 +1,186 @@
+{
+  "REQ-0001": {
+    "text": "Водные врата: closure_index = enclosure/(1+enclosure), монотонно в [0,1); если обе стороны упёрлись в предел замера (capped_sides == 2), closure_index = null и closure_reason = 'flat_valley'; ширина упёршейся стороны принимается равной 3 км (60 шагов по 50 м).",
+    "source": "docs/calc/water_mouth.md, шаги 2, 5, 6",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На плоскости, где ни один борт не поднимается на 20 м за 3 км, closure_index отсутствует, причина flat_valley, обе стороны упёршиеся, ширина 6000 м (2×3000).",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.reason": "flat_valley", "detail.closure_index_exists": false, "detail.capped_sides": 2, "detail.width_m": 6000.0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "В V-образной долине со склонами 30° борта находятся, упора нет, closure_index высокий (≥0.7) и меньше 1.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": 0, "detail.closure_index_gte": {"gte": 0.7}, "detail.closure_index_lt": {"lt": 1.0}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Уверенность водных врат (П7/I-10): low при любом упоре в предел или enclosure < 0.05; high при enclosure ≥ 0.2; иначе medium. Поле closure_confidence пишется всегда, когда есть closure_index или enclosure.",
+    "source": "docs/calc/water_mouth.md, п. 7 и раздел о width_capped; docs/calc/invariants.md I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При одной упёршейся стороне уверенность low и width_capped истинно.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": 1, "detail.closure_confidence": "low", "detail.width_capped": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При enclosure ≥ 0.2 без упора уверенность high.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": 0, "detail.enclosure_gte": {"gte": 0.2}, "detail.closure_confidence": "high"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Петля русла (W2/R4): петля засчитывается только при ratio ≥ 3 одновременно с поворотом русла ≥ 180° и площадью кольца ≥ 0.05·gap²; иначе это изгиб. Петля — свойство русла, положение участка пишется отдельно в site_position (inside / outside_convex / outside_concave).",
+    "source": "README.md (таблица воды), docs/calc/invariants.md I-07b, константы LOOP_* в water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На U-образном русле с ветвями в ~1 км петля находится: ratio ≥ 3, поворот ≥ 180°, есть site_position.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.is_loop": true, "detail.ratio_gte": {"gte": 3.0}, "detail.turn_deg_gte": {"gte": 180.0}, "detail.site_position_exists": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На прямой линии петли нет вообще (функция возвращает None).",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.none": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "На пологой синусоиде (амплитуда 300 м на 20 км) петли нет: либо None, либо is_loop=false.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.is_loop": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Скрытая вода: труба определяется долей скрытых метров всей линии (hidden_share ≥ 0.8), а не тегом ближайшего куска; у скрытой воды visible=false. Скрытая вода исключена из проверки вход/выход (I-07).",
+    "source": "README.md (Скрытая вода), docs/calc/invariants.md I-07",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия, у которой ≥80% метров в трубе, получает kind=culvert и visible=false; линия с малой долей скрытого (например 10%) остаётся рекой с visible=true.",
+        "expect": [
+          {"match": {"event": "WATER.KIND", "detail.kind": "culvert", "detail.visible": false, "detail.hidden_share_gte": {"gte": 0.8}}, "min": 1},
+          {"match": {"event": "WATER.KIND", "detail.kind": {"ne": "culvert"}, "detail.visible": true, "detail.hidden_share_lte": {"lte": 0.2}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "I-07a/I-07b: у видимого русла ближе 3 км, не петли, с длиной в круге 2 км ≥ 500 м и углом вход/выход ≥ 30° горы входа и выхода не совпадают. Совпадение у короткого куска (<500 м), касательной (<30°) или петли получает причину same_mountain_reason и пониженную уверенность течения; при длине 0 (вне круга выборки) горы, направление и уверенность не пишутся вовсе.",
+    "source": "docs/calc/invariants.md I-07a/I-07b",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У длинного русла с углом ≥ 30° и не-петлёй in_mountain и out_mountain различны: записей с совпавшими горами нет.",
+        "expect": [
+          {"none": {"event": "WATER.I07", "detail.same_mountain": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если вход и выход всё же в одной горе, причина записана (петля / короткий кусок / касательная / вне круга выборки) и уверенность течения понижена до low.",
+        "expect": [
+          {"match": {"event": "WATER.I07", "detail.same_mountain": true, "detail.reason_in": {"in": ["петля", "короткий кусок", "касательная", "вне круга выборки"]}}, "min": 1},
+          {"match": {"event": "WATER.I07", "detail.same_mountain": true, "detail.reason_ne": {"ne": "вне круга выборки"}, "detail.flow_confidence": "low"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При причине «вне круга выборки» горы входа/выхода, направление и уверенность отсутствуют.",
+        "expect": [
+          {"match": {"event": "WATER.I07", "detail.reason": "вне круга выборки", "detail.in_mountain_exists": false, "detail.out_mountain_exists": false, "detail.flow_chosen_exists": false, "detail.flow_confidence_exists": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Приливность: тег OSM tidal, иначе таблица известных границ по положению вдоль русла, иначе расстояние до береговой линии (вода ближе 1 км к берегу приливна); нет данных — tidal=null без догадок. Без широкой выгрузки границу прилива поставить нельзя — пишется причина no_wide_payload, tidal остаётся null.",
+    "source": "README.md (Приливность), docs/calc/world_water.md, _resolve_tidal_by_reach в water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река из таблицы приливов без тега: без широкой выгрузки tidal=null и причина no_wide_payload; с широкой выгрузкой, где участок ниже границы по течению, tidal=true и источник known_limit.",
+        "expect": [
+          {"match": {"event": "WATER.TIDAL", "detail.tidal_exists": false, "detail.reason": "no_wide_payload"}, "min": 1},
+          {"match": {"event": "WATER.TIDAL", "detail.tidal": true, "detail.source": "known_limit", "detail.reason_exists": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Направление течения: пять правил; у канала и трубы течения нет (rule 0, flow_chosen отсутствует); приливная река — решает OSM (rule 2, medium); рельеф с SNR ≥ 3 при согласии — rule 3 high, при расхождении — rule 4 low с выбором OSM; иначе rule 5 medium. Причина состояния рельефа пишется (dem_reason).",
+    "source": "README.md (Направление течения), комментарии W4 в water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У канала и трубы flow_chosen отсутствует, правило 0.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW", "detail.rule": 0, "detail.chosen_exists": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У приливной реки с тегом tidal выбрано направление по OSM, правило 2, уверенность medium.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW", "detail.rule": 2, "detail.confidence": "medium", "detail.chosen_exists": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Ближайшее расстояние до береговой линии измеряется по геометрии линий берега; на нём основаны признак приливности по берегу (вода ближе 1 км к берегу) и признак моря в кольце (берег ≤ 2 км). clip_coast обязан сохранять все вершины без прореживания, чтобы ближайший кусок берега не выпадал.",
+    "source": "README.md (G3.4, E-046 в water.py), docs/calc/world_water.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Расстояние до берега, посчитанное по всем вершинам линий, совпадает с тем, что модуль отдаёт как nearest_coast_m (допуск 1 м): прореживание внутри _coast_distance_m не должно завышать расстояние.",
+        "expect": [
+          {"match": {"event": "WATER.COAST", "detail.diff_m_lte": {"lte": 1.0}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Склейка реки: куски одной реки сшиваются в линии по связности концов (разрыв ≤ 150 м), направление линии — как в OSM у большинства её метров; куски дальше порога остаются отдельными линиями; разные реки не склеиваются; у склейки теги берутся у куска, ближайшего к участку.",
+    "source": "README.md (река разрезана на ways), комментарии E-014 в water.py, тесты test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два стыкующихся куска одной реки дают одну линию из 4 точек; куски с разрывом 3.5 км остаются двумя; разные реки не сшиваются.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.case": "contiguous", "detail.lines": 1, "detail.points": 4}, "min": 1},
+          {"match": {"event": "WATER.MERGE", "detail.case": "distant", "detail.lines": 2}, "min": 1},
+          {"match": {"event": "WATER.MERGE", "detail.case": "different_rivers", "detail.lines": 2}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Слияния: точки пересечения разных водотоков и общие узлы OSM (концы до 0.5 м); куски одной реки между собой не считаются слиянием; близкие точки схлопываются; в слиянии участвуют только линии русла, никогда контуры водоёмов (I-13/E-017).",
+    "source": "README.md (Слияния), docs/calc/invariants.md, тесты test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Y-образное соединение реки и притока даёт запись слияния с расстоянием меньше 200 м.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE", "detail.entries_gte": {"gte": 1}, "detail.dist_m_lt": {"lt": 200.0}}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

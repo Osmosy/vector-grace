@@ -1,0 +1,12 @@
+{
+  "test_merge_stitches_piece_to_head": "merge_by_name наращивает цепочку только с хвоста: кусок, примыкающий к началу самого длинного куска, не сшивается, хотя разрыв меньше max_gap_m.",
+  "test_split_merge_reports_ways_per_line": "При разрыве длинной цепочки последняя отдельная линия получает ways, равное общему числу всех кусков имени, а не числу кусков в ней.",
+  "test_anonymous_water_keeps_name_none": "Безымянный водоток получает выдуманное имя вида «#osm_id» вместо None.",
+  "test_circle_crossing_with_both_endpoints_outside": "_crossings_with_circle пропускает отрезок, у которого оба конца вне круга, хотя такой отрезок может пересечь окружность дважды.",
+  "test_loop_exposes_site_inside": "Результат _detect_loop не содержит обещанного поля site_inside; вместо него пишется site_position, поэтому по полю пакета нельзя узнать, лежит ли участок внутри контура петли.",
+  "test_outflow_visibility_measured_from_site": "measure_feature передаёт в _line_of_sight начало (0, 0) вместо координат участка site_xy, поэтому видимость ухода воды считается не из точки участка.",
+  "test_tidal_osm_tag_selects_flow_rule_two": "Тег tidal теряется при склейке в MergedLine и применяется уже после выбора правила течения: приливная река получает правило 5, а не правило 2.",
+  "test_tidal_tag_found_across_name_aliases": "_resolve_tidal_by_tags сравнивает имена кусков точно, поэтому тег tidal куска «The X» не находится у склеенного водотока с отображаемым именем «River X».",
+  "test_water_geometry_matches_package_ids": "Геометрия water.geojson строится zip-ом отсортированного и схлопнутого списка metrics с неотсортированным списком merge_by_name; id объекта в пакете получает геометрию другого водотока.",
+  "test_flow_agreement_is_per_watercourse": "measure_water перезаписывает flow_agree каждого водотока глобальным условием flow_convention_share >= 0.6, уничтожая попарное согласие OSM и рельефа для конкретной реки."
+}

@@ -1,0 +1,10 @@
+{
+  "test_to_objects_keeps_water_mouth_measurements": "to_objects создаёт WaterMouth только из mountain, closure_index, width_m, left_hill_m и right_hill_m и теряет width_capped, capped_sides, enclosure, closure_reason и closure_confidence.",
+  "test_to_objects_keeps_flow_decision_fields": "to_objects не переносит в WaterObject поля flow_chosen, flow_rule, flow_confidence и dem_slope_snr, хотя они обещаны в пакете и проверяются инвариантами.",
+  "test_validate_loop_requires_site_inside": "I-05 проверяет только ratio >= 3 и не отклоняет петлю с site_inside == false, хотя петлёй она считается только при обоих условиях.",
+  "test_water_mask_dilates_only_linear_features": "water_mask расширяет бинарную маску после растрирования всех геометрий, поэтому лишним образом расширяет и залитые полигоны водоёмов, а не только линии.",
+  "test_validate_capped_sides_forbid_closure_even_without_width_capped": "I-04 срабатывает только при width_capped is True, хотя по формуле при capped_sides == 2 closure_index обязан быть null независимо от этого флага.",
+  "test_validate_flow_ways_share_is_fraction": "validate не проверяет flow_ways_share на диапазон [0, 1], хотя это доля и код I-03 отвечает за индексы и доли.",
+  "test_validate_orientation_mountain_and_azimuth": "validate не проверяет orientation.facing_mountain, sitting_mountain и facing_true_deg на допустимость горы и диапазон азимута.",
+  "test_validate_confluence_distance_nonnegative": "validate не проверяет отрицательное расстояние dist_m у слияний, хотя I-02 отвечает за расстояния."
+}

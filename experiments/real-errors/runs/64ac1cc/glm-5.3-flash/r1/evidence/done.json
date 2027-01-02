@@ -1,0 +1,28 @@
+{
+ "case": "64ac1cc",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0007#C1: ожидалось ≥1 записей {\"event\": \"LINKS.LINE\", \"detail.name\": \"Inlet\", \"detail.n\": {\"gte\": 1}, \"detail.kind\": \"enters_waterbody\"}, найдено 0",
+  "REQ-0009#C1: ожидалось ≥1 записей {\"event\": \"TIDAL.REACH\", \"detail.name\": \"River Thames\", \"detail.tidal\": {\"exists\": false}, \"detail.reason\": \"no_wide_payload\"}, найдено 0",
+  "REQ-0009#C2: ожидалось ≥1 записей {\"event\": \"TIDAL.REACH\", \"detail.name\": \"River Thames\", \"detail.tidal\": true, \"detail.source\": \"known_limit\", \"detail.reason\": {\"exists\": false}}, найдено 0"
+ ],
+ "notes_by_turn": [
+  7,
+  5,
+  3
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 195513,
+  "completion_tokens": 51745
+ },
+ "seconds": 965
+}

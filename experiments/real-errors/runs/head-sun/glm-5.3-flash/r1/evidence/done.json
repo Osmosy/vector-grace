@@ -1,0 +1,22 @@
+{
+ "case": "head-sun",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [],
+ "notes_by_turn": [
+  2,
+  0
+ ],
+ "finish": [
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 53353,
+  "completion_tokens": 21153
+ },
+ "seconds": 233
+}

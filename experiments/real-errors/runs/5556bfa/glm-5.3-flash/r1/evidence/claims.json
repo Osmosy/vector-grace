@@ -1,0 +1,216 @@
+{
+  "REQ-0001": {
+    "text": "Река в OSM разрезана на десятки ways, поэтому линии сначала склеиваются по имени, и только потом измеряются: подряд идущие куски одной реки сшиваются в одну линию, куски разных рек и далёкие куски одной реки не сшиваются, «River X» и «The X» — один водоток.",
+    "source": "README.md, раздел «Вода»; docs/calc/rivers.md (правило склейки по имени); тесты test_merge_*",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Каждая склеенная линия несёт имя одного из входных кусков (как есть) либо, для безымянных кусков, служебный ключ «#<osm_id>» — склейка не смешивает разные реки.",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.names_from_input": true}, "min": 1},
+          {"none": {"detail.names_from_input": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Склейка не придумывает геометрию: суммарная геодезическая длина всех выходных линий не больше суммарной геодезической длины входных кусков (обе длины — одной формулой, эллипсоид WGS84; допуск только на сшивку совпадающих концов).",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.length_not_greater": true}, "min": 1},
+          {"none": {"detail.length_not_greater": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Доля скрытого участка совпадает с независимо пересчитанной долей длины скрытых кусков группы (скрытость — по канонному предикату проекта, арифметика — наша).",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.hidden_share_ok": true}, "min": 1},
+          {"none": {"detail.hidden_share_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Петля русла — только при ratio = длина по руслу / разрыв ≥ 3 вместе с поворотом русла ≥ 180° и площадью кольца ≥ 0.05·gap²; иначе это изгиб. Положение участка (site_position) — отдельное поле, петля не зависит от участка; петля ищется только рядом с участком; изгиба нет вовсе (максимальное отношение меньше 1.5) — ответ None.",
+    "source": "README.md, таблица «Что считается по каждой воде» (Петля или изгиб; Излучина); docs/calc/rivers.md; R4; docstring _detect_loop",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если детектор объявил петлю (is_loop), то ratio ≥ 3, поворот ≥ 180° и площадь кольца ≥ 0.05·gap² — по её же числам, пересчитанным арифметикой.",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.loop_invariants_ok": true}, "min": 1},
+          {"none": {"detail.loop_invariants_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "ratio в ответе согласован с along_m / gap_m (допуск учитывает округление полей до 0.1 м и ratio до 0.01).",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.ratio_consistent": true}, "min": 1},
+          {"none": {"detail.ratio_consistent": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Слабый изгиб не выдаётся за петлю: если ответ не None и is_loop=false, то не выполнен хотя бы один из трёх признаков петли (это изгиб, а не петля); а если максимальное отношение по всем парам точек линии меньше 1.5 — ответ обязан быть None.",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.no_weak_loop": true}, "min": 1},
+          {"none": {"detail.no_weak_loop": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Скрытая вода: culvert/covered/underground → kind: culvert; труба — свойство всей линии (hidden_share ≥ 0.8), а не ближайшего куска: поверхностная река с коротким тоннелем остаётся рекой и видимой, река, скрытая на ≥80% длины, — culvert и невидима (visible: false).",
+    "source": "README.md, таблица «Что считается по каждой воде» (Скрытая вода); docs/calc/rivers.md; E-012, E-013",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "kind == \"culvert\" тогда и только тогда, когда линия скрыта по тегам целиком или hidden_share ≥ 0.8.",
+        "expect": [
+          {"match": {"event": "MEASURE.DONE", "detail.culvert_rule_ok": true}, "min": 1},
+          {"none": {"detail.culvert_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "visible == (hidden_share < 0.8): невидимая вода — это ровно линия с долей трубы ≥ 0.8.",
+        "expect": [
+          {"match": {"event": "MEASURE.DONE", "detail.visible_rule_ok": true}, "min": 1},
+          {"none": {"detail.visible_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "У трубы (kind culvert) течения нет: flow_rule = 0, независимо от того, стала ли линия трубой по тегу или по доле.",
+        "expect": [
+          {"match": {"event": "MEASURE.DONE", "detail.culvert_no_flow": true}, "min": 1},
+          {"none": {"detail.culvert_no_flow": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Водные врата: ширина долины — до подъёма борта на 20 м, предел замера 3 км в сторону; если борт не поднялся — сторона упёрлась (width_capped), ширина = 3 км; enclosure = mean(бортов)/(width/2); closure_index = enclosure/(1+enclosure) монотонно в [0,1); обе стороны упёрлись → closure_index null и причина flat_valley; уверенность: low при упоре или enclosure<0.05, high при enclosure≥0.2, иначе medium.",
+    "source": "docs/calc/water_mouth.md (формула и пороги, ТЗ W1); инвариант I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "closure_index равен enclosure/(1+enclosure), округлённому до 3 знаков, когда он не null.",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.closure_formula_ok": true}, "min": 1},
+          {"none": {"detail.closure_formula_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "capped_sides ≥ 2 ⇒ closure_index null и closure_reason = flat_valley; width_capped = (capped_sides > 0).",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.capped_rule_ok": true}, "min": 1},
+          {"none": {"detail.capped_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "closure_confidence следует записанному правилу low/high/medium (пересчёт по своим полям, другим путём).",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.confidence_rule_ok": true}, "min": 1},
+          {"none": {"detail.confidence_rule_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Приливность: тег OSM tidal, иначе таблица известных границ (data/tidal_limits.json), иначе null — без догадок; источник решения пишется в tidal_source (osm_tag / таблица).",
+    "source": "README.md, таблица «Что считается по каждой воде» (Приливность); «Чего пока нет» (tidal: null)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если tidal не null, то tidal_source заполнен; если tidal null, то и источник не выдуман (нет значения без источника).",
+        "expect": [
+          {"match": {"event": "MEASURE.DONE", "detail.tidal_source_paired": true}, "min": 1},
+          {"none": {"detail.tidal_source_paired": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для воды без тега tidal и без записи в таблице приливность остаётся null (нет догадок) — снимается на синтетической безымянной/неизвестной реке.",
+        "expect": [
+          {"match": {"event": "MEASURE.DONE", "detail.tidal_null_no_guess": true}, "min": 1},
+          {"none": {"detail.tidal_null_no_guess": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Слияния: точки одной пары ближе 50 м схлопываются, куски одной реки (сходящиеся у острова) — не слияние, расстояние до радиуса участка, записи отсортированы по расстоянию, на линию не больше 5 ближайших.",
+    "source": "README.md (Слияния); docs/calc/rivers.md; docstring find_confluences (W3, W7); E-014",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Ни одна пара записей слияний не связывает линию с ней же (по метке реки).",
+        "expect": [
+          {"match": {"event": "CONFLUENCE.DONE", "detail.no_self_confluence": true}, "min": 1},
+          {"none": {"detail.no_self_confluence": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Записи каждой линии отсортированы по dist_m и их не больше 5.",
+        "expect": [
+          {"match": {"event": "CONFLUENCE.DONE", "detail.sorted_and_capped": true}, "min": 1},
+          {"none": {"detail.sorted_and_capped": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Одна река — одна запись в пакете: остаётся кусок, покрывающий больше всего русла в радиусе участка (при равенстве — ближайший), а не ближайший обрывок; число кусков пишется в pieces.",
+    "source": "README.md (Темза у Лондона склеена в 5 линий — pieces); docstring _one_entry_per_name; E-014 (Кингстон)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В выходе _one_entry_per_name нет двух записей с одним и тем же нормализованным именем.",
+        "expect": [
+          {"match": {"event": "ONEPERNAME.DONE", "detail.unique_names": true}, "min": 1},
+          {"none": {"detail.unique_names": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Оставленная запись о реке имеет максимальное покрытие русла в радиусе среди кусков этого имени (пересчёт покрытия независимо, по средним точкам отрезков).",
+        "expect": [
+          {"match": {"event": "ONEPERNAME.DONE", "detail.main_channel_kept": true}, "min": 1},
+          {"none": {"detail.main_channel_kept": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Окно режет линию по границе круга точкой пересечения, а не по последнему узлу внутри: у линии, выходящей за круг, крайние точки каждого вырезанного куска лежат на радиусе окна (±1 м), все точки куска — внутри окна; линия целиком внутри окна не режется.",
+    "source": "README.md (Склейка режется окном max(1.5·R, 12 км)); docstring clip_near",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Все точки каждого куска внутри круга limit_m; у линии, выходящей за круг, крайние точки каждого куска лежат на границе круга; у линии целиком внутри — кусок один и равен всей линии.",
+        "expect": [
+          {"match": {"event": "CLIP.DONE", "detail.boundary_ok": true}, "min": 1},
+          {"none": {"detail.boundary_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "來水/去水 — азимуты входа и выхода воды из круга 2 км, взятые по выбранному направлению течения; при двух и более пересечениях берутся первое и последнее; горы — по 24-горной сетке.",
+    "source": "README.md, таблица воды (來水/去水); docs/calc/rivers.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "in_mountain и out_mountain — непустые имена гор из набора 24 гор для любой измеренной линейной воды.",
+        "expect": [
+          {"match": {"event": "MEASURE.DONE", "detail.mountain_names_valid": true}, "min": 1},
+          {"none": {"detail.mountain_names_valid": false}}
+        ]
+      }
+    ]
+  }
+}
