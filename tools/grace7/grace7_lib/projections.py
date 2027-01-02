@@ -8,6 +8,7 @@
 """Собирает AGENTS.md по папкам из шапок."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from .core import Finding, Module
@@ -15,6 +16,10 @@ from .headers import Adr, load_adrs, scan
 
 BEGIN = "<!-- grace7:begin — сгенерировано `grace7.py agents-md`, руками не править -->"
 END = "<!-- grace7:end -->"
+COMPACT = "<!-- grace7:compact -->"  # строка в самом блоке: режим помнит файл, а не команда, поэтому --check и gate его знают
+LIMIT = 12_000  # знаков на файл; порог наш, не измерен
+OVERVIEW_RE = re.compile(r"<!-- grace7:overview -->(.*?)<!-- /grace7:overview -->", re.S)
+MODULE_RE = re.compile(r"(?<![\w-])M-[A-Z0-9]+(?:-[A-Z0-9]+)*(?![\w-])")
 
 
 def render_block(folder: str, modules: list[Module], by_id: dict[str, Module], adrs: dict[str, Adr] | None = None) -> str:
@@ -57,6 +62,22 @@ def render_block(folder: str, modules: list[Module], by_id: dict[str, Module], a
     return "\n".join(out) + "\n"
 
 
+def render_compact(folder: str, modules: list[Module]) -> str:
+    """По строке на модуль: имя, файл, назначение. Остальное агент находит по id через grep в шапке."""
+    here = sorted((m for m in modules if Path(m.path).parent.as_posix() == folder), key=lambda m: m.path)
+    out = [BEGIN, COMPACT, "", f"# Модули папки `{folder}/`" if folder != "." else "# Модули корня проекта", ""]
+    out += [f"- {m.id} — `{Path(m.path).name}`: {m.purpose}" for m in here]
+    out += ["", "Экспорт, связи, требования и коды событий — в шапке `<module-contract>` файла; ищи по id модуля.", "", END]
+    return "\n".join(out) + "\n"
+
+
+def overview_findings(text: str, rel: str, by_id: dict[str, Module]) -> list[Finding]:
+    """Обзор пишет модель, и сверить его смысл программа не может. Может — что названные модули существуют."""
+    named = {i for part in OVERVIEW_RE.findall(text) for i in MODULE_RE.findall(part)}
+    return [Finding("BLOCK", "overview_unknown_module", rel, f"в обзоре назван {i}, такого модуля нет: обзор устарел или выдуман")
+            for i in sorted(named - set(by_id))]
+
+
 def merge(existing: str | None, block: str) -> str:
     if existing is None:
         return block
@@ -71,7 +92,7 @@ def merge(existing: str | None, block: str) -> str:
     return existing + sep + block
 
 
-def agents_md(root: Path, name: str, check: bool) -> list[Finding]:
+def agents_md(root: Path, name: str, check: bool, compact: bool = False) -> list[Finding]:
     modules, findings, _ = scan(root)
     by_id = {m.id: m for m in modules}
     adrs = load_adrs(root)
@@ -79,8 +100,14 @@ def agents_md(root: Path, name: str, check: bool) -> list[Finding]:
     for folder in folders:
         target = root / folder / name
         existing = target.read_text(encoding="utf-8") if target.exists() else None
-        new = merge(existing, render_block(folder, modules, by_id, adrs))
+        full = render_block(folder, modules, by_id, adrs)
+        short = COMPACT in (existing or "") or (compact and len(full) > LIMIT)
+        new = merge(existing, render_compact(folder, modules) if short else full)
         rel = (Path(folder) / name).as_posix()
+        findings += overview_findings(new, rel, by_id)
+        if len(new) > LIMIT:
+            hint = "раздели папку" if short else "собери с --compact и добавь короткий обзор"
+            findings.append(Finding("WARN", "agents_md_large", rel, f"{len(new)} знаков при пороге {LIMIT}: агент получает этот файл целиком; {hint}"))
         if check:
             if existing != new:
                 findings.append(Finding("BLOCK", "agents_md_stale", rel, "проекция устарела: запусти `agents-md` без --check"))

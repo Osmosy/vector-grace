@@ -39,7 +39,7 @@ _This is the English overview of the repository; the reference documents it link
 | `skills/grace/grace-red-team/` | Post-build auditor: looks for places where the header, evidence or report promise more than the code does; writes `docs/known-issues.md` |
 | `references/chinese-models-and-small-requirements.md` | Author's addendum: Chinese models drift from markup and log rules, DeepSeek loses small requirements; a profile for DeepSeek/GLM/Qwen, trace requirement → module → evidence |
 | `experiments/markup-stability/` | Protocol, runners and meter of markup and log stability across model runs (mean and minimum). Measurements 2026-12-19: without a linter DeepSeek v4.1 Flash 1.00/1.00 on all metrics, GLM 5.3 Flash — `consistent` 0.80/0.00 and `trace` 0.70/0.50 ([report.md](experiments/markup-stability/report.md)); second pass with `gate` in the loop — both models 1.00/1.00 ([report-lint.md](experiments/markup-stability/report-lint.md)) |
-| `tools/grace7/` | Module header `<module-contract>`, link linter and strict profile (header = code), building `AGENTS.md` per folder, log envelope check, requirement trace, contract-weakening gate, sabotage, checker isolation, ADR decisions, a single gate and project brief, requirement formalizations with verification levels and a claim graph (`python3 tools/grace7/grace7.py --root <project> lint [--profile strict]\|agents-md\|log-check\|trace\|formalize\|contract-diff\|sabotage\|isolation\|gate\|brief\|db\|trend\|rollup\|faults\|acceptance-sheet\|acceptance-check\|passport\|claims`); log integrity and a joint SQLite database of log, code and requirements, 186 tests |
+| `tools/grace7/` | Module header `<module-contract>`, link linter and strict profile (header = code), building `AGENTS.md` per folder, log envelope check, requirement trace, contract-weakening gate, sabotage, checker isolation, ADR decisions, a single gate and project brief, requirement formalizations with verification levels and a claim graph (`python3 tools/grace7/grace7.py --root <project> lint [--profile strict]\|agents-md\|log-check\|trace\|formalize\|contract-diff\|sabotage\|isolation\|gate\|brief\|db\|trend\|rollup\|faults\|acceptance-sheet\|acceptance-check\|passport\|claims`); log integrity and a joint SQLite database of log, code and requirements, 188 tests |
 | `references/grace7-author-article.md` | The author's GRACE 7 article (main public source): comparison with this repository, what he actually says about tests, what is and is not known about evidence catching bugs (Russian) |
 | `references/project-passport.md` | Project passport: lifetime, cost of failure, logic and size decide how deep verification goes — none, light, full; warns when the project outgrows it (Russian) |
 | `references/human-acceptance.md` | Human acceptance: "verified" is not "released"; a short question sheet for the analyst, what the agent may decide itself (Russian) |
@@ -50,7 +50,8 @@ _This is the English overview of the repository; the reference documents it link
 | `references/ax-tree-rules.md` | Semantic AX Tree for UI |
 | `references/deepseek-math-analysis.md` | GRACE through a mathematician's eyes (5 principles, AAG, Belief State) |
 | `references/perplexity-metric.md` | Self-Aligned Perplexity as a scientific metric |
-| `references/grep-all-you-need.md` | PwC: grep > vector search across all LLMs |
+| `references/grep-all-you-need.md` | PwC: grep vs vector search on chat history; what does and does not follow for code |
+| `references/compact-overview.md` | A compact code overview for agents: the author's experience (2 January 2027), semantic compression by prompt, a size limit for `AGENTS.md` |
 | `references/latent-reasoning-foundation.md` | Wang (2026): LLM Reasoning Is Latent + Berdoz et al. (ICML 2026): Reasoning Structure — the theoretical foundation of GRACE |
 | `references/hidden-training-formats.md` | Hidden LLM training formats |
 | `references/html-docs-for-ai-agents.md` | HTML documentation for AI agents — why HTML beats Markdown (essay by Vladimir Ivanov) |
@@ -113,7 +114,7 @@ jobs:
 1. **Primacy of intent** — the goal and the rejection of ideas belong to the human; requirements are refined on prototypes, not on paper
 2. **Contract in the module header** — standard XML, a module up to ~800 lines; function and block markup is only a legacy profile
 3. **Projections instead of a graph** — the graph is not stored as a file, the linter checks links, the agent gets the `AGENTS.md` of its own folder
-4. **Grep-first** — vector search loses to grep (PwC, 2026)
+4. **Grep-first** — agents look for exact strings in code; PwC (2026) compared grep with vector search on chat history, not on code
 5. **Observability** — JSON log envelope with classifiers; evidence in the log with a field for independent verification
 6. **Watch, don't read** — acceptance through visualization and the analyst's hidden UI
 
@@ -122,4 +123,4 @@ jobs:
 - Author of the methodology: Vladimir Ivanov (Telegram channel "AI Projects"); does not participate in this repository
 - GRACE 7 (late 2026): XML module header, `AGENTS.md` projections per folder, JSON log envelope, the analytics-through-prototypes process
 - GRACE 2.0 (May 2026, partially outdated): Doxygen for Python, Wenyan-prompting, GREP-hints
-- Research: ETH Zurich (AGENTS.md −3%) — about project context files in the root; does not directly apply to `AGENTS.md` assembled from code headers per folder (see evolution). PwC — grep > vector
+- Research: ETH Zurich (AGENTS.md −3%) — about project context files in the root; does not directly apply to `AGENTS.md` assembled from code headers per folder (see evolution). PwC — grep beats vector with inline results, on chat history

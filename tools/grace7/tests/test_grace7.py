@@ -939,6 +939,36 @@ class AgentsMd(Base):
         self.run_cli("agents-md")
         self.assertEqual(text, p.read_text(encoding="utf-8"), "повторная сборка не должна дописывать блок второй раз")
 
+    def codes(self, **kw):
+        return [(x.severity, x.code) for x in grace7.agents_md(self.root, "AGENTS.md", kw.pop("check", True), **kw)]
+
+    def test_large_projection_warns_and_compacts(self):
+        scope = "очень подробный охват " * 30
+        (self.root / "many").mkdir()
+        for i in range(30):
+            (self.root / f"many/m{i:02}.py").write_text(
+                f'# <module-contract id="M-BIG-{i:02}" version="1.0.0" role="lib">\n#   <purpose>Делает дело {i}</purpose>\n#   <scope>{scope}</scope>\n# </module-contract>\n', encoding="utf-8")
+        self.assertEqual(self.codes(check=False), [("WARN", "agents_md_large")])
+        self.assertEqual(self.run_cli("agents-md", "--check"), 0)          # большой файл не блокирует
+        small = (self.root / "src/AGENTS.md").read_text(encoding="utf-8")
+        self.assertEqual(self.codes(check=False, compact=True), [])
+        text = (self.root / "many/AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("- M-BIG-07 — `m07.py`: Делает дело 7", text)
+        self.assertNotIn("подробный охват", text)
+        self.assertEqual(small, (self.root / "src/AGENTS.md").read_text(encoding="utf-8"), "малые папки остаются полными")
+        self.assertEqual(self.codes(), [])                                 # --check и gate помнят режим без флага
+        self.edit("many/m07.py", "Делает дело 7", "Делает другое")
+        self.assertEqual(self.codes(), [("BLOCK", "agents_md_stale")])
+
+    def test_overview_names_only_real_modules(self):
+        p = self.root / "src/AGENTS.md"
+        block = p.read_text(encoding="utf-8")
+        p.write_text("Пример id вне обзора: M-NOPE.\n<!-- grace7:overview -->\nЗагрузка — M-UPLOAD, лог — M-LOG.\n<!-- /grace7:overview -->\n\n" + block, encoding="utf-8")
+        self.assertEqual(self.codes(), [])
+        self.edit("src/AGENTS.md", "Загрузка — M-UPLOAD,", "Загрузка — M-UPLOAD, выгрузка — M-DOWNLOAD,")
+        self.assertEqual(self.codes(), [("BLOCK", "overview_unknown_module")])
+        self.assertIn("M-DOWNLOAD", p.read_text(encoding="utf-8"))
+
 
 class LogCheck(Base):
     LOG = "logs/run.jsonl"
