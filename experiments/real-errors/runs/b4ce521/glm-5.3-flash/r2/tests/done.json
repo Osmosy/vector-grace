@@ -1,0 +1,26 @@
+{
+ "case": "b4ce521",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_point_value_nearest_cell_not_interpolated: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  4,
+  2,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 135606,
+  "completion_tokens": 23180
+ },
+ "seconds": 250
+}

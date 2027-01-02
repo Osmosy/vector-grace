@@ -1,0 +1,469 @@
+{
+  "REQ-0001": {
+    "text": "Скрытая вода: culvert, covered или underground должны распознаваться как скрытая вода, обычный водоток — нет.",
+    "source": "README.md, раздел «Вода»; src/geosite/water.py: is_hidden",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для тегов tunnel=culvert, covered=yes и location=underground проверка возвращает true и совпадает с независимым ожиданием.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "WATER.HIDDEN"},
+              "detail.expected": {"eq": true},
+              "detail.actual": {"eq": true},
+              "detail.ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": {"eq": "WATER.HIDDEN"},
+              "detail.ok": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Куски одной реки с одним именем и типом склеиваются, если разрыв не больше 150 м; далёкие куски и разные имена остаются отдельными линиями.",
+    "source": "README.md, раздел «Вода»; src/geosite/water.py: merge_by_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два соприкасающихся куска одной реки дают одну линию.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "WATER.MERGE"},
+              "detail.case": {"eq": "contiguous"},
+              "detail.output_n": {"eq": 1},
+              "detail.ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": {"eq": "WATER.MERGE"},
+              "detail.ok": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Два далёких куска одной реки не склеиваются.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "WATER.MERGE"},
+              "detail.case": {"eq": "distant"},
+              "detail.output_n": {"eq": 2},
+              "detail.ok": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Куски рек с разными именами не склеиваются.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "WATER.MERGE"},
+              "detail.case": {"eq": "different_names"},
+              "detail.output_n": {"eq": 2},
+              "detail.ok": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Излучина ищется по паре близких точек русла с разбегом по длине не меньше 1.5 км; отношение вдоль/разрыв должно быть согласовано с геометрией, а прямая линия излучиной не считается.",
+    "source": "src/geosite/water.py: _detect_loop; README.md, раздел «Вода»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Найденная кандидатная излучина имеет согласованное отношение along/gap и не меньше 1.5.",
+        "expect": [
+          {
+            "none": {
+              "event": {"eq": "LOOP.DETECT"},
+              "detail.ratio_ok": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На замкнутой петле находится отношение не меньше 5.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "LOOP.DETECT"},
+              "detail.present": {"eq": true},
+              "detail.ratio_ok": {"eq": true},
+              "detail.ratio": {"gte": 5}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "На прямой линии излучина не находится.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "LOOP.DETECT"},
+              "detail.present": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "В измерении воды скрытый водоток получает kind=culvert; петлёй считается только участок с ratio≥3 и site_inside; выбор направления течения не может быть без правила.",
+    "source": "README.md, раздел «Вода»; src/geosite/water.py: measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Скрытый водоток превращается в culvert, а его правило течения равно 0.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "WATER.FEATURE"},
+              "detail.hidden": {"eq": true},
+              "detail.kind_correct": {"eq": true},
+              "detail.result_kind": {"eq": "culvert"},
+              "detail.flow_rule": {"eq": 0}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": {"eq": "WATER.FEATURE"},
+              "detail.kind_correct": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На синтетической U-образной излучине внутри неё ставится loop и bend_kind=loop; любой найденный loop удовлетворяет ratio≥3 и site_inside.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "WATER.FEATURE"},
+              "detail.loop_present": {"eq": true},
+              "detail.loop_valid": {"eq": true},
+              "detail.bend_kind": {"eq": "loop"}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": {"eq": "WATER.FEATURE"},
+              "detail.loop_valid": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Выбранное направление всегда сопровождается допустимым правилом.",
+        "expect": [
+          {
+            "none": {
+              "event": {"eq": "WATER.FEATURE"},
+              "detail.flow_rule_ok": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Водные врата: ширина до подъёма на 20 м, не дальше 3 км в сторону; при двух упёршихся сторонах closure_index=null и flat_valley; closure_index связан с enclosure; уверенность задаётся правилами.",
+    "source": "docs/calc/water_mouth.md; README.md, раздел «Вода»; src/geosite/water.py: _water_mouth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На плоскости обе стороны упираются, closure_index отсутствует, причина flat_valley, уверенность low.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "WATER.MOUTH"},
+              "detail.capped_sides": {"eq": 2},
+              "detail.closure_is_null": {"eq": true},
+              "detail.closure_reason": {"eq": "flat_valley"},
+              "detail.closure_confidence": {"eq": "low"}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": {"eq": "WATER.MOUTH"},
+              "detail.flat_bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Флаг width_capped совпадает с наличием хотя бы одной упёршейся стороны.",
+        "expect": [
+          {
+            "none": {
+              "event": {"eq": "WATER.MOUTH"},
+              "detail.cap_flag_bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "closure_index согласован с формулой enclosure/(1+enclosure).",
+        "expect": [
+          {
+            "none": {
+              "event": {"eq": "WATER.MOUTH"},
+              "detail.relation_bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "closure_confidence не нарушает правила low/high для упёртых сторон и краёв enclosure.",
+        "expect": [
+          {
+            "none": {
+              "event": {"eq": "WATER.MOUTH"},
+              "detail.conf_bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "V-образная долина с крутыми склонами даёт высокий closure_index и уверенность high.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "WATER.MOUTH"},
+              "detail.closure_index": {"gte": 0.9},
+              "detail.closure_confidence": {"eq": "high"}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "Хотя бы в одном случае флаг width_capped=true сопровождается ненулевым числом упёршихся сторон.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "WATER.MOUTH"},
+              "detail.width_capped": {"eq": true},
+              "detail.capped_sides": {"gt": 0}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Слияния водотоков: возвращаются пересечения и общие концы, близкие точки одной пары схлопываются до 50 м, расстояния не больше радиуса, список отсортирован и ограничен max_per_line.",
+    "source": "src/geosite/water.py: find_confluences; README.md, раздел «Вода»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Ни одно слияние не нарушает радиус, сортировку по расстоянию и лимит на линию.",
+        "expect": [
+          {
+            "none": {
+              "event": {"eq": "CONFLUENCE.CHECK"},
+              "detail.bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На синтетических пересечениях находятся слияния.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "CONFLUENCE.CHECK"},
+              "detail.total": {"gt": 0},
+              "detail.bad": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Проверка положения участка между ветвями русла согласованно сообщает between_branches и пару секторов.",
+    "source": "src/geosite/water.py: site_between_branches",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Признак between_branches согласован с наличием или отсутствием пары секторов.",
+        "expect": [
+          {
+            "none": {
+              "event": {"eq": "BRANCHES.CHECK"},
+              "detail.pair_ok": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Между двумя ветвями возвращается true и пара секторов.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "BRANCHES.CHECK"},
+              "detail.between_branches": {"eq": true},
+              "detail.pair_present": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При одной ветви возвращается false и пары нет.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "BRANCHES.CHECK"},
+              "detail.between_branches": {"eq": false},
+              "detail.pair_present": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "validate возвращает нарушения с кодами из I-01…I-12 и исправно ловит эвристические поля без парной уверенности и выбор течения без правила.",
+    "source": "src/geosite/validate.py; README.md, раздел «Защита от неверных расчётов»; tests/test_validate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В списке нарушений только допустимые коды и у каждого есть code, path и message.",
+        "expect": [
+          {
+            "none": {
+              "event": {"eq": "VALIDATE.DONE"},
+              "detail.unknown_code": {"eq": true}
+            }
+          },
+          {
+            "none": {
+              "event": {"eq": "VALIDATE.DONE"},
+              "detail.bad_shape": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Корректный базовый пакет проходит без нарушений.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "VALIDATE.DONE"},
+              "detail.n_codes": {"eq": 0}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Для каждого из двенадцати кодов есть хотя бы один испорченный пакет, где он обнаружен.",
+        "expect": [
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i01": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i02": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i03": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i04": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i05": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i06": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i07": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i08": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i09": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i10": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i11": {"eq": true}}, "min": 1},
+          {"match": {"event": {"eq": "VALIDATE.DONE"}, "detail.has_i12": {"eq": true}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Нарушения I-10 для пары closure_index/enclosure и I-08 для течения без правила не пропускаются.",
+        "expect": [
+          {
+            "none": {
+              "event": {"eq": "VALIDATE.DONE"},
+              "detail.closure_pair_uncaught": {"eq": true}
+            }
+          },
+          {
+            "none": {
+              "event": {"eq": "VALIDATE.DONE"},
+              "detail.flow_rule_uncaught": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "apply_to_pack записывает в quality результат проверки: valid=true только без нарушений, а список нарушений сохраняется.",
+    "source": "src/geosite/validate.py: apply_to_pack; tests/test_validate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Флаг valid и сохранённый список нарушений соответствуют переданному списку.",
+        "expect": [
+          {
+            "none": {
+              "event": {"eq": "VALIDATION.APPLY"},
+              "detail.bad": {"eq": true}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Пакет с нарушениями помечается valid=false.",
+        "expect": [
+          {
+            "match": {
+              "event": {"eq": "VALIDATION.APPLY"},
+              "detail.expected_valid": {"eq": false},
+              "detail.valid": {"eq": false},
+              "detail.bad": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

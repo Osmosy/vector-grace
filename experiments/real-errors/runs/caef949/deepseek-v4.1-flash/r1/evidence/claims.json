@@ -1,0 +1,227 @@
+{
+  "REQ-0001": {
+    "text": "Точки пересечения ломаной с окружностью должны находиться для каждого отрезка, включая отрезок, оба конца которого лежат вне окружности, но сам отрезок её пересекает.",
+    "source": "src/geosite/water.py: _crossings_with_circle; README — вход и выход воды по кругу 2 км; docs/calc/invariants.md — I-07a",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого вызова _crossings_with_circle все математические пересечения отрезков с окружностью присутствуют в результате, лишних точек нет.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CIRCLE",
+              "detail.checked": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.CIRCLE",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Длина русла внутри круга заданного радиуса должна считаться как фактическая длина частей отрезков, лежащих внутри круга.",
+    "source": "src/geosite/water.py: _coverage_m; docs/calc/invariants.md — length_2km_m и I-07a",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Значение _coverage_m совпадает с длиной пересечения ломаной с кругом в пределах 1 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.COVERAGE",
+              "detail.checked": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.COVERAGE",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Ближайшее расстояние до береговой линии должно измеряться до геометрии берега, а не только до отдельных вершин.",
+    "source": "src/geosite/water.py: _coast_distance_m и nearest_coast_m; README — расстояние до берега и приливность",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На малых контрольных береговых линиях _coast_distance_m не завышает расстояние из-за пропуска отрезков между вершинами.",
+        "expect": [
+          {
+            "match": {
+              "event": "COAST.DISTANCE",
+              "detail.checked": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "COAST.DISTANCE",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Конец русла внутри острова-дыры водоёма не должен считаться входом в водоём: остров внутри озера — суша.",
+    "source": "src/geosite/water.py: find_waterbody_links и Feature.holes; docs/calc/water_share.md — площадь за вычетом дыр",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "find_waterbody_links не создаёт ссылку входа в водоём, если конец линии лежит в дыре контура.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LINK",
+              "detail.checked": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.LINK",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Видимость ухода воды должна проверяться из точки участка с глазом 2 м, а не из другой точки координатной системы.",
+    "source": "README — «Видимость ухода воды: прямая видимость по рельефу из точки с глазом 2 м»; src/geosite/water.py: _line_of_sight",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Все вызовы _line_of_sight для выхода воды из круга 8 км имеют длину луча не больше 9 км.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOS",
+              "detail.checked": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.LOS",
+              "detail.suspicious_span": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Если борт не найден в пределах 3 км и сторона помечена как упёршаяся в предел, её ширина должна приниматься равной 3 км; при двух таких сторонах ширина равна 6 км.",
+    "source": "docs/calc/water_mouth.md — пункт 2, раздел «Предел замера и флаг width_capped»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При capped_sides == 2 полная ширина долины равна 6000 м, а не частично измеренной величине.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH.CAP",
+              "detail.checked": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH.CAP",
+              "detail.cap2_width_bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "У водных врат enclosure, closure_index, closure_confidence и width_capped должны следовать зафиксированным в документации формулам и порогам.",
+    "source": "docs/calc/water_mouth.md — шаги 4–7; docs/calc/invariants.md — I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "closure_index = enclosure / (1 + enclosure), при двух упорах значение null/flat_valley, уверенность соответствует порогам, width_capped согласован с capped_sides.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH.CONTRACT",
+              "detail.checked": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH.CONTRACT",
+              "detail.contract_bad": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "У площадного контура водоёма не должно быть речных полей: входа/выхода, изгиба, петли, направления течения и водных врат.",
+    "source": "src/geosite/water.py: _measure_waterbody и is_watercourse; docs/calc/invariants.md — контуры водоёмов E-018",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для geom == area речные поля (вход/выход, изгиб, петля, направление течения, водные врата) остаются None или пустыми, а geom равен area.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.AREA",
+              "detail.clean": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.AREA",
+              "detail.clean": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Если участок находится внутри острова-дыры водоёма, site_inside не должен считать его находящимся внутри воды: дыра — суша.",
+    "source": "docs/calc/water_share.md — площадь считается за вычетом дыр, остров внутри озера — суша; поле WaterMetrics.site_inside",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При нахождении точки участка в дыре контура site_inside не равен true.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.AREA.SITE",
+              "detail.checked": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.AREA.SITE",
+              "detail.bad": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

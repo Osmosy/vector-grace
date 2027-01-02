@@ -1,0 +1,26 @@
+{
+ "case": "b1f7568",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_mouth_capped_side_width_is_3000_not_last_step: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  9,
+  3,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 245524,
+  "completion_tokens": 41698
+ },
+ "seconds": 499
+}

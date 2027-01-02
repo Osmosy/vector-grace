@@ -1,0 +1,26 @@
+{
+ "case": "7b4ddf1",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_bend_inner_outer_by_curvature_center: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  3,
+  2,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 185679,
+  "completion_tokens": 38493
+ },
+ "seconds": 515
+}

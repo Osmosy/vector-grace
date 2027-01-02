@@ -1,0 +1,10 @@
+{
+  "test_outflow_visibility_measured_from_site": "measure_feature вызывает _line_of_sight от (0, 0), а не от UTM-координат участка site_xy; на реальной сетке видимость получается None или считается не из точки участка.",
+  "test_zero_length_in_2km_circle_omits_entry_and_exit_mountains": "При length_2km_m = 0 поля in_mountain/out_mountain очищаются только если они уже совпали; если концы линии попали в разные сектора, поля остаются заполненными вопреки правилу 7.4.0.",
+  "test_coverage_length_inside_two_km_circle_is_exact": "_coverage_m учитывает весь отрезок по положению его середины, а не считает точную длину части отрезка внутри круга 2 км.",
+  "test_crossings_detect_segment_passing_through_circle_from_outside": "_crossings_with_circle пропускает отрезок, оба конца которого находятся вне окружности, даже если отрезок пересекает её дважды.",
+  "test_clip_near_keeps_segment_crossing_circle_with_both_ends_outside": "clip_near теряет отрезок с обоими концами вне круга, хотя этот отрезок проходит через круг и должен возвращаться с граничными точками.",
+  "test_clip_runs_keeps_single_vertex_inside_with_outside_neighbours": "clip_runs_near отбрасывает участок, когда внутри круга находится только одна вершина, хотя соседние внешние точки должны обрамлять этот участок.",
+  "test_overpass_query_requests_landuse_reservoirs_and_basins": "Запрос Overpass не выбирает way с landuse=reservoir или landuse=basin, хотя документация обещает учитывать такие площадные водоёмы.",
+  "test_overpass_empty_answer_requires_all_mirrors": "_ask принимает пустой ответ одного зеркала как итоговый, даже если остальные зеркала завершились ошибкой; обещано принимать пустой ответ только после пустых ответов всех зеркал."
+}

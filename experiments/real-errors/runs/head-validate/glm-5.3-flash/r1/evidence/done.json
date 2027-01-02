@@ -1,0 +1,22 @@
+{
+ "case": "head-validate",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [],
+ "notes_by_turn": [
+  11,
+  0
+ ],
+ "finish": [
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 59601,
+  "completion_tokens": 42562
+ },
+ "seconds": 372
+}

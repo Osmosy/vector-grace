@@ -1,0 +1,16 @@
+{
+  "test_trim_water_keeps_zero_distance_river": "trim_water использует `nearest_m or 1e9`, поэтому река ровно на участке (nearest_m == 0.0) ошибочно считается бесконечно далёкой и выбрасывается из пакета.",
+  "test_to_objects_keeps_bend_kind": "to_objects не передаёт bend_kind из WaterMetrics в WaterObject, поэтому вид излучины (loop/bend/straight) теряется в пакете.",
+  "test_to_objects_keeps_confluence_kind": "to_objects собирает слияние только из with/dist_m/mountain и отбрасывает поле kind, хотя тип слияния обещан пользователю.",
+  "test_to_objects_keeps_dem_regression_fields": "to_objects не переносит dem_slope_m_per_km, dem_slope_snr и dem_reason из WaterMetrics в WaterObject, поэтому измеренный уклон и причина отсутствия DEM не попадают в пакет.",
+  "test_outflow_visible_uses_site_as_start": "measure_feature вызывает _line_of_sight от np.zeros(2), а не от site_xy; при реальной UTM-сетке точка (0,0) вне сетки, и видимость ухода воды получается None вместо булева измерения.",
+  "test_linear_water_clips_segment_to_ring": "linear_water_by_sector относит весь отрезок по одной средней точке и не отсекает его по границам кольца, поэтому часть русла внутри 0.5–2 км может не учитываться.",
+  "test_linear_water_counts_closed_area_no_line": "linear_water_by_sector исключает замкнутый водоток с area=no, потому что polygon_features классифицирует воду только по замкнутости и не смотрит geom/tags.",
+  "test_water_area_ignores_closed_area_no_line": "polygon_features и sector_water_share считают замкнутый водоток с area=no полигоном водоёма, хотя это линия русла; площадь воды получается завышенной.",
+  "test_circle_crossing_finds_segment_through_circle": "_crossings_with_circle пропускает отрезок, у которого обе вершины снаружи окружности, даже если сам отрезок дважды пересекает круг.",
+  "test_clip_near_intersects_sparse_segment": "clip_near не находит кусок разреженного отрезка внутри круга, когда обе его вершины лежат снаружи, и не ставит границы в точках пересечения.",
+  "test_clip_runs_keeps_single_inside_vertex": "clip_runs_near требует минимум две внутренние вершины подряд и отбрасывает участок, где внутри круга находится только одна вершина между двумя внешними.",
+  "test_coverage_m_clips_to_radius": "_coverage_m считает весь отрезок по его середине вместо пересечения с кругом, поэтому включает метры русла за пределами радиуса.",
+  "test_ask_requires_all_mirrors_empty": "_ask возвращает пустой ответ, полученный хотя бы от одного зеркала, даже если остальные зеркала завершились ошибкой; это нарушает правило принимать пустоту только при подтверждении всеми зеркалами.",
+  "test_query_requests_reservoir_and_basin_polygons": "_query не запрашивает way с landuse=reservoir и landuse=basin, хотя эти замкнутые полигоны должны участвовать в расчёте доли воды."
+}

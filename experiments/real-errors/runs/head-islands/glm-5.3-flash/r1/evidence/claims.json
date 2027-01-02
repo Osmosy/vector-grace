@@ -1,0 +1,175 @@
+{
+  "REQ-0001": {
+    "text": "Остров — это связная суша, чей периметр не касается края окна и граничит с водой не меньше чем на 90% (доля водных контактов периметра, инвариант I-16); всё остальное в результат не попадает.",
+    "source": "src/geosite/islands.py — docstring модуля и BOUNDARY_WATER_SHARE; README «Острова: суша, окружённая водой в круге 8 км»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Каждый отчёт острова имеет долю водных контактов периметра ≥ 0.90 и не касается края окна",
+        "expect": [
+          {"match": {"event": "ISLAND.CANDIDATE", "detail.kind": "island"}, "min": 1},
+          {"none": {"event": "ISLAND.CANDIDATE", "detail.kind": "island", "detail.water_share": {"lt": 0.90}}},
+          {"none": {"event": "ISLAND.CANDIDATE", "detail.kind": "island", "detail.touches_edge": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Суша с долей водного периметра ниже 0.90 (полуостров/материк) отбрасывается и не попадает в выдачу",
+        "expect": [
+          {"match": {"event": "ISLAND.CANDIDATE", "detail.kind": "mainland"}, "min": 1},
+          {"none": {"event": "ISLAND.REPORT", "detail.water_share": {"lt": 0.90}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Полуостров (суша, связанная с материком через разрыв в водном кольце) не считается островом.",
+    "source": "tests/test_islands.py::test_peninsula_is_not_an_island; docstring islands_from_mask",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На входе «водяное кольцо с разрывом справа» не выдаётся ни одного отчёта острова",
+        "expect": [
+          {"match": {"event": "ISLAND.SUMMARY", "detail.peninsula_input": true}, "min": 1},
+          {"none": {"event": "ISLAND.SUMMARY", "detail.peninsula_input": true, "detail.count": {"gt": 0}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Эрозия на одну ячейку снимает мосты, затем компонента расширяется обратно по суше: площадь острова остаётся настоящей, а две суши по разные стороны водной перемычки дают два острова.",
+    "source": "islands.py — комментарии у BRIDGE_CELLS и _grow_within; tests/test_islands.py::test_two_islands_are_two",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Площадь каждого отчётного острова совпадает с площадью его связной суши по входной геометрии воды (независимая заливка от центроида с шагом не крупнее ячейки кода, допуск — погрешность растеризации)",
+        "expect": [
+          {"match": {"event": "ISLAND.AREA", "detail.ok": true}, "min": 1},
+          {"none": {"event": "ISLAND.AREA", "detail.ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Две суши, разделённые водной перемычкой, дают ровно два отчёта",
+        "expect": [
+          {"match": {"event": "ISLAND.SUMMARY", "detail.case": "two", "detail.count": 2}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Ширина воды вокруг острова — расстояние через канал до противоположной суши; канал уже 15 м помечается artificial_cut=True с channel_width_m ≤ 15, широкий канал не помечается.",
+    "source": "README «флаг искусственного разреза 15 м»; islands.py ARTIFICIAL_CUT_MAX_M и комментарий о поправке ширины",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Оценка channel_width_m согласована с реальной шириной водной полосы входа: не меньше половины и не больше удвоенной ширины канала в фикстуре",
+        "expect": [
+          {"match": {"event": "ISLAND.CHANNEL", "detail.ok": true}, "min": 1},
+          {"none": {"event": "ISLAND.CHANNEL", "detail.ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Узкий канал (~12 м, ячейка 10 м) даёт artificial_cut=True и channel_width_m ≤ 15",
+        "expect": [
+          {"match": {"event": "ISLAND.REPORT", "detail.artificial_cut": true, "detail.channel_width_m": {"lte": 15.0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Широкий канал (сотни метров) не даёт artificial_cut=True, а его оценка ширины не меньше половины реальной ширины канала",
+        "expect": [
+          {"match": {"event": "ISLAND.REPORT", "detail.case": "wide_channel"}, "min": 1},
+          {"none": {"event": "ISLAND.REPORT", "detail.case": "wide_channel", "detail.artificial_cut": true}},
+          {"none": {"event": "ISLAND.REPORT", "detail.case": "wide_channel", "detail.channel_width_m": {"lt": 200.0}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Геометрия острова согласована: length_km ≥ width_km, elongation > 0, азимут оси в [0, 180), nearest_m ≥ 0; вытянутая суша даёт elongation > 2.",
+    "source": "dataclass Island; README «площадь, длина, вытянутость, азимут оси»; tests/test_islands.py::test_elongation_of_long_island",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У каждого отчёта length_km ≥ width_km, азимут в [0, 180), nearest_m ≥ 0",
+        "expect": [
+          {"match": {"event": "ISLAND.REPORT"}, "min": 1},
+          {"none": {"event": "ISLAND.REPORT", "detail.length_lt_width": true}},
+          {"none": {"event": "ISLAND.REPORT", "detail.axis_azimuth_deg": {"lt": 0.0}}},
+          {"none": {"event": "ISLAND.REPORT", "detail.axis_azimuth_deg": {"gte": 180.0}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Полоса ~3.4 км × 0.75 км даёт elongation > 2",
+        "expect": [
+          {"match": {"event": "ISLAND.SUMMARY", "detail.case": "elongated", "detail.elongation_gt2": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Роль по геометрии согласована с окружением: sea_share ≥ 0.85 → offshore; river_share ≥ 0.6 и sea_share < 0.15 → in_channel; иначе при sea_share > 0 → at_mouth; иначе None. Доли ring_of в сумме не превосходят 1.",
+    "source": "islands.py — блок выбора role_hint; README «ring_of (какие воды вокруг), роль по геометрии»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Роль каждого отчёта согласована с его sea_share/river_share по правилу из документации",
+        "expect": [
+          {"match": {"event": "ISLAND.REPORT"}, "min": 1},
+          {"none": {"event": "ISLAND.REPORT", "detail.role_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Сумма долей ring_of не превосходит 1",
+        "expect": [
+          {"none": {"event": "ISLAND.REPORT", "detail.ring_share_sum": {"gt": 1.001}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Имя острова берётся из подписей place=island|islet по близости к контуру; выдача сортируется по невозрастанию площади.",
+    "source": "islands.py — аргумент names и финальная сортировка; README",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Подпись в точке участка попадает в поле name отчёта",
+        "expect": [
+          {"match": {"event": "ISLAND.REPORT", "detail.name": "Тестовый"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Отчёты в выдаче идут по невозрастанию площади",
+        "expect": [
+          {"match": {"event": "ISLAND.SUMMARY"}, "min": 1},
+          {"none": {"event": "ISLAND.SUMMARY", "detail.sorted_desc": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Без воды островов нет; если участок лежит на острове — site_inside=True и nearest_m=0.",
+    "source": "tests/test_islands.py::test_no_water_no_islands, test_water_ring_makes_an_island; поля site_inside/nearest_m",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пустой вход даёт ноль отчётов",
+        "expect": [
+          {"match": {"event": "ISLAND.SUMMARY", "detail.case": "empty", "detail.count": 0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Участок в центре кольцевого острова: site_inside=True, nearest_m=0",
+        "expect": [
+          {"match": {"event": "ISLAND.REPORT", "detail.site_inside": true, "detail.nearest_m": 0.0}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

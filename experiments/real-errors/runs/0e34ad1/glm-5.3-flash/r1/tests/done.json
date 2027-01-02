@@ -1,0 +1,27 @@
+{
+ "case": "0e34ad1",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_loop_found_on_u_shape: упал (AssertionError)",
+  "test_merge_gap_bigger_than_limit_stays_apart: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  4,
+  1,
+  2
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 66801,
+  "completion_tokens": 33198
+ },
+ "seconds": 427
+}

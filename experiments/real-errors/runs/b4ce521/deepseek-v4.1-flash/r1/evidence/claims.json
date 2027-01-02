@@ -1,0 +1,660 @@
+{
+  "REQ-0001": {
+    "text": "SRTM HGT читается как квадратная сетка int16 big-endian; -32768 означает отсутствие данных и превращается в NaN; валидные высоты сохраняются; transform привязан к имени тайла.",
+    "source": "docs/calc/dem.md; src/geosite/dem.py:read_hgt",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После чтения HGT с -32768 все такие ячейки равны NaN, валидные значения сохранены, форма и origin transform соответствуют файлу.",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.HGT",
+              "detail.raw_nodata_count": {"gt": 0},
+              "detail.nodata_all_nan": {"eq": true},
+              "detail.valid_preserved": {"eq": true},
+              "detail.shape_ok": {"eq": true},
+              "detail.origin_ok": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "По умолчанию берётся Copernicus; если основной источник недоступен, загружается SRTM, а фактический source и label записываются в результат.",
+    "source": "docs/calc/dem.md; src/geosite/dem.py:load_dem",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При автоматическом выборе и падении основного источника результат помечен source=srtm с согласованным SRTM label.",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.LOAD",
+              "detail.requested": {"eq": "auto"},
+              "detail.source": {"eq": "srtm"},
+              "detail.source_label_consistent": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Сглаживание макрорельефа убирает локальный выброс, сохраняя форму, transform, CRS и маску NaN.",
+    "source": "README.md; src/geosite/dem.py:smooth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для сетки с одиночным пиком и NaN сглаживание уменьшает пик и сохраняет NaN, форму и привязку.",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.SMOOTH",
+              "detail.peak_excess": {"gt": 100},
+              "detail.has_nan": {"eq": true},
+              "detail.shape_same": {"eq": true},
+              "detail.nan_preserved": {"eq": true},
+              "detail.transform_same": {"eq": true},
+              "detail.crs_same": {"eq": true},
+              "detail.spike_attenuated": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "gradient считает уклон в градусах и экспозицию как азимут ската от севера.",
+    "source": "src/geosite/dem.py:gradient; тесты рельефа",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На наклонной плоскости рассчитанные уклон и экспозиция совпадают с независимой линейной подгонкой.",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.GRADIENT",
+              "detail.planar_fit": {"eq": true},
+              "detail.expected_slope_deg": {"gt": 5},
+              "detail.slope_match": {"eq": true},
+              "detail.aspect_match": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "tiles_for_bbox возвращает без дублей все тайлы, необходимые для покрытия заданного прямоугольника.",
+    "source": "src/geosite/dem.py:tiles_for_bbox",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Список тайлов покрывает угловые ячейки bbox и не содержит повторов.",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.TILES",
+              "detail.covers_required": {"eq": true},
+              "detail.unique": {"eq": true},
+              "detail.count": {"gte": 1}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "_dump_pack выдаёт валидный JSON, сохраняет воду и печатает каждый водный объект компактно одной строкой.",
+    "source": "src/geosite/pack.py:_dump_pack",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат разбирается как JSON, массив water совпадает с исходным, а каждый его элемент присутствует в компактной строковой форме.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.DUMP",
+              "detail.has_water_count": {"gt": 1},
+              "detail.json_valid": {"eq": true},
+              "detail.water_roundtrip": {"eq": true},
+              "detail.compact_water": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "_prune выбрасывает пустые поля и ставшие пустыми вложенные контейнеры, но сохраняет явный null для ключей из KEEP_NULL.",
+    "source": "src/geosite/pack.py:_prune",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После рекурсивной чистки в результате нет пустых словарей и списков.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.PRUNE",
+              "detail.has_probe": {"eq": true},
+              "detail.empty_container_count": {"eq": 0}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Явный null в поле source сохраняется, обычный null удаляется, прочее значение сохраняется.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.PRUNE",
+              "detail.has_probe": {"eq": true},
+              "detail.source_null_preserved": {"eq": true},
+              "detail.ordinary_null_dropped": {"eq": true},
+              "detail.keep_value_preserved": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "trim_water оставляет русла до 3 км включая нулевое расстояние, доки/моря до 2 км, прочую воду до 1 км и всё с найденными слияниями.",
+    "source": "src/geosite/pack.py:trim_water, RIVER_KEEP_M, OTHER_KEEP_M, WATERBODY_KEEP_M",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Русло с nearest_m=0 остаётся в пакете.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.TRIM",
+              "detail.id": {"eq": "probe-river-zero"},
+              "detail.expected_keep": {"eq": true},
+              "detail.actual_keep": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Док в 1.8 км остаётся.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.TRIM",
+              "detail.id": {"eq": "probe-dock-1800"},
+              "detail.expected_keep": {"eq": true},
+              "detail.actual_keep": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Озеро в 1.5 км отбрасывается.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.TRIM",
+              "detail.id": {"eq": "probe-lake-1500"},
+              "detail.expected_keep": {"eq": false},
+              "detail.actual_keep": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Далёкое русло со слияниями сохраняется.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.TRIM",
+              "detail.id": {"eq": "probe-far-conf"},
+              "detail.expected_keep": {"eq": true},
+              "detail.actual_keep": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "У площадного водного объекта удаляются речные поля, но сохраняются свойства самого водоёма.",
+    "source": "src/geosite/pack.py:_strip_area_fields; README E-018",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У area-объекта удалены in_mountain и loop, но сохранены nearest_m и kind.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.STRIP",
+              "detail.is_area": {"eq": true},
+              "detail.has_in_mountain": {"eq": false},
+              "detail.has_loop": {"eq": false},
+              "detail.kept_nearest": {"eq": true},
+              "detail.kept_kind": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Речные поля length_2km_m и same_mountain_reason также удаляются у area-объекта.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.STRIP",
+              "detail.is_area": {"eq": true},
+              "detail.input_has_length": {"eq": true},
+              "detail.input_has_same_reason": {"eq": true},
+              "detail.has_length": {"eq": false},
+              "detail.has_same_reason": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Атрибуция WorldCover добавляется только тогда, когда слой действительно считан.",
+    "source": "src/geosite/pack.py:_attribution",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При наличии cover в атрибуции есть WorldCover.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.ATTR",
+              "detail.cover_truthy": {"eq": true},
+              "detail.has_worldcover": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Без cover атрибуции WorldCover нет.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.ATTR",
+              "detail.cover_truthy": {"eq": false},
+              "detail.has_worldcover": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "build_pack записывает site_pack.json корректной схемы и фигуры, а атрибуция соответствует фактическому источнику рельефа.",
+    "source": "README.md; src/geosite/pack.py:build_pack, _attribution",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "site_pack.json записан со схемой, созданы роза, горизонт и отмывка.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILD",
+              "detail.written": {"eq": true},
+              "detail.schema_ok": {"eq": true},
+              "detail.rose_exists": {"eq": true},
+              "detail.horizon_exists": {"eq": true},
+              "detail.hillshade_exists": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для Copernicus в атрибуции есть Copernicus и нет SRTM.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILD",
+              "detail.dem_source": {"eq": "copernicus"},
+              "detail.has_copernicus_attr": {"eq": true},
+              "detail.has_srtm_attr": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Для SRTM в атрибуции есть SRTM и нет Copernicus.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILD",
+              "detail.dem_source": {"eq": "srtm"},
+              "detail.has_srtm_attr": {"eq": true},
+              "detail.has_copernicus_attr": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Петля допустима только при одновременном выполнении ratio >= 3, turn_deg >= 180 и area_k >= 0.05; иначе валидатор обязан выдать I-05.",
+    "source": "README.md «Вода»; src/geosite/validate.py CODES I-05",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При ratio >= 3 и area_k >= 0.05, но turn_deg < 180, выдаётся I-05.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.LOOP",
+              "detail.ratio_ok": {"eq": true},
+              "detail.turn_ok": {"eq": false},
+              "detail.area_ok": {"eq": true},
+              "detail.should_violation": {"eq": true},
+              "detail.has_i05": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При ratio >= 3 и turn_deg >= 180, но area_k < 0.05, выдаётся I-05.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.LOOP",
+              "detail.ratio_ok": {"eq": true},
+              "detail.turn_ok": {"eq": true},
+              "detail.area_ok": {"eq": false},
+              "detail.should_violation": {"eq": true},
+              "detail.has_i05": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "Скрытой вода считается при visible=false или hidden_share >= 0.8; видимое русло с hidden_share < 0.8 участвует в I-07.",
+    "source": "docs/calc/invariants.md I-07",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Видимое русло с hidden_share в интервале (0, 0.8) и одинаковыми горами входа/выхода получает I-07.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.I07",
+              "detail.hidden_share_lt_threshold": {"eq": true},
+              "detail.should_violation": {"eq": true},
+              "detail.has_i07": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Русло с hidden_share >= 0.8 исключается из I-07.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.I07",
+              "detail.hidden_share_ge_threshold": {"eq": true},
+              "detail.should_violation": {"eq": false},
+              "detail.has_i07": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "I-07b даёт предупреждение для видимого объяснимого совпадения, но скрытая вода исключается из обеих проверок.",
+    "source": "docs/calc/invariants.md I-07b",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для видимого кандидата с причиной short/tangent предупреждение появляется.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.WARNINGS",
+              "detail.visible_candidate": {"eq": true},
+              "detail.visible_warning_count": {"gt": 0}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для скрытого кандидата предупреждение не появляется.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.WARNINGS",
+              "detail.hidden_candidate": {"eq": true},
+              "detail.hidden_warning_count": {"eq": 0}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0015": {
+    "text": "Эвристические поля flow_chosen и water_mouth.closure_index/enclosure обязаны иметь парное поле уверенности, иначе I-10.",
+    "source": "docs/calc/invariants.md I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "flow_chosen без flow_confidence даёт I-10.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.I10",
+              "detail.missing_flow_conf": {"eq": true},
+              "detail.has_i10": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "water_mouth с closure_index/enclosure без closure_confidence даёт I-10.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.I10",
+              "detail.missing_mouth_conf": {"eq": true},
+              "detail.has_i10": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0016": {
+    "text": "Версия каждого модуля, записанная в algo пакета, сверяется с версией кода; расхождение — I-11.",
+    "source": "docs/calc/invariants.md I-11; src/geosite/validate.py:CODE_VERSIONS",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Расхождение algo.water с версией кода даёт I-11 по algo.water.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.ALGO",
+              "detail.water_present": {"eq": true},
+              "detail.water_matches_code": {"eq": false},
+              "detail.has_i11_water": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Расхождение algo.pack с ALGO_VERSION модуля pack даёт I-11 по algo.pack.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.ALGO",
+              "detail.pack_present": {"eq": true},
+              "detail.pack_matches_code": {"eq": false},
+              "detail.has_i11_pack": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0017": {
+    "text": "При упёртом замере водных врат действуют I-04 и I-12: нельзя писать closure_index при двух упёртых сторонах и нельзя писать ноль при флаге предела.",
+    "source": "src/geosite/validate.py CODES I-04/I-12; docs/calc/invariants.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "closure_index при width_capped=true и capped_sides=2 даёт I-04.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.MOUTH",
+              "detail.should_i04": {"eq": true},
+              "detail.has_i04": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Нулевая метрика врат при флаге предела даёт I-12.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.MOUTH",
+              "detail.should_i12": {"eq": true},
+              "detail.has_i12": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0018": {
+    "text": "Повторяющиеся слияния одной пары на расстоянии менее 50 м дают I-06.",
+    "source": "src/geosite/validate.py CODES I-06",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Дубли слияния распознаются как I-06.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.I06",
+              "detail.should_duplicate": {"eq": true},
+              "detail.has_i06": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0019": {
+    "text": "flow_chosen без flow_rule является нарушением I-08.",
+    "source": "src/geosite/validate.py CODES I-08",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Выбранное направление без правила даёт I-08.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.FLOW",
+              "detail.should_i08": {"eq": true},
+              "detail.has_i08": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0020": {
+    "text": "Сумма долей покрова WorldCover (water_wc, built, tree, open) больше 1 является нарушением I-15.",
+    "source": "src/geosite/validate.py:_check_water_calibration",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При сумме больше 1.001 выдаётся I-15 для land_cover.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.COVER",
+              "detail.should_i15_cover": {"eq": true},
+              "detail.has_i15_cover": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0021": {
+    "text": "apply_to_pack записывает valid=false при наличии нарушений и сохраняет список нарушений в quality.",
+    "source": "src/geosite/validate.py:apply_to_pack",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При непустом списке нарушений quality.valid становится false, а quality.violations совпадает со списком.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.APPLY",
+              "detail.violations_count": {"gt": 0},
+              "detail.valid_matches": {"eq": true},
+              "detail.violations_recorded": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

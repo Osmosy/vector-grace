@@ -1,0 +1,590 @@
+{
+  "REQ-0001": {
+    "text": "Петля признаётся только при ratio >= 3 и нахождении участка внутри её контура (site_inside=true); иначе это изгиб. Валидатор обязан сигнализировать I-05, если критерий петли нарушен.",
+    "source": "README.md, раздел «Вода», строка «Петля или изгиб»; src/geosite/validate.py, CODES I-05",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Петля с ratio >= 3, но site_inside=false получает нарушение I-05.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.loop_high_ratio_not_inside": true,
+              "detail.i05": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Петля без ratio или с ratio < 3 получает нарушение I-05.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.loop_bad_ratio": true,
+              "detail.i05": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Петля с ratio >= 3 и site_inside=true не получает I-05.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.loop_valid": true,
+              "detail.i05": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "closure_index принадлежит полуинтервалу [0, 1); при упоре обеих сторон замера в предел closure_index должен быть null с причиной flat_valley. Валидатор обязан проверять I-03/I-04 по фактическому числу упёршихся сторон.",
+    "source": "docs/calc/water_mouth.md, пункты 5–6; src/geosite/validate.py, CODES I-03, I-04",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "closure_index=1.0 является нарушением I-03, так как 1 не входит в [0, 1).",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.closure_eq_one": true,
+              "detail.i03": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Обе стороны упёрлись в предел, а closure_index задан — есть нарушение I-04.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.both_capped_closure_present": true,
+              "detail.i04": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если capped_sides >= 2, но width_capped не выставлен, заданный closure_index всё равно даёт I-04.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.both_capped_no_flag_closure": true,
+              "detail.i04": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Корректный случай с двумя упёршимися сторонами, closure_index=null и причиной flat_valley не даёт I-04 и I-12.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.both_capped_consistent": true,
+              "detail.i04": false,
+              "detail.i12": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Все пользовательские расстояния должны быть неотрицательными, а ближайшая вода — не дальше радиуса выборки; нарушение даёт I-02.",
+    "source": "README.md, таблица «Вода» (расстояния, слияния, четыре духа); src/geosite/validate.py, CODES I-02",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Отрицательное nearest_m даёт I-02.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.nearest_negative": true,
+              "detail.i02": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "nearest_m больше радиуса выборки даёт I-02.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.nearest_beyond": true,
+              "detail.i02": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Отрицательное расстояние слияния dist_m даёт I-02.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.confluence_distance_negative": true,
+              "detail.i02": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Отрицательное расстояние четырёх духов dist_km даёт I-02.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.spirit_distance_negative": true,
+              "detail.i02": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Валидатор проверяет допустимость имён гор, диапазон азимутов [0,360) и нахождение индексов и долей в [0,1]; нарушения имеют коды I-01 и I-03.",
+    "source": "src/geosite/validate.py, docstring модуля и CODES I-01, I-03",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Недопустимое имя горы даёт I-01.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.bad_mountain": true,
+              "detail.i01": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Азимут вне [0,360) даёт I-01.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.bad_azimuth": true,
+              "detail.i01": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Доля hill_share/water_share вне [0,1] даёт I-03.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.share_out_of_range": true,
+              "detail.i03": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Непрерывность духа вне [0,1] даёт I-03.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.continuity_out_of_range": true,
+              "detail.i03": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Валидатор обнаруживает дубли слияний (I-06), проходящую реку с входом и выходом в одной горе (I-07) и выбранное направление течения без правила (I-08), но не считает нарушением два разных слияния.",
+    "source": "README.md, раздел «Вода»; src/geosite/validate.py, CODES I-06–I-08",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Две записи слияния с тем же водотоком и расстояниями в пределах 50 м дают I-06.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.duplicate_confluence": true,
+              "detail.i06": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Два слияния с тем же водотоком на существенно разных расстояниях не дают I-06.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.distinct_confluence": true,
+              "detail.i06": false
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Проходящая река с одинаковыми in_mountain и out_mountain даёт I-07.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.passing_river_same_mountain": true,
+              "detail.i07": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "flow_chosen без flow_rule даёт I-08.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.flow_chosen_without_rule": true,
+              "detail.i08": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Валидатор проверяет диапазон высот и совпадение высоты участка с DEM в пределах 1 м; нарушения имеют код I-09.",
+    "source": "src/geosite/validate.py, CODES I-09 и docstring validate()",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Высота участка вне допустимого диапазона даёт I-09.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.elev_out_of_range": true,
+              "detail.i09": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Расхождение site.elev_m с переданной DEM-высотой больше 1 м даёт I-09.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.dem_mismatch": true,
+              "detail.i09": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Низкая уверенность выбора направления течения должна сопровождаться предупреждением в quality.warnings; иначе валидатор выставляет I-10. При наличии предупреждения I-10 быть не должно.",
+    "source": "src/geosite/validate.py, CODES I-10; README.md, раздел о направлении течения",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "flow_confidence=low без предупреждения о water.flow даёт I-10.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.low_flow_confidence": true,
+              "detail.flow_warning_present": false,
+              "detail.i10": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "flow_confidence=low с предупреждением о water.flow не даёт I-10.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.low_flow_confidence": true,
+              "detail.flow_warning_present": true,
+              "detail.i10": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Версии алгоритмов должны быть записаны в пакете; их отсутствие фиксируется нарушением I-11.",
+    "source": "README.md, раздел «Защита от неверных расчётов»; src/geosite/validate.py, CODES I-11",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пустой раздел algo даёт I-11.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.empty_algo": true,
+              "detail.i11": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Нулевые значения измерений при выставленном флаге предела замера считаются нарушением I-12.",
+    "source": "src/geosite/validate.py, CODES I-12; docs/calc/water_mouth.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Нулевое значение при width_capped/capped_sides даёт I-12.",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.DONE",
+              "detail.zero_with_cap": true,
+              "detail.i12": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "apply_to_pack записывает результат проверки в quality: valid=false при наличии нарушений и сохраняет список нарушений.",
+    "source": "src/geosite/validate.py, docstring apply_to_pack",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После применения непустого списка нарушений quality.valid=false и quality.violations не пуст.",
+        "expect": [
+          {
+            "match": {
+              "event": "APPLY.DONE",
+              "detail.valid": false,
+              "detail.violations_count": {"gt": 0}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "to_objects собирает по одному WaterObject на каждое измерение и сохраняет базовые пользовательские поля измерения.",
+    "source": "src/geosite/water_pack.py, docstring модуля и to_objects",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Количество объектов совпадает с количеством измерений, базовые поля id/name/kind/расстояния/горы/изгиб сохраняются.",
+        "expect": [
+          {
+            "match": {
+              "event": "TO_OBJECTS.DONE",
+              "detail.count_out": {"gte": 1},
+              "detail.count_in": {"gte": 1},
+              "detail.count_matches": true,
+              "detail.basic_total": {"gte": 1},
+              "detail.basic_all_preserved": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "WaterObject должен сохранять выбранное направление течения: flow_chosen, flow_rule и flow_confidence должны попадать из измерения в пакет.",
+    "source": "README.md, строка о направлении течения: в пакете flow_chosen, flow_rule, flow_confidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "flow_chosen, flow_rule и flow_confidence измерения присутствуют в собранном WaterObject без потери значений.",
+        "expect": [
+          {
+            "match": {
+              "event": "TO_OBJECTS.DONE",
+              "detail.flow_total": {"gte": 1},
+              "detail.flow_all_preserved": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "WaterObject.water_mouth должен сохранять метаданные водных врат: width_capped, capped_sides, closure_confidence и enclosure.",
+    "source": "docs/calc/water_mouth.md, пункты 2, 4, 7; README.md, строка о водных вратах",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Метаданные упора, уверенности и уклона бортов измерения присутствуют в собранном WaterMouth.",
+        "expect": [
+          {
+            "match": {
+              "event": "TO_OBJECTS.DONE",
+              "detail.cap_total": {"gte": 1},
+              "detail.cap_all_preserved": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "WaterObject должен сохранять вид изгиба bend_kind из измерения, чтобы пользователь видел различие между bend и петлёй.",
+    "source": "README.md, раздел «Вода», поле bend_kind",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "bend_kind измерения сохраняется в собранном WaterObject.",
+        "expect": [
+          {
+            "match": {
+              "event": "TO_OBJECTS.DONE",
+              "detail.bend_total": {"gte": 1},
+              "detail.bend_all_preserved": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0015": {
+    "text": "water_mask возвращает булев растр формы сетки рельефа: пустой набор даёт пустую маску, линии отмечаются пикселями и расширяются на radius_px, невалидные замкнутые полигоны чинятся и всё равно растрируются.",
+    "source": "src/geosite/water_pack.py, docstring water_mask",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пустой набор объектов даёт булев массив формы сетки без единого отмеченного пикселя.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER_MASK.DONE",
+              "detail.has_features": false,
+              "detail.shape_matches": true,
+              "detail.is_bool": true,
+              "detail.nonzero_pixels": 0
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Линия при radius_px=2 отмечает существенно больше пикселей, чем одна нерасширенная линия.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER_MASK.DONE",
+              "detail.has_features": true,
+              "detail.has_closed": false,
+              "detail.radius_px": 2,
+              "detail.shape_matches": true,
+              "detail.nonzero_pixels": {"gte": 40}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Невалидный замкнутый полигон после починки даёт ненулевые пиксели маски.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER_MASK.DONE",
+              "detail.has_closed": true,
+              "detail.radius_px": 0,
+              "detail.shape_matches": true,
+              "detail.nonzero_pixels": {"gt": 0}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0016": {
+    "text": "sector_water_share возвращает доли воды по всем 24 горам для заданного кольца, в пределах [0,1], с учётом границ секторов и перехода через 0/360°.",
+    "source": "src/geosite/water_pack.py, docstring sector_water_share; README.md, описание 24 гор",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат содержит все 24 горы, доли в [0,1] и совпадает с независимым подсчётом по кольцу и азимутам, включая сектор 子 около 0°.",
+        "expect": [
+          {
+            "match": {
+              "event": "SECTOR_WATER.DONE",
+              "detail.n_sectors": 24,
+              "detail.names_match": true,
+              "detail.fractions_unit": true,
+              "detail.independent_match": true,
+              "detail.nonzero_sector_count": {"gte": 1}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

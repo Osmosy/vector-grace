@@ -1,0 +1,27 @@
+{
+ "case": "5556bfa",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0001#C2: найдено 17 записей, которых быть не должно: {\"detail.length_not_greater\": false}",
+  "REQ-0002#C3: найдено 12 записей, которых быть не должно: {\"detail.no_weak_loop\": false}"
+ ],
+ "notes_by_turn": [
+  7,
+  4,
+  2
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 170229,
+  "completion_tokens": 39390
+ },
+ "seconds": 2048
+}

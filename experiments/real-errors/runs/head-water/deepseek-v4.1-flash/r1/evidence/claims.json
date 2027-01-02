@@ -1,0 +1,324 @@
+{
+  "REQ-0001": {
+    "text": "Уверенность петли определяется запасом по худшему из трёх порогов: меньше 10% — low, до 30% — medium, дальше — high.",
+    "source": "src/geosite/water.py: loop_confidence; README.md — пороги петли",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для трёх наборов (ratio, turn_deg, area_k) возвращается ожидаемая уверенность и согласованные запасы по порогам.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP_CONF",
+              "detail.expected": "low",
+              "detail.ok": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.LOOP_CONF",
+              "detail.expected": "medium",
+              "detail.ok": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.LOOP_CONF",
+              "detail.expected": "high",
+              "detail.ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Петля признаётся только при ratio ≥ 3, повороте ≥ 180° и площади кольца ≥ 0.05·gap²; при ratio ≥ 1.5, но без выполнения всех условий, это изгиб, а не петля.",
+    "source": "README.md — строка «Петля или изгиб»; src/geosite/water.py: _detect_loop",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Почти замкнутое кольцо с большим ratio, поворотом больше 180° и площадью больше порога распознаётся как петля.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP",
+              "detail.case": "full",
+              "detail.is_loop": true,
+              "detail.conditions_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Полуокружность с ratio около 1.57 не считается петлёй, хотя проходит порог изгиба ratio ≥ 1.5.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LOOP",
+              "detail.case": "half",
+              "detail.is_loop": false,
+              "detail.ratio_bend": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Положение участка относительно изгиба/петли классифицируется как inside, outside_convex (反弓) или outside_concave.",
+    "source": "README.md — поле site_position; src/geosite/water.py: _site_position",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для трёх геометрий возвращаются соответственно inside, outside_convex и outside_concave.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.SITE_POSITION",
+              "detail.expected": "inside",
+              "detail.ok": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.SITE_POSITION",
+              "detail.expected": "outside_convex",
+              "detail.ok": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "WATER.SITE_POSITION",
+              "detail.expected": "outside_concave",
+              "detail.ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Водные врата считают ширину долины по подъёму борта на 20 м на шаге 50 м до 3 км, высоту борта как максимум превышения по всему профилю, enclosure как среднюю высоту бортов на полуширину и closure_index = enclosure / (1 + enclosure); при одном упёршемся борте ширина помечается width_capped, уверенность low.",
+    "source": "docs/calc/water_mouth.md — шаги 1–7; src/geosite/water.py: _water_mouth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На профиле с найденным бортом 300 м и максимумом 40 м и упёршейся второй стороной ширина, максимумы бортов, capped_sides, enclosure, closure_index и уверенность совпадают с независимым расчётом.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.case": "profile",
+              "detail.width_ok": true,
+              "detail.hills_ok": true,
+              "detail.capped_ok": true,
+              "detail.closure_ok": true,
+              "detail.reason_ok": true,
+              "detail.confidence_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Если оба борта не поднялись на 20 м за 3 км, capped_sides = 2, width_capped = true, closure_index = null, closure_reason = flat_valley и уверенность low.",
+    "source": "docs/calc/water_mouth.md — предел замера и flat_valley",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На плоской сетке оба борта упёрлись в предел и возвращены flat_valley, null и low.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.case": "flat",
+              "detail.capped_sides": 2,
+              "detail.closure_null": true,
+              "detail.reason": "flat_valley",
+              "detail.confidence": "low",
+              "detail.width_capped": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Труба — свойство всей линии: при hidden_share ≥ 0.8 вода имеет kind = culvert и visible = false, а при hidden_share < 0.8 остаётся поверхностным водотоком и visible = true.",
+    "source": "README.md — строка «Скрытая вода»; src/geosite/water.py: measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия с hidden_share 0.9 получает culvert и visible=false.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.HIDDEN",
+              "detail.case": "hidden",
+              "detail.ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Линия с hidden_share 0.4 остаётся river и visible=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.HIDDEN",
+              "detail.case": "surface",
+              "detail.ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Контур водоёма не получает речных полей (входа/выхода, изгиба, петли, течения, устья, приливности), его площадь считается за вычетом дыр, а site_inside показывает нахождение участка в воде.",
+    "source": "README.md — контуры водоёмов; docs/calc/water_share.md — остров внутри озера есть суша; src/geosite/water.py: _measure_waterbody",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для контура с отверстием вне участка площадь равна площади внешнего кольца минус площадь отверстия, речные поля пусты, site_inside=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.AREA",
+              "detail.probe": "area",
+              "detail.area_ok": true,
+              "detail.site_inside_ok": true,
+              "detail.river_fields_absent": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Если участок лежит внутри дыры мультиполигона (на острове внутри озера), site_inside должен быть false: дыра — суша, а не вода.",
+    "source": "docs/calc/water_share.md — остров внутри озера есть суша; смысл поля site_inside",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для контура воды с отверстием вокруг участка site_inside должен быть false.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.AREA",
+              "detail.probe": "area_hole",
+              "detail.expected_site_inside": false,
+              "detail.site_inside_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Слияния ищутся между разными линейными водотоками; контуры водоёмов в них не участвуют, а пересечение пары линий даёт запись у обеих рек с расстоянием до точки слияния и типом.",
+    "source": "README.md — строка «Слияния»; инвариант E-017/I-13",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пересечение двух линий в 500 м от участка даёт по записи у обеих, kind=confluence, а площадь-контур игнорируется.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CONFLUENCE",
+              "detail.probe": "confluence",
+              "detail.only_lines": true,
+              "detail.pair_found": true,
+              "detail.all_kind_confluence": true,
+              "detail.distances_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Видимость ухода воды считается прямой видимостью по рельефу из точки участка с глазом 2 м к точке выхода воды из круга 8 км.",
+    "source": "README.md — строка «Видимость ухода воды»; src/geosite/water.py: _line_of_sight",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На ровной сетке от участка до выхода воды видимость должна быть true; результат обязан совпасть с независимым расчётом от координат участка.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.VISIBILITY",
+              "detail.probe": "visibility",
+              "detail.mouth_present": true,
+              "detail.agree": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "length_2km_m — длина русла, фактически лежащая внутри круга радиуса 2 км вокруг участка, а не длина целых длинных сегментов по их середине.",
+    "source": "docs/calc/invariants.md — I-07a; README.md — длина русла в круге 2 км",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для одного длинного отрезка 17 км через участок длина внутри круга 2 км равна 4 км; ошибка относительно этого значения должна быть меньше 1 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.COVERAGE",
+              "detail.probe": "coverage",
+              "detail.long_segment": true,
+              "detail.abs_error_m": {
+                "lt": 1.0
+              }
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Если length_2km_m = 0, русла в круге 2 км нет вовсе, поэтому in_mountain и out_mountain не пишутся.",
+    "source": "docs/calc/invariants.md — I-07b, причина «вне круга выборки»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для русла вне круга 2 км с разными азимутами концов in_mountain и out_mountain должны отсутствовать.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.FARZERO",
+              "detail.probe": "far_zero",
+              "detail.expected_zero": true,
+              "detail.in_out_absent": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

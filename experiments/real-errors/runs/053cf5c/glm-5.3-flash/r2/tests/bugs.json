@@ -1,0 +1,5 @@
+{
+  "test_harbour_ranked_above_bay_per_doc": "docs/calc/sea.md задаёт старшинство вида моря «harbour → lagoon → bay → estuary → ocean», но в sea.py KIND_PRIORITY = [\"bay\", \"harbour\", ...] — залив вытесняет гавань, хотя документ требует обратного порядка.",
+  "test_bay_polygon_alone_is_sea_per_doc_rule_1": "docs/calc/sea.md, правило согласия 1: любой признак OSM (включая polygon) безусловно даёт present: true. В sea.py полигоны моря (bay/harbour/lagoon) без второго подтверждения (берег в 15 км, прилив или снимок ≥ 30 %) выбрасываются (corroborated/dropped), и море записывается как false — тихая замена «признака есть» на «моря нет».",
+  "test_satellite_water_explained_by_osm_is_unknown_per_rule_3": "docs/calc/sea.md, правило согласия 3: «OSM молчит, а снимок показывает ≥ 30 % воды → present: null, confidence: low, предупреждение sea_conflict» — безусловно («тихо писать false запрещено»). В sea.py есть недокументированная ветка INLAND_EXPLAINS_RATIO = 0.7: если OSM-вода объясняет ≥ 70 % воды снимка, пишется present: false, confidence: medium и предупреждение не выдаётся."
+}

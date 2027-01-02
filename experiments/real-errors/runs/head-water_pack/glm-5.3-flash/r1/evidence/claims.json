@@ -1,0 +1,68 @@
+{
+  "REQ-0001": {
+    "text": "Доля воды по секторам считается аналитически по полигонам OSM, без растра и расширения: значение — площадь воды в клине / площадь клина, в диапазоне [0,1]; полигоны меньше 2000 м² отбрасываются; площадь воды не превышает площадь кольца; длина линейной (осевой) воды публикуется рядом (linear_km), а не в доле.",
+    "source": "docs/calc/water_share.md (шаги 1–4, таблица «Что публикуется рядом»)",
+    "claims": [
+      {"id": "C1", "text": "все доли по секторам лежат в [0,1]", "expect": [{"match": {"event": "SHARE.DONE", "detail.shares_in_range": true}, "min": 1}, {"none": {"detail.shares_in_range": false}}]},
+      {"id": "C2", "text": "полигон меньше 2000 м² отброшен: из двух полигонов (1600 м² и 22500 м²) учтён один, а доля крупного в своём секторе ≈ 22500 / (π(2000²−500²)/24) ≈ 0.046", "expect": [{"match": {"event": "SHARE.DONE", "detail.polygons": 1, "detail.max_share": {"gte": 0.04, "lte": 0.06}}, "min": 1}]},
+      {"id": "C3", "text": "рядом с долей публикуется длина линейной воды", "expect": [{"match": {"event": "SHARE.DONE", "detail.has_linear": true}, "min": 1}]},
+      {"id": "C4", "text": "площадь воды в кольце не превышает площадь кольца", "expect": [{"match": {"event": "SHARE.DONE", "detail.area_le_ring": true}, "min": 1}, {"none": {"detail.area_le_ring": false}}]}
+    ]
+  },
+  "REQ-0002": {
+    "text": "Площадь водоёма считается за вычетом дыр: остров внутри озера — суша (MultiPolygon: outer плюс inner-дыры).",
+    "source": "docs/calc/water_share.md п.2 и п.4; tests/test_water.py::test_multipolygon_area_excludes_holes",
+    "claims": [
+      {"id": "C1", "text": "площадь полигона с дырой меньше площади внешнего контура", "expect": [{"match": {"event": "MEASURE.DONE", "detail.hole_excluded": true}, "min": 1}, {"none": {"detail.hole_excluded": false}}]},
+      {"id": "C2", "text": "площадь совпадает с «внешний контур минус дыры» (независимый подсчёт шнурком в UTM, допуск 3%)", "expect": [{"match": {"event": "MEASURE.DONE", "detail.area_close": true}, "min": 1}, {"none": {"detail.area_close": false}}]}
+    ]
+  },
+  "REQ-0003": {
+    "text": "Водные врата: closure_index монотонно растёт с enclosure и лежит в [0,1); при capped_sides == 2 closure_index = null с причиной flat_valley; уверенность: low при упоре в предел или enclosure < 0.05, high при enclosure ≥ 0.2, иначе medium. Формула closure_index = enclosure/(1+enclosure) проверяется в нормальном случае (оба борта найдены), с допуском на округление публикуемых чисел до 2 знаков.",
+    "source": "docs/calc/water_mouth.md (формула, п.6, п.7, раздел «Предел замера и флаг width_capped»)",
+    "claims": [
+      {"id": "C1", "text": "closure_index согласуется с enclosure/(1+enclosure) с допуском 0.02 (округление до 2 знаков) в записях, где оба борта найдены и оба числа есть; лежит в [0,1)", "expect": [{"match": {"event": "MOUTH.DONE", "detail.formula_ok": true}, "min": 1}, {"none": {"detail.formula_ok": false}}]},
+      {"id": "C2", "text": "на плоской плоскости closure_index отсутствует, причина flat_valley, width_capped true, capped_sides 2", "expect": [{"match": {"event": "MOUTH.DONE", "detail.flat_valley_ok": true}, "min": 1}, {"none": {"detail.flat_valley_ok": false}}]},
+      {"id": "C3", "text": "правило уверенности соблюдается во всех записях, где уверенность и enclosure есть", "expect": [{"match": {"event": "MOUTH.DONE", "detail.conf_rule_ok": true}, "min": 1}, {"none": {"detail.conf_rule_ok": false}}]}
+    ]
+  },
+  "REQ-0004": {
+    "text": "Инвариант I-10: поле с эвристикой обязано нести парную уверенность — у flow_chosen есть flow_confidence, у closure_index и enclosure есть closure_confidence.",
+    "source": "docs/calc/invariants.md, раздел I-10, таблица CONFIDENCE_PAIRS",
+    "claims": [
+      {"id": "C1", "text": "у каждого собранного объекта с flow_chosen заполнена flow_confidence", "expect": [{"match": {"event": "OBJ.DONE", "detail.flow_pair_ok": true}, "min": 1}, {"none": {"detail.flow_pair_ok": false}}]},
+      {"id": "C2", "text": "у каждого объекта с closure_index заполнена closure_confidence", "expect": [{"match": {"event": "OBJ.DONE", "detail.mouth_pair_ok": true}, "min": 1}, {"none": {"detail.mouth_pair_ok": false}}]}
+    ]
+  },
+  "REQ-0005": {
+    "text": "Труба — свойство всей линии: при hidden_share ≥ 0.8 водоток — kind=culvert, visible=false, и правило течения для трубы не выбирается (0); река с коротким засыпанным куском (hidden_share < 0.8) остаётся рекой и видимой.",
+    "source": "README.md «Скрытая вода»; tests/test_water.py::test_partly_buried_river_is_not_a_culvert, test_culvert_gets_no_flow_rule",
+    "claims": [
+      {"id": "C1", "text": "скрытая на 93% линия: kind=culvert, visible=false, flow_rule=0", "expect": [{"match": {"event": "MEASURE.DONE", "detail.culvert_ok": true}, "min": 1}]},
+      {"id": "C2", "text": "линия со скрытыми 10%: kind=river, visible=true", "expect": [{"match": {"event": "MEASURE.DONE", "detail.partial_ok": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0006": {
+    "text": "I-07/E-020: совпадение входа и выхода воды в одной горе объясняется в самом объекте (same_mountain_reason); русло вне круга 2 км (length_2km_m == 0) не имеет in_mountain/out_mountain.",
+    "source": "docs/calc/invariants.md, раздел I-07",
+    "claims": [
+      {"id": "C1", "text": "у каждой линии с in_mountain == out_mountain заполнена same_mountain_reason", "expect": [{"match": {"event": "WATERBATCH.DONE", "detail.same_reason_ok": true}, "min": 1}, {"none": {"detail.same_reason_ok": false}}]},
+      {"id": "C2", "text": "русло с length_2km_m == 0 не имеет входа и выхода", "expect": [{"match": {"event": "WATERBATCH.DONE", "detail.far_ok": true}, "min": 1}, {"none": {"detail.far_ok": false}}]}
+    ]
+  },
+  "REQ-0007": {
+    "text": "I-13/E-017: в слияниях участвуют только линии русла; замкнутые контуры водоёмов (geom=area) не дают слияний ни как участник, ни как партнёр.",
+    "source": "README.md «Слияния» и E-017; tests/test_pack.py::test_i13_confluence_participants_are_lines",
+    "claims": [
+      {"id": "C1", "text": "ни один участник и ни один партнёр слияния не является контуром водоёма", "expect": [{"match": {"event": "CONF.DONE", "detail.participants_ok": true}, "min": 1}, {"none": {"detail.participants_ok": false}}]}
+    ]
+  },
+  "REQ-0008": {
+    "text": "Склейка русел: «River X» и «The X» — один водоток даже с разрывом; теги (приливность) берутся у куска, ближайшего к участку, а не у произвольного.",
+    "source": "README.md «Вода»; tests/test_water.py::test_alias_names_merge, test_merge_takes_tags_of_piece_nearest_site",
+    "claims": [
+      {"id": "C1", "text": "«River Loddon» и «The Loddon» склеиваются в одну линию из двух ways", "expect": [{"match": {"event": "MERGE.DONE", "detail.alias_merged": true}, "min": 1}, {"none": {"detail.alias_merged": false}}]},
+      {"id": "C2", "text": "при наличии near тег tidal результата равен тегу куска, ближайшего к участку", "expect": [{"match": {"event": "MERGE.DONE", "detail.nearest_tags_ok": true}, "min": 1}, {"none": {"detail.nearest_tags_ok": false}}]}
+    ]
+  }
+}

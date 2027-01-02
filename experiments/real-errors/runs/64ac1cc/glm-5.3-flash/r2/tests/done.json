@@ -1,0 +1,33 @@
+{
+ "case": "64ac1cc",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_empty_answer_accepted_only_after_all_mirrors: упал (ValueError)",
+  "test_mirror_error_falls_through_to_next: упал (ValueError)",
+  "test_mouth_closure_formula_monotone: упал (AssertionError)",
+  "test_mouth_hill_is_max_over_profile_not_last_point: упал (AssertionError)",
+  "test_nonempty_answer_from_first_mirror_wins: упал (ValueError)",
+  "test_one_entry_per_name_keeps_best_coverage: упал (AssertionError)",
+  "test_straight_at_site_requires_radius_over_5km: упал (AssertionError)",
+  "test_waterbody_link_not_confluence: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  18,
+  16,
+  8
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 204498,
+  "completion_tokens": 55598
+ },
+ "seconds": 593
+}

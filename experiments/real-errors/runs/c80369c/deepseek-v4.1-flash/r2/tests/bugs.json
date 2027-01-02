@@ -1,0 +1,8 @@
+{
+  "test_merge_ways_count_per_line": "При разбиении группы одноимённых кусков на несколько линий поле ways у следующих линий считает все уже обработанные куски группы: одиночная вторая линия получает ways=2 вместо 1.",
+  "test_merge_joins_piece_to_chain_head": "merge_by_name пристыковывает куски только к хвосту цепи. Если длина цепи больше max_gap_m, кусок, соприкасающийся с её началом, ошибочно остаётся отдельной линией.",
+  "test_merge_hidden_flag_per_separate_line": "Флаг hidden вычисляется через all() по всей группе одноимённых кусков до её разбиения; далёкий открытый кусок лишает скрытый culvert-кусок флага hidden и kind culvert.",
+  "test_measure_feature_outflow_visibility_from_site": "measure_feature передаёт в _line_of_sight начало в относительных координатах (0, 0), а конец — в абсолютных UTM; видимость ухода воды читает рельеф не из точки участка и обычно возвращает None.",
+  "test_measure_water_keeps_per_feature_flow_agreement": "measure_water перезаписывает пофичевое flow_agree глобальным значением flow_share >= 0.6, хотя общая доля уже хранится в flow_ways_share; водоток с противоположным направлением DEM и OSM получает flow_agree=true.",
+  "test_measure_water_confluences_for_long_nearby_lines": "measure_water отбирает воду для поиска слияний по расстоянию до вершин ломаной (< 3000 м), а не до её отрезков; длинные русла, пересекающиеся в 1 км от участка, исключаются и confluences остаётся пустым."
+}

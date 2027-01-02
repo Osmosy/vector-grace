@@ -1,0 +1,9 @@
+{
+  "REQ-0001#C3": "Полигон natural=bay без второго подтверждения выбрасывается: sea.detect возвращает present=false вместо promised true. docs/calc/sea.md, правило 1 требует считать любой OSM-признак, включая polygon.",
+  "REQ-0003#C1": "При доле снимка ≥0.30 и отсутствии OSM-признаков моря код может вернуть present=false, если OSM-доля пресной воды объясняет снимок (INLAND_EXPLAINS_RATIO=0.7). В docs/calc/sea.md правило 3 без такого исключения требует present=null.",
+  "REQ-0004#C1": "KIND_PRIORITY в sea.py ставит bay раньше harbour, поэтому при одновременном наличии залива и гавани выбирается bay; документация задаёт старшинство harbour → lagoon → bay → estuary → ocean.",
+  "REQ-0004#C2": "KIND_PRIORITY ставит bay раньше lagoon, поэтому при одновременном наличии залива и лагуны выбирается bay; документация ставит lagoon выше bay.",
+  "REQ-0004#C3": "_polygon_kind не распознаёт тег water=estuary и возвращает None; такой полигон классифицируется как ocean, а вид estuary никогда не получается.",
+  "REQ-0005#C2": "В sea.detect условие tidal использует только coast_m ≤ 15 км и игнорирует coast_wide_m. Если берег найден только в расширенном круге на 12 км, приливная вода не попадает в evidence.",
+  "REQ-0006#C2": "payload_polygons отбрасывает water=lagoon без natural=bay, а запрос _query не запрашивает water=lagoon; полигон лагуны не попадает в признаки моря, хотя документация включает water=lagoon в polygon."
+}

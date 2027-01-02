@@ -1,0 +1,26 @@
+{
+ "case": "e34cda7",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_outflow_visible_blocked_by_ridge: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  14,
+  3,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 182553,
+  "completion_tokens": 37090
+ },
+ "seconds": 422
+}

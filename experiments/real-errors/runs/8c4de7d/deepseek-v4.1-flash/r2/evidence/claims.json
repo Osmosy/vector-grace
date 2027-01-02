@@ -1,0 +1,200 @@
+{
+  "REQ-0001": {
+    "text": "Водные врата: ширина долины и борта измеряются на профиле 50 м до 3 км в каждую сторону; enclosure = mean(бортов)/(width/2), closure_index = enclosure/(1+enclosure); при обоих упорах closure_index = null и closure_reason = flat_valley; уверенность понижается при упоре или enclosure < 0.05.",
+    "source": "docs/calc/water_mouth.md; README.md, раздел «Вода»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого вычисленного water_mouth enclosure, closure_index, closure_confidence и width_capped согласуются с зафиксированными формулами и порогами.",
+        "expect": [
+          {"none": {"event": "WATER.MOUTH", "detail.index_matches": {"eq": false}}},
+          {"none": {"event": "WATER.MOUTH", "detail.enclosure_matches": {"eq": false}}},
+          {"none": {"event": "WATER.MOUTH", "detail.confidence_matches": {"eq": false}}},
+          {"none": {"event": "WATER.MOUTH", "detail.width_flag_matches": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "В плоской котловине оба борта упираются в предел, closure_index отсутствует, причина flat_valley.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": {"eq": 2}, "detail.both_capped_flat": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.MOUTH", "detail.flat_case_bad": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Для V-долины со склонами 30° closure_index высокий (не ниже 0.7), упоров нет.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": {"eq": 0}, "detail.closure_index": {"gte": 0.7}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Если борт найден только с одной стороны, width_capped = true и уверенность low.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": {"eq": 1}, "detail.width_capped": {"eq": true}, "detail.closure_confidence": {"eq": "low"}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Скрытая вода: culvert, covered или underground опознаётся как подземная; скрытый водоток получает kind = culvert и не считается видимым при hidden_share ≥ 0.8.",
+    "source": "README.md, таблица «Вода»; src/geosite/water.py: is_hidden, measure_feature, _one_entry_per_name; docs/calc/invariants.md I-07",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Полностью скрытый водоток имеет kind = culvert.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": {"eq": "Proof Hidden Pure"}, "detail.kind": {"eq": "culvert"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Склеенный водоток, у которого доля невидимой части не меньше 0.8, тоже имеет kind = culvert.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": {"eq": "Proof Hidden Mix"}, "detail.kind": {"eq": "culvert"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Склеенный водоток с hidden_share не меньше 0.8 помечается visible = false.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": {"eq": "Proof Hidden Mix"}, "detail.visible": {"eq": false}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Петля русла задаётся отношением длины по руслу к разрыву не меньше 3, поворотом и контуром; для пользователя петля засчитывается только при нахождении участка внутри контура (site_inside), иначе bend_kind = bend. Поле site_inside присутствует у петли.",
+    "source": "README.md, таблица «Вода», строка «Петля или изгиб»; tests/test_golden.py, проверка site_inside; tests/test_water.py, test_loop_circle_neck_positions",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Когда участок внутри контура, петля присутствует, site_position = inside и в объекте петли есть site_inside = true.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.name": {"eq": "Proof Loop Inside"}, "detail.loop_present": {"eq": true}, "detail.site_position": {"eq": "inside"}, "detail.site_inside_present": {"eq": true}, "detail.site_inside_value": {"eq": true}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Когда участок снаружи контура, пользовательский bend_kind должен быть bend, а не loop.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.name": {"eq": "Proof Loop Outside"}, "detail.bend_kind": {"eq": "bend"}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Направление течения выбирается по пяти правилам: явное направление в OSM имеет высокий приоритет, приливная река решается OSM, совпадение/расхождение с уклоном DEM даёт правила 3/4, спорный случай — правило 5; в результате всегда есть flow_chosen, flow_rule, flow_confidence.",
+    "source": "README.md, таблица «Вода», строка «Направление течения»; src/geosite/water.py, комментарий «выбор направления по правилам W4»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Водоток с тегом tidal=yes, для которого приливность определяется по OSM, получает flow_rule = 2.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW", "detail.name": {"eq": "Proof Tidal"}, "detail.tidal": {"eq": true}, "detail.flow_rule": {"eq": 2}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Наличие явного direction-тега в OSM включает правило 1 с высокой уверенностью.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW", "detail.name": {"eq": "Proof Direction"}, "detail.flow_rule": {"eq": 1}, "detail.flow_confidence": {"eq": "high"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если уклон DEM значимо противоречит порядку OSM, выбирается правило 4 с низкой уверенностью.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW", "detail.name": {"eq": "Proof Flow Target"}, "detail.flow_rule": {"eq": 4}, "detail.flow_confidence": {"eq": "low"}, "detail.flow_dem_dir": {"eq": "downstream_toward_start"}, "detail.flow_osm_dir": {"eq": "downstream_toward_end"}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Приливность берётся из тега OSM, иначе из таблицы; при отсутствии данных остаётся null без догадок. Тег на любом куске склеенного водотока относится к водотоку в целом.",
+    "source": "README.md, таблица «Вода», строка «Приливность»; src/geosite/water.py: _resolve_tidal_by_tags, его описание",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Тег tidal=yes на куске с алиасным именем применяется к склеенной реке с основным именем.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW", "detail.name": {"eq": "River ProofTideAlias"}, "detail.tidal": {"eq": true}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если ни тега, ни записи в таблице нет, tidal остаётся null.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW", "detail.name": {"eq": "Proof Unknown"}, "detail.tidal_null": {"eq": true}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Поле flow_agree означает согласие направления по рельефу с направлением OSM для данного водотока, а не глобальную долю согласных кусков.",
+    "source": "README.md, раздел «Вода», описание полей направления; src/geosite/water.py, WaterMetrics.flow_agree; cli.py, вывод water.flow_agree",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У водотока, где DEM и OSM расходятся, наблюдаемый flow_agree совпадает с локальным сравнением и равен false.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW", "detail.name": {"eq": "Proof Flow Target"}, "detail.local_agree_matches": {"eq": true}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Река в OSM склеивается по нормализованному имени до измерения: «River X» и «The X» — один водоток; доля скрытой части считается по длине кусков.",
+    "source": "README.md, раздел «Вода», первый абзац; src/geosite/water.py: merge_by_name; tests/test_water.py: test_alias_names_merge, test_hidden_share_hides_from_visible",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Куски «River Loddon» и «The Loddon» с разрывом 20 м дают одну склеенную линию из двух ways.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.kind": {"eq": "loddon"}, "detail.count": {"eq": 1}, "detail.ways_total": {"eq": 2}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для склеенного водотока доля скрытой части вычисляется по длине и превышает 0.8 в соответствующем примере.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.kind": {"eq": "culverted"}, "detail.hidden_share": {"gte": 0.8}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Для водотока измеряются ближайшее расстояние до ломаной, кривизна участка и признак прямого участка при радиусе больше 5 км; вход и выход воды определяются пересечениями круга 2 км и дают азимуты/горы.",
+    "source": "README.md, таблица «Вода»: ближайшее расстояние, обнимает/отворачивается, прямой участок, 來水/去水",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Прямой водоток на расстоянии 500 м имеет nearest_m = 500, straight_at_site = true, радиус кривизны отсутствует или больше 5 км, и участок не считается изгибом (bend_kind = straight).",
+        "expect": [
+          {"match": {"event": "WATER.GEOM", "detail.name": {"eq": "Proof Straight"}, "detail.nearest_m": {"eq": 500.0}, "detail.straight_at_site": {"eq": true}, "detail.curvature_ok": {"eq": true}, "detail.bend_kind": {"eq": "straight"}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Водоток, пересекающий круг 2 км дважды, имеет два пересечения, а вход и выход попадают в разные горы.",
+        "expect": [
+          {"match": {"event": "WATER.GEOM", "detail.name": {"eq": "Proof Straight"}, "detail.crossings_2km": {"eq": 2}, "detail.in_out_distinct": {"eq": true}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Слияния разных водотоков фиксируются по пересечениям или общим узлам без дублей; каждая запись содержит расстояние и гору.",
+    "source": "README.md, таблица «Вода», строка «Слияния»; src/geosite/water.py: find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Y-образное слияние Main и Trib даёт ровно одну запись с расстоянием и горой.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE", "detail.count": {"eq": 1}, "detail.has_dist": {"eq": true}, "detail.has_mountain": {"eq": true}}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

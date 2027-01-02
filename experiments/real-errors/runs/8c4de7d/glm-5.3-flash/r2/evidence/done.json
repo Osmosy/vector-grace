@@ -1,0 +1,26 @@
+{
+ "case": "8c4de7d",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0004#C3: ожидалось ≥1 записей {\"event\": \"WATER.MOUTH\", \"detail.enclosure\": {\"eq\": 0.125}, \"detail.capped_sides\": 0, \"detail.closure_confidence\": \"medium\"}, найдено 0"
+ ],
+ "notes_by_turn": [
+  4,
+  1,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 110458,
+  "completion_tokens": 33167
+ },
+ "seconds": 614
+}

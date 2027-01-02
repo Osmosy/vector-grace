@@ -1,0 +1,229 @@
+{
+  "REQ-0001": {
+    "text": "Море в кольце определяется согласием нескольких признаков, а не одной береговой линией: любой признак OSM (берег, полигон моря, прилив у берега) даёт present=true; только расширенный берег (8–15 км) даёт present=true с confidence=medium; OSM молчит, а снимок показывает ≥30% необъяснённой воды — present=null, confidence=low и предупреждение sea_conflict; нет ничего и снимок ниже порога — present=false, confidence=medium; приливная вода без берега рядом морем не становится.",
+    "source": "docs/calc/sea.md (правила согласия 1–4), докстринг geosite/sea.py, README «Море в кольце»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Береговая линия в кольце 8 км → present=true, confidence=high, deprecated_sea_in_ring=true",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.coast_near": true, "detail.present": true, "detail.confidence": "high", "detail.deprecated": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Единственный признак — берег дальше 8 км, но в пределах 15 км → present=true, confidence=medium, deprecated_sea_in_ring=false",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.coast_wide_only": true, "detail.present": true, "detail.confidence": "medium", "detail.deprecated": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "OSM-признаков нет, снимок ≥30% воды, OSM-вода её не объясняет → present=null, confidence=low, и sea.conflict_warning отдаёт строку, начинающуюся с «sea_conflict»",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.sat_high": true, "detail.osm_evidence": false, "detail.osm_explains": false, "detail.present": null, "detail.confidence": "low"}, "min": 1},
+          {"match": {"event": "SEA.WARN", "detail.is_conflict": true, "detail.prefix_ok": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Ни OSM-признаков, ни снимка ≥30% (есть вода или снимок ниже порога) → present=false, confidence=medium",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.sat_high": false, "detail.osm_evidence": false, "detail.has_data": true, "detail.present": false, "detail.confidence": "medium"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Приливная вода без береговой линии рядом (внутренний прилив) морем не считается: признака tidal в evidence нет",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.tidal_water": true, "detail.coast_wide_near": false, "detail.tidal_in_evidence": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "Полигон моря (natural=bay) в кольце — самостоятельный признак OSM: по правилу 1 sea.md уже он даёт present=true",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.bay_polygon": true, "detail.osm_evidence": true, "detail.present": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Устаревшее поле sea_in_ring остаётся производным: present и ближайший признак не дальше 2000 м; при present=true с признаком дальше 2 км оно обязано быть false.",
+    "source": "docs/calc/sea.md («Старое поле sea_in_ring осталось производным»), докстринг sea.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "present=true и признак дальше 2000 м → deprecated_sea_in_ring=false",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.present": true, "detail.nearest_gt_2000": true, "detail.deprecated": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "present=true и признак не дальше 2000 м → deprecated_sea_in_ring=true",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.present": true, "detail.nearest_gt_2000": false, "detail.deprecated": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Выбор сетки по точке и радиусу (G2): радиус больше 50 км, пересечение границы зоны UTM, полярные широты и линия перемены дат переключают на азимутальную проекцию с центром в участке; внутри зоны и до 50 км остаётся UTM.",
+    "source": "README («сетка (UTM или азимутальная)»), docs/calc/geometry.md, tests/test_crs.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Радиус 60 км → aeqd с причиной radius>50km",
+        "expect": [
+          {"match": {"event": "GRID.CRS", "detail.radius_over_50": true, "detail.kind": "aeqd", "detail.reason": "radius>50km"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Лондон, круг 8 км пересекает границу зон 30/31 → aeqd с причиной zone_boundary",
+        "expect": [
+          {"match": {"event": "GRID.CRS", "detail.lon": -0.0984, "detail.radius_km": 8.0, "detail.kind": "aeqd", "detail.reason": "zone_boundary"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Полярные широты (85° с.ш., 81° ю.ш.) → aeqd с причиной polar; 70° с.ш. — ещё UTM",
+        "expect": [
+          {"match": {"event": "GRID.CRS", "detail.lat": 85.0, "detail.kind": "aeqd", "detail.reason": "polar"}, "min": 1},
+          {"match": {"event": "GRID.CRS", "detail.lat": 70.0, "detail.kind": "utm"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Точка у линии перемены дат → aeqd с причиной antimeridian; Сидней 8 км — UTM без причины",
+        "expect": [
+          {"match": {"event": "GRID.CRS", "detail.lon": 179.99, "detail.kind": "aeqd", "detail.reason": "antimeridian"}, "min": 1},
+          {"match": {"event": "GRID.CRS", "detail.lat": -33.85, "detail.lon": 151.21, "detail.kind": "utm", "detail.reason": null}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Сходимость меридианов UTM измерима и применяется: у Лондона в зоне 30N она ≈2.27°, а в азимутальной проекции с центром в участке равна нулю.",
+    "source": "README (поправка на сходимость меридианов), docs/calc/geometry.md, tests/test_crs.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "geo.convergence_deg(51.5138, -0.0984, 32630) ≈ 2.27° (допуск 0.05)",
+        "expect": [
+          {"match": {"event": "GEO.CONV", "detail.lat": 51.5138, "detail.epsg_utm": true, "detail.gamma_ok": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "В aeqd с центром в участке сходимость ровно 0",
+        "expect": [
+          {"match": {"event": "GEO.CONV", "detail.aeqd_centered": true, "detail.gamma": {"eq": 0.0}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Склонение по WMM считается офлайн: у магнитного полюса (горизонтальная составляющая ниже порога) уверенность low, в средних широтах — high; значение horizontal_nt пишется рядом.",
+    "source": "README «склонение по WMM считается офлайн», cli.py (предупреждение «компас ненадёжен»), tests/test_crs.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "84° с.ш., -120°: поле слабое и confidence=low",
+        "expect": [
+          {"match": {"event": "CLIMATE.DECL", "detail.lat": 84.0, "detail.low_field": true, "detail.confidence": "low"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "51.5° с.ш.: поле сильное, confidence=high",
+        "expect": [
+          {"match": {"event": "CLIMATE.DECL", "detail.lat": 51.5, "detail.low_field": false, "detail.confidence": "high"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Ось по модели (E-029): фасад — в сторону, противоположную самой высокой горе мезо-кольца; если возвышенности не измерены (пустые кольца), ось остаётся null с причиной, а не «спиной на север» по умолчанию; ось не зависит от полушария.",
+    "source": "README «Если фасад не задан, ось считается по модели … source: model, confidence: low», cli.py::_model_facing (E-029), tests/test_pack.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Самая высокая гора 午 (юг) → фасад 0° (север), причина упоминает 午",
+        "expect": [
+          {"match": {"event": "AXIS.MODEL", "detail.hill_south": true, "detail.facing": {"eq": 0.0}, "detail.mentions_mountain": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Все кольца пустые (None) → facing=None и в причине слова про пустоту/неизмеренность, не ноль",
+        "expect": [
+          {"match": {"event": "AXIS.MODEL", "detail.all_void": true, "detail.facing": null, "detail.why_says_unmeasured": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Офлайн-пересборка воды из сохранённого ответа Overpass: файл читается по магии gzip независимо от расширения, а при переданном payload метрики считаются без обращения к сети и кешу (water_error нет, объекты воды есть).",
+    "source": "README (офлайн-пересборка пакета, «gzip определяется по магии»), cli.py::_load_osm_file и _measure_water, tests/test_cli_offline.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "gzip-файл читается по магии 0x1f8b и отдаёт elements",
+        "expect": [
+          {"match": {"event": "OSM.LOAD", "detail.is_gzip": true, "detail.n_elements": {"gt": 0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При переданном payload вода считается: water_error нет, объекты воды есть",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.from_payload": true, "detail.error": null, "detail.n_water": {"gt": 0}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Приливность без догадок: tidal=true только от тега OSM или известной границы прилива (tidal_source = osm_tag | known_limit); нет данных — tidal=null без выдуманного источника; широкая выгрузка (osm-water-wide) решает приливность по руслу.",
+    "source": "README (приливность: тег OSM, иначе таблица, «нет данных — null, без догадок»), docs/calc/rivers.md, tests/test_cli_offline.py::test_tidal_resolved_from_wide_payload",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У каждого объекта с tidal=true источник — osm_tag или known_limit; у tidal=null источника-догадки нет",
+        "expect": [
+          {"match": {"event": "WATER.TIDAL", "detail.n_tidal_true": {"gt": 0}, "detail.bad_source": 0}, "min": 1},
+          {"match": {"event": "WATER.TIDAL", "detail.n_tidal_null": {"gt": 0}, "detail.null_with_source": 0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Русло от границы прилива (Теддингтон) к участку из широкой выгрузки → tidal=true с tidal_source=known_limit; та же река без широкой выгрузки → tidal=null с причиной no_wide_payload",
+        "expect": [
+          {"match": {"event": "WATER.TIDAL", "detail.thames_known_limit": true}, "min": 1},
+          {"match": {"event": "WATER.TIDAL", "detail.thames_no_wide": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Пустоты рельефа (G4.4): доля пустоты в кольце пишется в void_share, высоты в пустом кольце не выдаются за измеренные (ноль там означает «не измерено»), а в кольце без пустот void_share=0.",
+    "source": "README «пустоты (море, дыры съёмки) не интерполируются, и ноль там означает «не измерено»», cli.py (G4.4), tests/test_crs.py::test_voids_are_counted_and_do_not_become_zero",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Полусетка с NaN на севере: у горы 子 в ближнем кольце void_share > 0.5, а max_rel_elev_m — не выдуманная положительная высота",
+        "expect": [
+          {"match": {"event": "TERRAIN.SECTORS", "detail.n_sectors": {"eq": 24}, "detail.north_void_gt_half": true, "detail.north_max_not_fabricated": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "В полной сетке (без NaN) у южной горы в ближнем кольце void_share=0",
+        "expect": [
+          {"match": {"event": "TERRAIN.SECTORS", "detail.n_sectors": {"eq": 24}, "detail.south_void_zero": true}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

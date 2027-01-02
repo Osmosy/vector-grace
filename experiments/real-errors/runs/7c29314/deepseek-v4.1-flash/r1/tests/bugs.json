@@ -1,0 +1,10 @@
+{
+  "test_merge_joins_three_contiguous_chunks": "merge_by_name наращивает цепочку только с хвоста и не пробует присоединять куски к её началу; если самый длинный кусок лежит посередине, соседний кусок с другой стороны не склеивается.",
+  "test_one_entry_groups_by_name_and_kind": "_one_entry_per_name группирует только по нормализованному имени и игнорирует тип, хотя описание требует группировку по имени и типу; одноимённые река и озеро схлопываются в одну запись.",
+  "test_tidal_tag_found_for_alias_name": "_resolve_tidal_by_tags сравнивает имена буквально, а не через нормализацию; тег tidal у куска «The Fleet» не находится для записи «River Fleet».",
+  "test_confluences_do_not_treat_same_waterway_as_different": "find_confluences не исключает пары кусков одного и того же водотока и записывает самопересечение реки как слияние с самой собой.",
+  "test_confluences_use_all_clipped_pieces": "find_confluences при нескольких фрагментах после clip_near оставляет только самый длинный фрагмент, поэтому пересечения на остальных участках внутри радиуса теряются.",
+  "test_relation_ways_keeps_segment_crossing_window": "_near_site проверяет только вершины geometry и не учитывает отрезки между ними; way, проходящий через окно с далёкими концами, ошибочно выбрасывается.",
+  "test_outflow_visibility_starts_at_site": "measure_feature вызывает _line_of_sight от (0, 0) вместо абсолютных координат участка site_xy, поэтому при обычной UTM-сетке видимость ухода воды не измеряется и остаётся None.",
+  "test_oneway_minus_one_reverses_flow": "В правиле 1 явного направления тег oneway проверяется только на истинность, а его значение игнорируется; oneway=-1 всё равно даёт downstream_toward_end вместо downstream_toward_start."
+}

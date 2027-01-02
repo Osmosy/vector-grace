@@ -1,0 +1,27 @@
+{
+ "case": "5556bfa",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "PROBE.ERROR: {\"target\": \"geosite.water:measure_feature\", \"error\": \"AttributeError: 'NoneType' object has no attribute 'kind'\"}",
+  "REQ-0009#C2: найдено 480 записей, которых быть не должно: {\"event\": \"WATER.CLIP\", \"detail.boundary_ok\": false}"
+ ],
+ "notes_by_turn": [
+  1,
+  13,
+  2
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 164616,
+  "completion_tokens": 24328
+ },
+ "seconds": 978
+}

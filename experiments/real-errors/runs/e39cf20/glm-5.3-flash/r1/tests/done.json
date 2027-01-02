@@ -1,0 +1,27 @@
+{
+ "case": "e39cf20",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_bend_inner_outer_by_curvature_center: упал (AssertionError)",
+  "test_one_entry_per_name_prefers_coverage: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  10,
+  8,
+  2
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 222866,
+  "completion_tokens": 37836
+ },
+ "seconds": 542
+}

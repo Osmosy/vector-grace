@@ -1,0 +1,543 @@
+{
+  "REQ-0001": {
+    "text": "Силуэт строится для допустимых радиусов 2/5/10/25/50 км; маска имеет квадратную сетку с шагом cell (по умолчанию 30 м), заданную проекцию и значения только 0/1.",
+    "source": "docs/calc/silhouette.md (радиусы, шаг маски, water_mask.tif); README.md, таблица «Что именно считается», строка «Силуэт воды»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Каждая успешно построенная маска имеет допустимый радиус, расчётный размер n×n, непустую CRS и двоичные значения.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.grid_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.BUILD",
+              "detail.grid_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При вызове без явного шага используется шаг 30 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.cell_m": 30.0
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Вода из ESA WorldCover — это класс 80; при приведении к ячейке учитывается доля покрытия, и вода ставится при доле не меньше половины.",
+    "source": "docs/calc/silhouette.md, раздел «Источники маски», п. 1; docstring water_from_cover",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Ячейка с 60% класса 80 становится водой, а ячейка с 40% — сушей.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WC_MASK",
+              "detail.cover_tile": "probe60",
+              "detail.source_share": {"gte": 0.55},
+              "detail.result_any": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "SIL.WC_MASK",
+              "detail.cover_tile": "probe40",
+              "detail.source_share": {"lte": 0.45},
+              "detail.result_any": false
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Результат преобразования покрова имеет нужную форму и двоичные значения.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WC_MASK",
+              "detail.mask_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.WC_MASK",
+              "detail.mask_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Полигоны OSM включаются в маску как вода; дыры мультиполигонов остаются сушей.",
+    "source": "docs/calc/silhouette.md, раздел «Источники маски», п. 2; README.md, строка «Силуэт воды»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У озера с дырой центр остаётся сушей, а кольцо вокруг него становится водой.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.features_holes": {"gte": 1},
+              "detail.has_osm": true,
+              "detail.has_wc": false,
+              "detail.center_water": false,
+              "detail.water700": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Море берётся из OSM по natural=bay|strait и water=bay|harbour|strait с геометрией out body geom; замкнутые way и отношения-мультиполигоны собираются в площади с дырами, посторонние контуры игнорируются.",
+    "source": "docs/calc/silhouette.md, раздел «Источники маски», п. 3; docstrings sea_query и sea_polygons_from_payload",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Запрос моря содержит нужные теги, запрашивает геометрию и не запрашивает place=sea|ocean.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.SEA_QUERY",
+              "detail.query_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.SEA_QUERY",
+              "detail.query_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Замкнутый way, отношение из way и отношение с внутренним кольцом дают площади; не-sea way площади не даёт.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.SEA_POLYGONS",
+              "detail.first_id": 10,
+              "detail.polygons": {"gte": 1},
+              "detail.rings_valid": true,
+              "detail.polygons_ok": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "SIL.SEA_POLYGONS",
+              "detail.first_id": 20,
+              "detail.polygons": {"gte": 1},
+              "detail.rings_valid": true,
+              "detail.polygons_ok": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "SIL.SEA_POLYGONS",
+              "detail.first_id": 21,
+              "detail.polygons": {"gte": 1},
+              "detail.any_holes": true,
+              "detail.polygons_ok": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "SIL.SEA_POLYGONS",
+              "detail.first_id": 99,
+              "detail.eligible": 0,
+              "detail.polygons": 0,
+              "detail.polygons_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.SEA_POLYGONS",
+              "detail.polygons_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "При одном источнике sources_agree равен null; при двух — это доля согласия. При шаге не меньше 10 м и двух источниках действует agree_half; при шаге меньше 10 м решает OSM; для одного источника пишутся single_source или worldcover_only.",
+    "source": "docs/calc/silhouette.md, раздел «Источники маски», правило согласия и «Шаг меньше 10 м»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Поле согласия равно null ровно при одном источнике и числу в [0,1] при нескольких.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.agreement_null_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.BUILD",
+              "detail.agreement_null_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "primary и rule соответствуют числу источников и шагу сетки.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.primary_rule_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.BUILD",
+              "detail.primary_rule_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При двух источниках и шаге 10 м пишутся agree / agree_half.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.has_wc": true,
+              "detail.has_osm": true,
+              "detail.cell_m": 10.0,
+              "detail.primary": "agree",
+              "detail.rule": "agree_half",
+              "detail.agree_is_null": false
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "При двух источниках и шаге 5 м пишутся osm / osm_primary_worldcover_check.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.has_wc": true,
+              "detail.has_osm": true,
+              "detail.cell_m": 5.0,
+              "detail.primary": "osm",
+              "detail.rule": "osm_primary_worldcover_check"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Один WorldCover при шаге не меньше 10 м даёт worldcover / single_source.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.has_wc": true,
+              "detail.has_osm": false,
+              "detail.primary": "worldcover",
+              "detail.rule": "single_source"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "Один OSM даёт osm / single_source.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.has_wc": false,
+              "detail.has_osm": true,
+              "detail.primary": "osm",
+              "detail.rule": "single_source"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C7",
+        "text": "Один WorldCover при шаге меньше 10 м без OSM даёт worldcover / worldcover_only.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.has_wc": true,
+              "detail.has_osm": false,
+              "detail.cell_m": 5.0,
+              "detail.primary": "worldcover",
+              "detail.rule": "worldcover_only"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "При шаге меньше 10 м OSM является решающим источником, а WorldCover остаётся только проверкой; при шаге 10 м вода хотя бы одного из двух источников уже попадает в маску.",
+    "source": "docs/calc/silhouette.md, раздел «Шаг меньше 10 м»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На синтетическом кольце WorldCover вода на 700 м сохраняется при шаге 10 м и исчезает при шаге 5 м, если её нет в OSM.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.cover_tile": "synthetic",
+              "detail.has_wc": true,
+              "detail.has_osm": true,
+              "detail.cell_m": 10.0,
+              "detail.water700": true
+            },
+            "min": 1
+          },
+          {
+            "match": {
+              "event": "SIL.BUILD",
+              "detail.cover_tile": "synthetic",
+              "detail.has_wc": true,
+              "detail.has_osm": true,
+              "detail.cell_m": 5.0,
+              "detail.water700": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Острова определяются с разрывом мостов толщиной в одну ячейку; islands.geojson содержит по контуру на каждый найденный остров, и площадь контура совпадает с площадью острова.",
+    "source": "docs/calc/silhouette.md, раздел «Острова на макро-масштабе»; таблица файлов, islands.geojson; README.md, строка «Острова»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В синтетической маске с островом, соединённым с материком перемычкой в одну ячейку, остров всё равно находится.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WRITE_ALL",
+              "detail.title": "Bridge",
+              "detail.island_count": {"gte": 1}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для каждого найденного острова в GeoJSON есть контур с тем же идентификатором и геометрией согласованной площади; лишних и пропущенных островов нет.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WRITE_ALL",
+              "detail.geojson_geometry_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.WRITE_ALL",
+              "detail.geojson_geometry_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Площадь геометрии острова в GeoJSON согласуется с его полем area_km2.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WRITE_ALL",
+              "detail.geojson_area_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Свойства объектов GeoJSON включают площадь, вытянутость, ось и ring_of.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WRITE_ALL",
+              "detail.geojson_feature_count": {"gte": 1},
+              "detail.geojson_props_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Команда кладёт четыре артефакта; silhouette.json содержит радиус, шаг, источники, число островов, крупнейший остров и дату; channels равен null с пояснением.",
+    "source": "docs/calc/silhouette.md, таблица файлов и раздел «Отклонение от ТЗ»; docstring write_all",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После записи присутствуют water_mask.tif, silhouette.svg, islands.geojson и silhouette.json.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WRITE_ALL",
+              "detail.files_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.WRITE_ALL",
+              "detail.files_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Сводка согласуется с объектом силуэта: радиус, шаг, источники, число и крупнейший остров, дата, согласие, primary и rule.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WRITE_ALL",
+              "detail.summary_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.WRITE_ALL",
+              "detail.summary_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Число каналов равно null и сопровождается непустым пояснением.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WRITE_ALL",
+              "detail.channels_null_note_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.WRITE_ALL",
+              "detail.channels_null_note_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "water_mask.tif — одноканальный GeoTIFF 0/1 в проекции силуэта, совпадающий с маской, с источником и датой в тегах.",
+    "source": "docs/calc/silhouette.md, таблица файлов; docstring write_mask",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Записанный TIFF имеет один канал, значения 0/1, нужные размеры и CRS, совпадает с маской и несёт тег источника и даты.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.MASK_WRITE",
+              "detail.mask_file_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.MASK_WRITE",
+              "detail.mask_file_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "silhouette.svg — валидный XML: вода тёмным, суша светлым, без внешней подложки, с линейкой, севером, источниками и датой.",
+    "source": "docs/calc/silhouette.md, таблица файлов; tests/test_silhouette.py, комментарий о валидности XML для QGIS и браузера",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Любой записанный SVG остаётся валидным XML, в том числе при названии места с символами вроде & и <.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WRITE_ALL",
+              "detail.svg_valid": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SIL.WRITE_ALL",
+              "detail.svg_valid": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "В штатном SVG есть встроенное изображение с тёмной водой и светлой сушей, север, линейка в километрах, источники и дата.",
+        "expect": [
+          {
+            "match": {
+              "event": "SIL.WRITE_ALL",
+              "detail.svg_presentation_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

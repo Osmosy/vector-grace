@@ -1,0 +1,180 @@
+{
+  "REQ-0001": {
+    "text": "Море в кольце определяется по совокупности признаков OSM: берег в кольце, берег в расширенном круге до 15 км, морской полигон или приливная вода при береге не дальше 15 км должны подтверждать наличие моря; сама по себе приливная вода без связи с берегом морем не является.",
+    "source": "docs/calc/sea.md — разделы «Признаки», «Правила согласия» п. 1–2; geosite/sea.py — docstring модуля",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Береговая линия OSM в пределах кольца даёт present=true и признак coastline в evidence.",
+        "expect": [
+          {"match": {"detail.coastline_rule_ok": true}, "min": 1},
+          {"none": {"detail.coastline_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Береговая линия только в расширенном круге 8–15 км даёт present=true и признак coastline_wide в evidence.",
+        "expect": [
+          {"match": {"detail.coast_wide_rule_ok": true}, "min": 1},
+          {"none": {"detail.coast_wide_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Любой морской полигон OSM, например natural=bay, сам по себе даёт present=true и запись polygon в evidence, независимо от снимка и берега.",
+        "expect": [
+          {"match": {"detail.polygon_rule_ok": true}, "min": 1},
+          {"none": {"detail.polygon_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Приливная вода при береге в пределах 15 км даёт признак tidal в evidence и present=true.",
+        "expect": [
+          {"match": {"detail.tidal_rule_ok": true}, "min": 1},
+          {"none": {"detail.tidal_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Приливная вода без берега в пределах 15 км сама по себе не делает present=true.",
+        "expect": [
+          {"match": {"detail.tidal_far_ok": true}, "min": 1},
+          {"none": {"detail.tidal_far_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Уверенность при наличии моря определяется близостью ближайшего признака: при nearest_m не больше 2000 м уверенность high, иначе medium; при неполном наборе входов действует отдельное правило неполноты.",
+    "source": "docs/calc/sea.md — «Правила согласия» п. 1–2",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При present=true и полном наборе входов confidence равно high при nearest_m<=2000 и medium при большем расстоянии или отсутствии расстояния.",
+        "expect": [
+          {"match": {"detail.confidence_rule_ok": true}, "min": 1},
+          {"none": {"detail.confidence_rule_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Вид моря выбирается по старшинству тегов harbour, lagoon, bay, estuary, ocean; слово Port в имени само по себе гаванью не считается.",
+    "source": "docs/calc/sea.md — раздел «Правила согласия», абзац о sea.kind",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если среди морских полигонов есть несколько видов, sea.kind получает старший по порядку harbour → lagoon → bay → estuary → ocean.",
+        "expect": [
+          {"match": {"detail.kind_priority_ok": true}, "min": 1},
+          {"none": {"detail.kind_priority_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Полигон с именем, содержащим Port, но с тегом залива не классифицируется как harbour.",
+        "expect": [
+          {"match": {"detail.port_not_harbour_ok": true}, "min": 1},
+          {"none": {"detail.port_not_harbour_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "При отсутствии признаков моря в OSM снимок с долей воды не менее 30 % (если вода не объяснена внутренними водами OSM) даёт неопределённый ответ, а не отсутствие моря; при доле ниже порога море отсутствует; при отсутствии и OSM, и снимка ответ неопределённый.",
+    "source": "docs/calc/sea.md — «Правила согласия» п. 3–4; описание sea.conflict_warning и поля sea.note",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Необъяснённый снимок с долей воды >=0.30 при молчании OSM даёт present=null, confidence=low и признак satellite в evidence.",
+        "expect": [
+          {"match": {"detail.satellite_conflict_rule_ok": true}, "min": 1},
+          {"none": {"detail.satellite_conflict_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для конфликта OSM и снимка sea.conflict_warning возвращает строку, начинающуюся с sea_conflict.",
+        "expect": [
+          {"match": {"detail.warning_on_satellite_conflict_ok": true}, "min": 1},
+          {"none": {"detail.warning_on_satellite_conflict_ok": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При отсутствии признаков OSM и доле воды ниже 0.30 возвращается present=false, confidence=medium, kind=null.",
+        "expect": [
+          {"match": {"detail.below_threshold_rule_ok": true}, "min": 1},
+          {"none": {"detail.below_threshold_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Если нет ни признаков OSM, ни снимка, ответ не подменяется отсутствием моря: present=null и confidence=low.",
+        "expect": [
+          {"match": {"detail.no_data_rule_ok": true}, "min": 1},
+          {"none": {"detail.no_data_rule_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Разбор отдельного ответа Overpass о морских полигонах распознаёт документированные виды моря, включая water=lagoon и place=sea, и измеряет расстояние до точки или центра объекта, чтобы отбрасывать только объекты вне радиуса.",
+    "source": "docs/calc/sea.md — таблица признаков и поле nearest_m; geosite/sea.py — docstring payload_polygons",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Элемент с тегом water=lagoon (без natural=bay) в пределах радиуса попадает в результат с видом lagoon.",
+        "expect": [
+          {"match": {"detail.lagoon_payload_ok": true}, "min": 1},
+          {"none": {"detail.lagoon_payload_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Узел OSM с place=sea|ocean получает конечное измеренное расстояние distance_m, а не null.",
+        "expect": [
+          {"match": {"detail.node_sea_distance_ok": true}, "min": 1},
+          {"none": {"detail.node_sea_distance_ok": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Элемент с тегом естественного залива в пределах радиуса сохраняется с видом bay.",
+        "expect": [
+          {"match": {"detail.bay_payload_ok": true}, "min": 1},
+          {"none": {"detail.bay_payload_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Устаревшее производное поле deprecated_sea_in_ring истинно тогда и только тогда, когда море присутствует и ближайший признак не дальше 2000 м.",
+    "source": "docs/calc/sea.md — абзац о старом поле sea_in_ring и пример поля в пакете",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "deprecated_sea_in_ring равно true только при present=true и nearest_m<=2000.",
+        "expect": [
+          {"match": {"detail.deprecated_rule_ok": true}, "min": 1},
+          {"none": {"detail.deprecated_rule_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Каждый признак в sea.evidence снабжается источником: OSM-признаки ссылаются на OSM, спутниковый признак — на WorldCover/GSW и содержит порог 0.30.",
+    "source": "docs/calc/sea.md — «Каждый признак пишется в sea.evidence[] с числами и источником», пример поля sea",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Записи evidence видов coastline, coastline_wide, polygon и tidal имеют источник OSM, а запись satellite — источник WorldCover/GSW и порог 0.30.",
+        "expect": [
+          {"match": {"detail.evidence_source_ok": true}, "min": 1},
+          {"none": {"detail.evidence_source_ok": false}}
+        ]
+      }
+    ]
+  }
+}

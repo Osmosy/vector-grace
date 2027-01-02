@@ -1,0 +1,227 @@
+{
+  "REQ-0001": {
+    "text": "Ближайшее расстояние до воды — расстояние до ломаной русла в метрах; объект дальше мезо-радиуса (8 км) не попадает в результат; результаты отсортированы по nearest_m по возрастанию.",
+    "source": "README.md, таблица «Что считается по каждой воде»: «Ближайшее расстояние — до ломаной русла, метры»; measure_water сортирует по nearest_m",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для синтетической реки в 500 м от участка nearest_m ≈ 500 (допуск 60 м).",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Near", "detail.nearest_m": {"gte": 440}}, "min": 1},
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Near", "detail.nearest_m": {"lte": 560}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Река, вся геометрия которой дальше 8 км от участка, в результат не попадает.",
+        "expect": [
+          {"none": {"event": "WATER.MEASURED", "detail.name": "River Far"}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Записи WATER.MEASURED одного вызова measure_water идут по возрастанию nearest_m.",
+        "expect": [
+          {"match": {"event": "WATER.SORTED_OK", "detail.sorted": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "來水/去水 — азимуты (горы) входа и выхода русла из круга 2 км вокруг участка; при течении «к концу линии» вход — первое пересечение круга, выход — последнее.",
+    "source": "README.md, таблица воды: «來水 / 去水 — азимуты входа и выхода из круга 2 км → горы»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река, пересекающая круг 2 км с юга на север и текущая на север (OSM-порядок точек по течению): 來水 — южная гора (午), 去水 — северная (子).",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River NS", "detail.in_mountain": "午"}, "min": 1},
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River NS", "detail.out_mountain": "子"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Обнимает/отворачивается: bend = inner, если участок внутри изгиба (по ту же сторону от русла, что центр кривизны), outer — если снаружи; curvature_radius_m — радиус кривизны в метрах.",
+    "source": "README.md, таблица воды: «Обнимает или отворачивается — сторона участка относительно центра кривизны: inner — участок внутри изгиба, outer — снаружи; радиус кривизны в метрах»; docstring water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Дуга окружности радиусом 1000 м с центром в точке участка: bend = inner, радиус кривизны ≈ 1000 м (допуск 15%).",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Arc", "detail.bend": "inner"}, "min": 1},
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Arc", "detail.curvature_radius_m": {"gte": 850}}, "min": 1},
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Arc", "detail.curvature_radius_m": {"lte": 1150}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Прямой участок у участка: straight_at_site истинен, только если радиус кривизны больше 5 км и вода подходит ближе 2 км.",
+    "source": "README.md, таблица воды: «Прямой участок у участка — радиус кривизны больше 5 км»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Практически прямая река в 300 м от участка → straight_at_site = true.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Straight", "detail.straight_at_site": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Крутая дуга радиусом 1000 м вплотную к участку → straight_at_site = false.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Arc", "detail.straight_at_site": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Скрытая вода: теги culvert / covered / underground дают kind = culvert.",
+    "source": "README.md, таблица воды: «Скрытая вода — culvert, covered, underground → kind: culvert»; docstring is_hidden",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река с тегом tunnel=culvert → kind = culvert, а не river.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.name": "Hidden River", "detail.kind": "culvert"}, "min": 1},
+          {"none": {"event": "WATER.MEASURED", "detail.name": "Hidden River", "detail.kind": "river"}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Слияния: пересечения линий разных водотоков — для каждого пересечения расстояние от участка и гора; записи о слиянии появляются у обеих пересекающихся рек.",
+    "source": "README.md, таблица воды: «Слияния — пересечения разных водотоков: расстояние и гора»; docstring find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Две реки, пересекающиеся в 1000 м от участка, получают confluences с dist_m ≈ 1000 у обеих (допуск 100 м).",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River A", "detail.confluence_dist_m": {"gte": 900}}, "min": 1},
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River A", "detail.confluence_dist_m": {"lte": 1100}}, "min": 1},
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River B", "detail.confluence_dist_m": {"gte": 900}}, "min": 1},
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River B", "detail.confluence_dist_m": {"lte": 1100}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Водные врата: точка, где вода уходит из круга 8 км; ширина долины поперёк течения, высоты бортов, closure_index в [0,1]; если обе стороны не нашли борта за 3 км — closure_index отсутствует с причиной flat_valley.",
+    "source": "README.md, таблица воды «Водные врата»; docstring _water_mouth (П1, П2: «Обе стороны упёрлись → closure_index null, причина flat_valley»)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "V-образная долина (склоны 30°): width_capped = false, closure_index — число в [0,1], высоты бортов больше 20 м.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.width_capped": false}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.closure_index": {"gte": 0}}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.closure_index": {"lte": 1}}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.left_hill_m": {"gt": 20}}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.right_hill_m": {"gt": 20}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Плоская равнина: closure_index отсутствует, closure_reason = flat_valley, capped_sides = 2.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.closure_index": {"exists": false}}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.closure_reason": "flat_valley"}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.capped_sides": 2}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Видимость ухода воды: прямая видимость по рельефу из ТОЧКИ УЧАСТКА (глаз 2 м) до точки выхода воды из круга 8 км; результат — булево (None только если высоты недоступны).",
+    "source": "README.md, таблица воды: «Видимость ухода воды — прямая видимость по рельефу из точки с глазом 2 м»; docstring _line_of_sight",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Русло проходит через участок и уходит на восток за круг 8 км; на пути между участком и точкой выхода стоит локальный хребет (узкая гора высотой 60 м в 1.5 км восточнее участка), который перекрывает луч взгляда из участка: outflow_visible = false.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Blocked", "detail.outflow_visible": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Тот же сценарий без хребта (открытая равнина): outflow_visible = true.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Open", "detail.outflow_visible": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Независимая перепроверка (в провёре, другим путём: луч строго из участка в абсолютных координатах к точке выхода): для River Blocked луч из участка перекрыт (independent_visible = false), для River Open — нет (true).",
+        "expect": [
+          {"match": {"event": "WATER.VIS_CHECK", "detail.name": "River Blocked", "detail.independent_visible": false}, "min": 1},
+          {"match": {"event": "WATER.VIS_CHECK", "detail.name": "River Open", "detail.independent_visible": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Излучина: русло возвращается к себе — минимальный разрыв между частями русла, разнесёнными по длине ≥1.5 км; пишутся gap_m, ratio (длина/разрыв), site_inside (лежит ли участок внутри петли); петля засчитывается только при ratio ≥ 3.",
+    "source": "README.md, таблица воды «Излучина»; docstring _detect_loop; константа LOOP_MIN_RATIO = 3.0 (W2)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Замкнутая петля радиусом 1000 м с центром в участке: loop найден, gap_m < 1100, ratio ≥ 3, site_inside = true.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Loop", "detail.loop_gap_m": {"lt": 1100}}, "min": 1},
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Loop", "detail.loop_ratio": {"gte": 3}}, "min": 1},
+          {"match": {"event": "WATER.MEASURED", "detail.name": "River Loop", "detail.loop_site_inside": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Прямое русло без возврата к себе: полей loop нет.",
+        "expect": [
+          {"none": {"event": "WATER.MEASURED", "detail.name": "River Straight", "detail.loop_gap_m": {"exists": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Склейка русла по имени: куски одной реки сшиваются в одну линию, если разрыв между ближайшими концами не больше 150 м; разные реки и далёкие куски не склеиваются; число сшитых ways фиксируется.",
+    "source": "README.md «Река в OSM разрезана на десятки ways, поэтому линии сначала склеиваются по имени, и только потом измеряются»; docstring merge_by_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два куска реки «River A» с разрывом ~11 м → одна линия, ways = 2.",
+        "expect": [
+          {"match": {"event": "WATER.MERGED", "detail.name": "River A", "detail.lines": 1}, "min": 1},
+          {"match": {"event": "WATER.MERGED", "detail.name": "River A", "detail.ways": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Куски «River Far» с разрывом ~3.5 км остаются двумя линиями.",
+        "expect": [
+          {"match": {"event": "WATER.MERGED", "detail.name": "River Far", "detail.lines": 2}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Соглашение OSM ↔ рельеф: доля кусков реки, где конец куска ниже начала хотя бы на 1 м (порядок отрисовки вниз по рельефу); None, если проверять нечего (нет DEM или высот).",
+    "source": "README.md, таблица воды «Соглашение OSM ↔ рельеф»; docstring flow_convention_share",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На сетке с уклоном вниз на восток: вызов только с рекой, нарисованной по течению (запад→восток), даёт долю 1.0; отдельный вызов только с рекой, нарисованной против течения, — 0.0.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW_SHARE", "detail.share": 1.0}, "min": 1},
+          {"match": {"event": "WATER.FLOW_SHARE", "detail.share": 0.0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Без DEM (grid=None) доля не вычисляется: функция возвращает None — в логе есть запись вызова без DEM, и в ней значения share нет.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW_SHARE", "detail.has_grid": false, "detail.share": {"exists": false}}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

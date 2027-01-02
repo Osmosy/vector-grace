@@ -1,0 +1,10 @@
+{
+  "test_culvert_way_gets_culvert_kind": "measure_feature падает с AttributeError: вызывает tides.status(tags, name, lon, lat), но в geosite.tides нет функции status (README прямо говорит, что приливность не реализована). Измерение любой воды падает, kind 'culvert' не вычисляется",
+  "test_open_river_keeps_river_kind": "measure_feature падает с AttributeError: обращение к несуществующей geosite.tides.status ломает измерение любой воды; обычная река не получает kind 'river'",
+  "test_canal_has_no_flow_direction": "measure_feature падает с AttributeError: обращение к несуществующей geosite.tides.status; правило W4 «у канала течения нет» недостижимо, потому что измерение падает раньше",
+  "test_straight_line_no_bend": "measure_feature падает с AttributeError: обращение к несуществующей geosite.tides.status; bend для прямой линии не вычисляется",
+  "test_in_out_mountains_opposite_sides": "measure_feature падает с AttributeError: обращение к несуществующей geosite.tides.status; поля 來水/去水 (in_mountain/out_mountain) не вычисляются",
+  "test_outflow_visible_none_without_mouth": "measure_feature падает с AttributeError: обращение к несуществующей geosite.tides.status; outflow_visible не вычисляется",
+  "test_merge_ways_count_per_line": "merge_by_name: ways считается как len(items) - len(rest) на момент разрыва цепочки, а не как число кусков данной линии; для последней линии группы в неё попадают все оставшиеся куски, поэтому одиночный кусок после склейки других получает завышенное ways (3 вместо 1), и сумма ways по линиям больше числа кусков",
+  "test_merge_anonymous_pieces_stay_apart": "merge_by_name: анонимные куски группируются по ключу (\"#<osm_id>\", kind), но id/key итоговой MergedLine строится как \"osm--<kind>\" (имя None → пустая строка), поэтому разные анонимные водотоки одного вида получают одинаковый идентификатор — слияния (confluences) и результаты смешиваются между разными безымянными реками"
+}

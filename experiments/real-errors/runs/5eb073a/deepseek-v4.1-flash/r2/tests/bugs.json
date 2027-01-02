@@ -1,0 +1,11 @@
+{
+  "test_coast_distance_uses_segment_not_vertices": "_coast_distance_m измеряет расстояние только до выбранных вершин линии берега, а не до её отрезков: берег в ~100 м между двумя далёкими узлами считается удалённым на ~7 км, поэтому приливность по берегу не определяется.",
+  "test_crossings_circle_counts_segment_through_circle": "_crossings_with_circle пропускает отрезок, оба конца которого находятся вне окружности, даже если отрезок проходит через круг: вместо двух пересечений возвращается ноль.",
+  "test_clip_near_keeps_segment_crossing_window": "clip_near не сохраняет часть отрезка, пересекающего окно, если обе его вершины лежат вне окна: такой участок русла полностью выбрасывается.",
+  "test_length_2km_is_actual_inside_length": "_coverage_m (и поле length_2km_m) относит отрезок целиком только по его середине: 2600 м русла внутри круга 2 км при середине снаружи дают 0.",
+  "test_nearest_azimuth_uses_projected_nearest_point": "measure_feature берёт для nearest_azimuth_deg/nearest_mountain начало ближайшего отрезка, а не проекцию участка на отрезок; азимут ближайшей точки воды может отличаться на десятки градусов.",
+  "test_waterbody_site_inside_respects_island_hole": "_measure_waterbody считает site_inside только по внешнему кольцу и игнорирует дыры мультиполигона: участок на острове внутри озера получает site_inside=True.",
+  "test_waterbody_links_does_not_count_entering_island_hole": "find_waterbody_links строит Polygon без дыр, поэтому конец русла на острове внутри водоёма ошибочно считается входом в воду.",
+  "test_tidal_does_not_fall_back_to_farther_tagged_piece": "_resolve_tidal_by_tags выбирает ближайший кусок с тегом tidal среди всех кусков, даже если более близкий к участку кусок тега не имеет; это противоречит правилу брать теги у ближайшего куска.",
+  "test_outflow_visibility_starts_from_site_not_grid_origin": "measure_feature передаёт в _line_of_sight начало (0, 0) вместо абсолютных координат участка site_xy; в обычной UTM-сетке это вне сетки, и outflow_visible становится None вместо результата видимости."
+}

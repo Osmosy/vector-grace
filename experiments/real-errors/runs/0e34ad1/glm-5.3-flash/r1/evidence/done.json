@@ -1,0 +1,35 @@
+{
+ "case": "0e34ad1",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0002#C1: найдено 1 записей, которых быть не должно: {\"event\": \"WATER.MERGE\", \"detail.count_agree\": false}",
+  "REQ-0002#C3: найдено 4 записей, которых быть не должно: {\"event\": \"WATER.MERGE\", \"detail.names_mixed\": true}",
+  "REQ-0003#C2: ожидалось ≥1 записей {\"event\": \"WATER.SKIP_FAR\", \"detail.returned_none\": true}, найдено 0",
+  "REQ-0006#C1: найдено 2 записей, которых быть не должно: {\"event\": \"WATER.CONFLUENCE\", \"detail.found\": false}",
+  "REQ-0007#C1: ожидалось ≥1 записей {\"event\": \"WATER.MOUTH\", \"detail.closure_agree\": true}, найдено 0",
+  "REQ-0007#C2: ожидалось ≥1 записей {\"event\": \"WATER.MOUTH\", \"detail.width_agree\": true}, найдено 0",
+  "REQ-0009#C1: найдено 3 записей, которых быть не должно: {\"event\": \"WATER.LOOP\", \"detail.gap_agree\": false}",
+  "REQ-0009#C3: найдено 3 записей, которых быть не должно: {\"event\": \"WATER.LOOP\", \"detail.inside_agree\": false}",
+  "REQ-0010#C1: ожидалось ≥1 записей {\"event\": \"WATER.FLOWSHARE\", \"detail.agree\": true}, найдено 0",
+  "REQ-0010#C2: ожидалось ≥1 записей {\"event\": \"WATER.FLOWSHARE\", \"detail.share\": {\"exists\": false}}, найдено 0"
+ ],
+ "notes_by_turn": [
+  12,
+  22,
+  10
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 72513,
+  "completion_tokens": 37965
+ },
+ "seconds": 440
+}

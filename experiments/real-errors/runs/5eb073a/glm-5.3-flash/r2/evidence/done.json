@@ -1,0 +1,26 @@
+{
+ "case": "5eb073a",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0006#C2: ожидалось ≥1 записей {\"event\": \"LOOP.DONE\", \"detail.ratio_met\": true, \"detail.all_thresholds_met\": false, \"detail.is_loop\": false}, найдено 0"
+ ],
+ "notes_by_turn": [
+  5,
+  1,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 249222,
+  "completion_tokens": 34258
+ },
+ "seconds": 1535
+}

@@ -1,0 +1,356 @@
+{
+  "REQ-0001": {
+    "text": "Инвариант I-05: петля признаётся петлёй только при выполнении всех трёх условий — ratio >= 3, поворот русла >= 180° и площадь кольца >= 0.05*gap^2. Нарушение любого из условий у объекта с loop=true должно давать код I-05.",
+    "source": "README.md, раздел «Вода»: «петля — только при ratio ≥ 3 вместе с этими двумя условиями, иначе изгиб»; docs/calc/invariants.md, I-05",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Валидатор на пакете, где у воды loop с ratio=5.0 (порог пройден), но turn_deg=90 (< 180) и area_k=0.5 (>= 0.05), обязан выдать нарушение I-05: по документации петля требует ОБА условия (поворот и площадь), а не хотя бы одно.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0001", "detail.code": "I-05"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Инвариант I-11: у каждого модуля, чьи числа присутствуют в пакете, версия должна быть записана в algo; отсутствие версии модуля при наличии его данных в пакете — нарушение.",
+    "source": "docs/calc/invariants.md, I-11: «у каждого модуля, чьи числа в пакете, версия записана»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пакет с непустым блоком sun (числа модуля sun в пакете), но без algo.sun, обязан дать нарушение I-11 по пути algo.sun.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0002", "detail.code": "I-11", "detail.path": "algo.sun"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Инвариант I-07a: видимая линия русла ближе 3 км, не петля, с length_2km_m >= 500 и углом вход/выход >= 30°, у которой in_mountain == out_mountain, — нарушение I-07.",
+    "source": "docs/calc/invariants.md, I-07a",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Эталонный случай из документации даёт нарушение I-07.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0003", "detail.code": "I-07"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Скрытая вода (visible: false) с теми же горами — нарушения I-07 быть не должно (исключение по документации).",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0003", "detail.code": "I-07", "detail.case": "hidden"}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Контур водоёма (geom: area) с одинаковыми горами — нарушения I-07 быть не должно (E-018).",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0003", "detail.code": "I-07", "detail.case": "area"}}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Короткий кусок (length_2km_m = 120 < 500) с одинаковой горой — не нарушение I-07, а предупреждение I-07b с причиной «короткий кусок».",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0003", "detail.code": "I-07", "detail.case": "short"}},
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0003", "detail.kind": "warning", "detail.reason": "короткий кусок"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Инвариант I-12: при флаге предела замера (width_capped или capped_sides > 0) поля closure_index, width_m, left_hill_m, right_hill_m не должны быть нулём.",
+    "source": "docs/calc/invariants.md, I-12 «ноль при флаге предела»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "water_mouth с width_capped=true, capped_sides=1 и width_m=4850, closure_index=0.0 обязан дать I-12.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0004", "detail.code": "I-12"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "water_mouth без флага предела (width_capped=false, capped_sides=0) и closure_index=0.0 не даёт I-12.",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0004", "detail.code": "I-12", "detail.case": "no-cap"}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Инвариант I-14: при расхождении water_share_osm и water_share_wc больше допуска обязана быть причина (water_share_reason); уверенность high при расхождении выше допуска — нарушение; при расхождении в допуске причина с уверенностью high — нарушение.",
+    "source": "docs/calc/invariants.md, I-14; README «Калибровка … допуски 1/3 п.п.»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Расхождение 10 п.п. без причины и с уверенностью high — два нарушения I-14 (нет причины и уверенность high).",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0005", "detail.code": "I-14", "detail.case": "no-reason"}, "min": 2}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Расхождение 10 п.п. с причиной tidal_flat и уверенностью low — нарушений I-14 нет.",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0005", "detail.code": "I-14", "detail.case": "ok"}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Расхождение в допуске (0 п.п.) с причиной и уверенностью high — нарушение I-14 по confidence.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0005", "detail.code": "I-14", "detail.case": "high-with-reason"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Инвариант I-15: доли воды и покрова в [0,1]; сумма покрова по кольцу не больше 1. В сумму входят ряды WorldCover (water_wc, built, tree, open); OSM-вода (water) — другой источник и в сумму не входит.",
+    "source": "docs/calc/invariants.md, I-15",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "land_cover с water=0.30, water_wc=0.20, built=0.70, tree=0.10, open=0.05: сумма WorldCover-ряда 0.20+0.70+0.10+0.05 = 1.05 больше 1 — нарушение I-15 о сумме (OSM-вода 0.30 в сумму не входит).",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0006", "detail.code": "I-15", "detail.sum_violation": true, "detail.case": "wc-sum-1.05"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "land_cover с water_wc=0.5, built=0.4, tree=0.3, open=0.2 (сумма 1.4) даёт нарушение I-15 о сумме.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0006", "detail.code": "I-15", "detail.sum_violation": true, "detail.case": "wc-sum-1.4"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "land_cover с water=0.9 (только OSM-вода, без ряда WorldCover) — нарушения о сумме нет: OSM-вода не складывается с чем-либо.",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0006", "detail.code": "I-15", "detail.sum_violation": true, "detail.case": "osm-only"}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Инвариант I-10: эвристическое поле без парного поля уверенности — нарушение I-10; flow_confidence=low без упоминания в quality.warnings — нарушение I-10.",
+    "source": "docs/calc/invariants.md, I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "water_mouth.closure_index без closure_confidence даёт I-10.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0007", "detail.code": "I-10", "detail.case": "no-pair"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "flow_confidence=low и в quality.warnings нет ни «water.flow», ни «flow_conflict» — I-10.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0007", "detail.code": "I-10", "detail.case": "low-no-warn"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "flow_confidence=low с предупреждением «water.flow: …» в quality.warnings — I-10 нет.",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0007", "detail.code": "I-10", "detail.case": "low-with-warn"}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Инвариант I-06: два слияния с одним и тем же водотоком на расстояниях ближе 50 м друг от друга — дубль, нарушение I-06; расстояния в 50 м и больше — не дубль.",
+    "source": "docs/calc/invariants.md, I-06",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Слияния с osm-B-river на 500 и 510 м — нарушение I-06.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0008", "detail.code": "I-06", "detail.case": "dupe"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Слияния с osm-B-river на 500 и 900 м — нарушения I-06 нет.",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0008", "detail.code": "I-06", "detail.case": "distinct"}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Инвариант I-08: у воды с flow_chosen должно быть записано flow_rule; отсутствие — нарушение I-08.",
+    "source": "docs/calc/invariants.md, I-08",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "flow_chosen задан, flow_rule отсутствует — нарушение I-08.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0009", "detail.code": "I-08"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Инвариант I-09: высоты (site.elev_m, превышения секторов) вне диапазона [-430, 8850] м — нарушение; site.elev_m, расходящееся с точечным значением DEM больше чем на 1 м, — нарушение.",
+    "source": "docs/calc/invariants.md, I-09",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "site.elev_m = 12000 даёт I-09.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0010", "detail.code": "I-09", "detail.case": "range"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "site.elev_m = 30.0 при dem_point = 35.0 даёт I-09.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0010", "detail.code": "I-09", "detail.case": "dem", "detail.dem_check": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Инвариант I-01: недопустимое имя горы или азимут вне [0,360) — нарушение I-01.",
+    "source": "docs/calc/invariants.md, I-01",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "mountain = \"XX\" даёт I-01.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0011", "detail.code": "I-01", "detail.case": "bad-mountain"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "to_deg = 400 даёт I-01.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0011", "detail.code": "I-01", "detail.case": "bad-azimuth"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Инвариант I-02: отрицательное nearest_m — нарушение; nearest_m дальше радиуса выборки (20 км) — нарушение.",
+    "source": "docs/calc/invariants.md, I-02",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "nearest_m = -5 даёт I-02.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0012", "detail.code": "I-02", "detail.case": "negative"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "nearest_m = 50000 даёт I-02.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0012", "detail.code": "I-02", "detail.case": "beyond-radius"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "Инвариант I-03: доли (hill_share, water_share, continuity, closure_index) вне [0,1] — нарушение I-03.",
+    "source": "docs/calc/invariants.md, I-03",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "hill_share = 1.4 даёт I-03.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0013", "detail.code": "I-03"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "Инвариант I-04: closure_index задан, хотя обе стороны замера упёрлись в предел (width_capped=true и capped_sides>=2) — нарушение I-04.",
+    "source": "docs/calc/invariants.md, I-04",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "closure_index=0.4, width_capped=true, capped_sides=2 — нарушение I-04.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0014", "detail.code": "I-04"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0015": {
+    "text": "Итог проверки пишется в пакет: quality.valid = (нет нарушений), quality.violations — список; предупреждения I-07b добавляются в quality.warnings без дублей.",
+    "source": "docs/calc/invariants.md, шапка; src/geosite/validate.py apply_to_pack",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После apply_to_pack на пакете с нарушением quality.valid=false и violations непусты.",
+        "expect": [
+          {"match": {"event": "APPLY.DONE", "detail.req": "REQ-0015", "detail.case": "invalid", "detail.valid": false, "detail.has_violations": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Повторный apply_to_pack не дублирует предупреждение I-07b в quality.warnings.",
+        "expect": [
+          {"match": {"event": "APPLY.DONE", "detail.req": "REQ-0015", "detail.case": "no-dupe-warn", "detail.warn_dupes": 0}, "min": 2}
+        ]
+      }
+    ]
+  },
+  "REQ-0016": {
+    "text": "Предупреждение I-07b с причиной «вне круга выборки» не попадает в quality.warnings — это граница замера, а не исключение (иначе далёкие каналы заполняют список).",
+    "source": "docs/calc/invariants.md, I-07b таблица: «вне круга выборки … в предупреждения — нет»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Вода с same_mountain_reason=«вне круга выборки» не порождает строк в warnings().",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0016", "detail.kind": "warning"}}
+        ]
+      }
+    ]
+  },
+  "REQ-0017": {
+    "text": "Валидатор читает старые пакеты: имена школ (tortoise/bird/dragon/tiger) в four_spirits проверяются наряду с нейтральными (back/front/left/right), их отсутствие нарушением не считается.",
+    "source": "docs/calc/invariants.md, I-03: «H4: новые имена; старые читаются»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пакет с нейтральными именами (back/front/left/right) без старых — нарушений I-03 нет.",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0017", "detail.code": "I-03", "detail.case": "neutral-only"}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "continuity = 1.4 у старого имени tortoise даёт I-03.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0017", "detail.code": "I-03", "detail.case": "old-name-bad"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0018": {
+    "text": "Сверка версий I-11: расхождение версии модуля в пакете с версией кода — нарушение с обоими числами в сообщении; модули, которых в пакете нет вовсе, нарушением не считаются.",
+    "source": "docs/calc/invariants.md, I-11 (E-024)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "algo.water = \"6.0.0\" при другой версии в коде даёт I-11 с обеими версиями в сообщении.",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.req": "REQ-0018", "detail.code": "I-11", "detail.path": "algo.water", "detail.has_both_versions": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Пакет без algo.climate (старый пакет) — нарушения I-11 по climate нет.",
+        "expect": [
+          {"none": {"event": "VALIDATE.DONE", "detail.req": "REQ-0018", "detail.code": "I-11", "detail.path": "algo.climate"}}
+        ]
+      }
+    ]
+  }
+}

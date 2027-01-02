@@ -1,0 +1,34 @@
+{
+ "case": "5556bfa",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_bend_inner_when_site_inside_curvature: упал (AttributeError)",
+  "test_bend_outer_when_site_outside_curvature: упал (AttributeError)",
+  "test_confluence_by_shared_node_at_river_end: упал (AssertionError)",
+  "test_confluence_on_shorter_piece_of_one_clipped_line: упал (AssertionError)",
+  "test_hidden_share_is_share_of_hidden_length: упал (AssertionError)",
+  "test_mouth_taken_downstream_not_upstream: упал (AssertionError)",
+  "test_one_entry_per_name_ignores_lake_perimeter: упал (AttributeError)",
+  "test_outflow_visible_true_on_open_valley: упал (AssertionError)",
+  "test_straight_at_site_requires_radius_over_5km_and_proximity: упал (AttributeError)"
+ ],
+ "notes_by_turn": [
+  13,
+  14,
+  9
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 241643,
+  "completion_tokens": 75477
+ },
+ "seconds": 882
+}

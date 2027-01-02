@@ -1,0 +1,473 @@
+{
+  "REQ-0001": {
+    "text": "Запись о слиянии в пользовательском объекте воды содержит тип слияния (confluence / canal_junction / culvert_outfall) вместе с расстоянием и горой.",
+    "source": "README.md, раздел «Вода», таблица «Что считается по каждой воде»: «Слияния — ... расстояние, гора, тип»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После to_objects у непустого списка confluences сохраняется поле kind.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.OBJECTS",
+              "detail.confluence_kind_kept": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Пользовательский объект воды различает петлю, изгиб и прямой участок через поле bend_kind.",
+    "source": "README.md, пример Лондона: «bend_kind: loop»; таблица воды: петля или изгиб",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После to_objects значение bend_kind сохраняется таким же, как измеренное.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.OBJECTS",
+              "detail.bend_kind_kept": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Измерение уклона рельефа для выбора направления течения видно пользователю: сохраняются dem_slope_m_per_km, dem_slope_snr и при отсутствии данных dem_reason.",
+    "source": "README.md, таблица «Направление течения»: «уклон рельефа регрессией ... с dem_slope_snr»; примечание про dem_reason: no_dem_values",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После to_objects непустые поля уклона, SNR и причины отсутствия DEM не теряются.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.OBJECTS",
+              "detail.dem_fields_kept": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Скрытая вода — свойство всей линии: hidden_share >= 0.8 даёт kind culvert и visible=false, а hidden_share < 0.8 оставляет поверхностный водоток видимым.",
+    "source": "README.md, раздел «Вода», строка «Скрытая вода»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для измеренных линий с известной долей скрытого участка результат kind/visible согласован с порогом 0.8.",
+        "expect": [
+          {
+            "match": {"event": "WATER.FEATURE.HIDDEN"},
+            "min": 1
+          },
+          {
+            "none": {"event": "WATER.FEATURE.HIDDEN.BAD"}
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Водные врата считают ширину до подъёма на 20 м, enclosure, closure_index в [0,1), обнуляют closure_index при обоих упорах в предел с причиной flat_valley и всегда дают согласованную closure_confidence.",
+    "source": "docs/calc/water_mouth.md; docs/calc/invariants.md, I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Когда оба борта не найдены за предел замера, closure_index равен null, а closure_reason равен flat_valley.",
+        "expect": [
+          {
+            "match": {"event": "WATER.MOUTH.FLAT_OK"},
+            "min": 1
+          },
+          {
+            "none": {"event": "WATER.MOUTH.FLAT_BAD"}
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "closure_confidence присутствует и соответствует правилу low при упоре/малом enclosure, high при enclosure >= 0.2, иначе medium.",
+        "expect": [
+          {
+            "match": {"event": "WATER.MOUTH.CONF_OK"},
+            "min": 1
+          },
+          {
+            "none": {"event": "WATER.MOUTH.CONF_BAD"}
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Непустой closure_index лежит в полуинтервале [0,1).",
+        "expect": [
+          {
+            "match": {"event": "WATER.MOUTH.INDEX"},
+            "min": 1
+          },
+          {
+            "none": {"event": "WATER.MOUTH.RANGE_BAD"}
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Для V-образной долины с крутыми бортами closure_index достигает не менее 0.7.",
+        "expect": [
+          {
+            "match": {"event": "WATER.MOUTH.HIGH"},
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Видимость ухода воды считается прямой видимостью по рельефу из точки с глазом 2 м и даёт логический ответ, когда водные врата и DEM доступны.",
+    "source": "README.md, таблица воды: «Видимость ухода воды — прямая видимость по рельефу из точки с глазом 2 м»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При наличии водных врат и DEM outflow_visible является булевым значением, а не null.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.SIGHT",
+              "detail.visible_is_bool": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Ломаная, проходящая сквозь круг радиуса 2 км, должна давать точки пересечения с окружностью, даже если оба конца одного отрезка лежат вне круга.",
+    "source": "README.md, строка «來水 / 去水 — азимуты входа и выхода из круга 2 км»; описание _crossings_with_circle",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Отрезок с концами вне круга, пересекающий круг по хорде, даёт две точки пересечения.",
+        "expect": [
+          {
+            "match": {
+              "event": "CIRCLE.CROSS",
+              "detail.found_two": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Доля воды считается только по замкнутым площадным полигонам; замкнутая линия русла с geom=line не должна приниматься за полигон воды.",
+    "source": "docs/calc/water_share.md; описание polygon_features: «Только замкнутые полигоны воды: линии русла площади не имеют»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "polygon_features исключает замкнутую линию с geom=line.",
+        "expect": [
+          {
+            "match": {
+              "event": "POLY.FEATURES",
+              "detail.closed_line_excluded": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "OSM-выборка и разбор воды поддерживают площадные water-объекты: landuse=reservoir/basin и замкнутый waterway=riverbank распознаются как площадные полигоны.",
+    "source": "docs/calc/water_share.md, список полигонов; описание _geom_of: «waterway=riverbank, landuse=reservoir|basin»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Запрос Overpass выбирает площадные landuse=reservoir/basin.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.QUERY",
+              "detail.requests_landuse_areas": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "parse_features сохраняет замкнутые landuse=reservoir и landuse=basin как площадные Feature.",
+        "expect": [
+          {
+            "match": {
+              "event": "PARSE.POLYGONS",
+              "detail.landuse_areas_kept": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "parse_features сохраняет замкнутый waterway=riverbank как площадной Feature.",
+        "expect": [
+          {
+            "match": {
+              "event": "PARSE.POLYGONS",
+              "detail.riverbank_area_kept": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Длина линейной воды по сектору кольца измеряется как длина тех частей ломаной, которые действительно лежат в этом кольце, а не по положению середины целого длинного отрезка.",
+    "source": "docs/calc/water_share.md, поле sectors[].water_km; описание linear_water_by_sector",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для отрезка, пересекающего границу кольца 0.5–2 км, суммарная измеренная длина в кольце совпадает с геометрической длиной его части внутри кольца.",
+        "expect": [
+          {
+            "match": {
+              "event": "LINEAR.SCENARIO",
+              "detail.ring_total_ok": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Слияния водотоков в пределах восьмикилометрового радиуса участка попадают в результат измерения воды, а не отбрасываются из-за удалённости от точки.",
+    "source": "README.md, таблица слияний; описание find_confluences с radius_m и measure_water с radius_m=8000",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пересечение двух рек примерно в 5 км от участка отражается в confluences измеренных объектов.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.SCENARIO.CONFLUENCE",
+              "detail.found": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Контуры водоёмов не участвуют в слияниях как водотоки; вход русла в водоём пишется отдельно в waterbody_links.",
+    "source": "README.md, E-017; описания find_confluences и find_waterbody_links",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Когда среди входных объектов есть только контуры водоёмов и не более одного линейного русла, слияний не возникает.",
+        "expect": [
+          {
+            "match": {"event": "CONFLUENCE.AREAS.OK"},
+            "min": 1
+          },
+          {
+            "none": {"event": "CONFLUENCE.AREAS.BAD"}
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Вход русла в водоём находится и публикуется как запись enters_waterbody.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.LINKS",
+              "detail.has_enters": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "Куски одной реки склеиваются с учётом нормализованного имени, а два русла вокруг острова остаются отдельными линиями.",
+    "source": "README.md, раздел про склейку рек; описание merge_by_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "«River Loddon» и «The Loddon» с разрывом меньше 150 м склеиваются в одну линию из двух кусков.",
+        "expect": [
+          {
+            "match": {
+              "event": "MERGE.ALIAS",
+              "detail.merged_one": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Четыре куска разветвлённой реки вокруг острова дают две линии, а не одну перемешанную.",
+        "expect": [
+          {
+            "match": {
+              "event": "MERGE.ISLAND",
+              "detail.two_lines": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "Петля признаётся только при отношении длины к разрыву не меньше 3, повороте не меньше 180° и площади кольца не меньше 0.05·gap²; положение участка относительно петли задаётся допустимым site_position.",
+    "source": "README.md, строка про петлю/излучину; описание _detect_loop и _site_position",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Обнаруженная петля удовлетворяет всем трём порогам.",
+        "expect": [
+          {
+            "match": {"event": "LOOP.DETECTED"},
+            "min": 1
+          },
+          {
+            "none": {"event": "LOOP.BAD"}
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У обнаруженной петли site_position принадлежит множеству inside / outside_convex / outside_concave.",
+        "expect": [
+          {
+            "match": {"event": "LOOP.POS.OK"},
+            "min": 1
+          },
+          {
+            "none": {"event": "LOOP.POS.BAD"}
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0015": {
+    "text": "Пустой ответ Overpass принимается только тогда, когда его подтвердили все зеркала; ошибка одних зеркал при пустом ответе другого не должна выглядеть как подтверждённое отсутствие воды.",
+    "source": "описание _ask: «Пустой ответ принимается только после того, как его дали все зеркала»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если два зеркала недоступны, а третье вернуло пустой список, пустой результат не принимается как ответ.",
+        "expect": [
+          {
+            "none": {"event": "ASK.PARTIAL_EMPTY"}
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0016": {
+    "text": "Приливность без тега и без широкой выгрузки остаётся null с записанной причиной, а широкая выгрузка позволяет определить её по таблице известных границ.",
+    "source": "README.md, строка «Приливность»; описание _resolve_tidal_by_reach",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Без широкой выгрузки для реки из таблицы приливности записывается причина no_wide_payload.",
+        "expect": [
+          {
+            "match": {
+              "event": "TIDAL.NO_WIDE",
+              "detail.no_wide_reason": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "С широкой выгрузкой участок ниже границы получает tidal=true с источником known_limit.",
+        "expect": [
+          {
+            "match": {
+              "event": "TIDAL.WIDE",
+              "detail.known_limit_resolved": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0017": {
+    "text": "Сборка пакета создаёт каталог участка с site_pack.json, схемой, розой 24 гор, профилем горизонта и отмывкой рельефа.",
+    "source": "README.md, раздел «Что делает»; описание build_pack",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После build_pack существуют site_pack.json, schema/site_pack-1.json, figures/rose24.svg, figures/horizon.svg и figures/hillshade_macro.png.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILT",
+              "detail.catalog_complete": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0018": {
+    "text": "Аналитическая доля воды по полигонам даёт положительную долю именно в том секторе кольца, где расположен водоём.",
+    "source": "docs/calc/water_share.md, раздел «Как считается теперь»; описание sector_water_share",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для одного квадратного пруда внутри одного сектора кольца ненулевой оказывается ровно одна доля сектора.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.SHARE",
+              "detail.shape_ok": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0019": {
+    "text": "Поля с эвристикой сохраняют парную уверенность в пользовательском объекте: flow_chosen вместе с flow_confidence и поля water_mouth вместе с closure_confidence.",
+    "source": "docs/calc/invariants.md, I-10; README.md, раздел про водные врата и течение",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "to_objects сохраняет confidence для водных врат и для выбранного направления течения.",
+        "expect": [
+          {
+            "match": {"event": "WATER.CONFIDENCE"},
+            "min": 1
+          },
+          {
+            "none": {"event": "WATER.CONFIDENCE.BAD"}
+          }
+        ]
+      }
+    ]
+  }
+}

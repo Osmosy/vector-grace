@@ -1,0 +1,36 @@
+{
+ "case": "0a98be6",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": false,
+ "notes": [
+  "PROBE.LIMIT: {\"limit\": 100000}",
+  "REQ-0001#C2: ожидалось ≥1 записей {\"event\": \"LOOP.CHECK\", \"detail.ratio_gte3\": true, \"detail.is_loop\": false}, найдено 0",
+  "REQ-0002#C1: найдено 1534 записей, которых быть не должно: {\"event\": \"SAME_MOUNTAIN.CHECK\", \"detail.same\": true, \"detail.reason_in_enum\": false}",
+  "REQ-0002#C3: ожидалось ≥1 записей {\"event\": \"SAME_MOUNTAIN.CHECK\", \"detail.reason_in\": [\"короткий кусок\", \"касательная\"], \"detail.flow_confidence\": \"low\"}, найдено 0",
+  "REQ-0004#C2: найдено 13 записей, которых быть не должно: {\"event\": \"CONFLUENCE.DEDUP\", \"detail.pairs_unique\": false}",
+  "REQ-0007#C1: найдено 21 записей, которых быть не должно: {\"event\": \"ONE_ENTRY.CHECK\", \"detail.duplicates\": {\"gt\": 0}}",
+  "REQ-0007#C2: найдено 11068 записей, которых быть не должно: {\"event\": \"ONE_ENTRY.GROUP\", \"detail.pieces_ok\": false}",
+  "REQ-0008#C1: найдено 630 записей, которых быть не должно: {\"event\": \"CHAIN.CHECK\", \"detail.forward_gte_backward\": false}",
+  "REQ-0008#C2: найдено 7715 записей, которых быть не должно: {\"event\": \"WINDOW.CHECK\", \"detail.within_window\": false}",
+  "REQ-0010#C1: ожидалось ≥1 записей {\"event\": \"ASK.CHECK\", \"detail.scenario\": \"first_nonempty\", \"detail.returned_nonempty\": true, \"detail.mirrors_tried\": 1}, найдено 0",
+  "REQ-0010#C2: ожидалось ≥1 записей {\"event\": \"ASK.CHECK\", \"detail.scenario\": \"all_empty\", \"detail.returned_empty\": true, \"detail.mirrors_tried_gte_all\": true}, найдено 0"
+ ],
+ "notes_by_turn": [
+  21,
+  1,
+  11
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 269761,
+  "completion_tokens": 42494
+ },
+ "seconds": 2791
+}

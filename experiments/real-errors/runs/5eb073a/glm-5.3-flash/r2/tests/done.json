@@ -1,0 +1,30 @@
+{
+ "case": "5eb073a",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_bend_inner_when_site_inside_curve: упал (AssertionError)",
+  "test_dem_measured_clears_reason: упал (AssertionError)",
+  "test_flow_dem_conflict_is_rule_4_low: упал (AssertionError)",
+  "test_merge_direction_follows_osm_majority: упал (AssertionError)",
+  "test_mouth_hill_height_is_profile_maximum_not_last_point: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  7,
+  5,
+  5
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 306745,
+  "completion_tokens": 67397
+ },
+ "seconds": 819
+}

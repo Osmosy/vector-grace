@@ -1,0 +1,26 @@
+{
+ "case": "8c4de7d",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_nearest_distance_is_to_whole_river_not_random_piece: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  3,
+  1,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 106054,
+  "completion_tokens": 25509
+ },
+ "seconds": 437
+}

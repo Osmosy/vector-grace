@@ -1,0 +1,4 @@
+{
+  "test_to_objects_preserves_flow_decision": "water_pack.to_objects не переносит flow_chosen, flow_rule и flow_confidence из WaterMetrics в WaterObject, хотя README обещает эти поля в пакете ('в пакете flow_chosen, flow_rule, flow_confidence'), а валидатор I-08/I-10 проверяет именно их в элементах water. Решение о направлении течения теряется при сборке пакета.",
+  "test_to_objects_preserves_mouth_cap_flags": "water_pack.to_objects строит WaterMouth только из mountain/closure_index/width_m/left_hill_m/right_hill_m и теряет width_capped, capped_sides и closure_reason. README и docs/calc/water_mouth.md п.6 обещают width_capped и причину flat_valley в пакете; без этих полей инварианты I-04 и I-12 физически не могут сработать на собранном пакете."
+}

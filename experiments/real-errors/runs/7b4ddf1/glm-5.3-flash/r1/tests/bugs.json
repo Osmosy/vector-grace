@@ -1,0 +1,5 @@
+{
+  "test_tidal_tag_found_via_alias_name": "water._resolve_tidal_by_tags сравнивает имена кусков с именем записи точным совпадением строк (feature.name != metric.name), без hydronym.normalize_name. Река, склеенная из кусков «River Loddon» и «The Loddon», не находит свой тег tidal, если отображаемое имя взято от куска с другим вариантом имени, — приливность остаётся null, хотя тег OSM есть, а README обещает «тег OSM tidal» для воды у участка.",
+  "test_validate_i05_loop_needs_turn_and_area_together": "validate.py I-05 требует провала ОБОИХ условий (turn_deg < 180 И area_k < 0.05), чтобы назвать запись петлёй нарушением. README определяет петлю как ratio ≥ 3 ВМЕСТЕ с поворотом ≥ 180° и площадью кольца: запись с turn_deg 90 и достаточной площадью проходит валидацию как петля, хотя по определению петлёй не является.",
+  "test_validate_i05_loop_without_turn_field": "Та же причина: I-05 пропускает запись «петля» без поля turn_deg — критерий поворота не проверен, а не выполнен."
+}

@@ -1,0 +1,296 @@
+{
+  "REQ-0001": {
+    "text": "Солнечные полудни считаются по NOAA без сети: высота и азимут лежат в допустимых пределах, для Лондона полуденное солнце на юге с ожидаемыми высотами, для Сиднея на севере с ожидаемыми высотами; число дней с полуденным солнцем на севере и юге и распределение по 8 сторонам согласованы.",
+    "source": "src/geosite/sun.py (position, noons, noon_side); docs/calc/sun.md H2; tests/test_sun.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Каждая посчитанная строка полудня имеет корректные высоту, азимут, гору и 8-сторону.",
+        "expect": [
+          {"match": {"event": "SUN.NOON_ROW", "detail.valid": true}, "min": 1},
+          {"none": {"event": "SUN.NOON_ROW", "detail.valid": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Вызов noons возвращает три события: два солнцестояния и равноденствие.",
+        "expect": [
+          {"match": {"event": "SUN.NOONS", "detail.has_three": true}, "min": 1},
+          {"match": {"event": "SUN.NOONS", "detail.valid": true}, "min": 1},
+          {"none": {"event": "SUN.NOONS", "detail.valid": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "В Лондоне в июньское солнцестояние полдень на юге, высота около 62 градусов.",
+        "expect": [
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "london", "detail.event": "june_solstice", "detail.side8": "S"}, "min": 1},
+          {"none": {"event": "SUN.NOON_ROW", "detail.city": "london", "detail.event": "june_solstice", "detail.side8": {"ne": "S"}}},
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "london", "detail.event": "june_solstice", "detail.altitude_deg": {"gt": 60}}, "min": 1},
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "london", "detail.event": "june_solstice", "detail.altitude_deg": {"lt": 64}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "В Лондоне в декабрьское солнцестояние полдень на юге, высота около 15 градусов.",
+        "expect": [
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "london", "detail.event": "december_solstice", "detail.side8": "S"}, "min": 1},
+          {"none": {"event": "SUN.NOON_ROW", "detail.city": "london", "detail.event": "december_solstice", "detail.side8": {"ne": "S"}}},
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "london", "detail.event": "december_solstice", "detail.altitude_deg": {"gt": 14}}, "min": 1},
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "london", "detail.event": "december_solstice", "detail.altitude_deg": {"lt": 17}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "В Сиднее полуденное солнце на севере: в июне около 33 градусов, в декабре около 80 градусов.",
+        "expect": [
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "sydney", "detail.event": "june_solstice", "detail.side8": "N"}, "min": 1},
+          {"none": {"event": "SUN.NOON_ROW", "detail.city": "sydney", "detail.event": "june_solstice", "detail.side8": {"ne": "N"}}},
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "sydney", "detail.event": "june_solstice", "detail.altitude_deg": {"gt": 31}}, "min": 1},
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "sydney", "detail.event": "june_solstice", "detail.altitude_deg": {"lt": 35}}, "min": 1},
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "sydney", "detail.event": "december_solstice", "detail.side8": "N"}, "min": 1},
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "sydney", "detail.event": "december_solstice", "detail.altitude_deg": {"gt": 78}}, "min": 1},
+          {"match": {"event": "SUN.NOON_ROW", "detail.city": "sydney", "detail.event": "december_solstice", "detail.altitude_deg": {"lt": 81}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "Счёт дней полуденного солнца: у Лондона 0/365, у Сиднея 365/0, у Сингапура обе стороны представлены и различие умеренное.",
+        "expect": [
+          {"match": {"event": "SUN.NOON_SIDE", "detail.city": "london", "detail.days_north": 0, "detail.days_south": 365}, "min": 1},
+          {"match": {"event": "SUN.NOON_SIDE", "detail.city": "sydney", "detail.days_north": 365, "detail.days_south": 0}, "min": 1},
+          {"match": {"event": "SUN.NOON_SIDE", "detail.city": "singapore", "detail.days_north": {"gt": 150}, "detail.days_south": {"gt": 150}, "detail.balance_ok": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C7",
+        "text": "Выбранная сторона полудня является максимумом распределения, а сумма дней по сторонам равна числу дней.",
+        "expect": [
+          {"match": {"event": "SUN.NOON_SIDE", "detail.valid": true}, "min": 1},
+          {"none": {"event": "SUN.NOON_SIDE", "detail.valid": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Вспомогательные величины солнечного расчёта: сторона света по азимуту определяется однозначно, момент истинного полудня по UTC конечен и сдвигается по долготе с правильным знаком.",
+    "source": "src/geosite/sun.py (side8, solar_noon_hour); docs/calc/sun.md H2",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "side8 возвращает имя одного из восьми секторов, соответствующее азимуту.",
+        "expect": [
+          {"match": {"event": "SUN.SIDE8", "detail.valid": true}, "min": 1},
+          {"none": {"event": "SUN.SIDE8", "detail.valid": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "solar_noon_hour конечен, лежит около 12 − lon/15 часов UTC и правильно сдвигается для восточной и западной долготы.",
+        "expect": [
+          {"match": {"event": "SUN.NOON_TIME", "detail.finite": true}, "min": 1},
+          {"none": {"event": "SUN.NOON_TIME", "detail.finite": false}},
+          {"match": {"event": "SUN.NOON_TIME", "detail.abs_error_hours": {"lt": 0.6}}, "min": 1},
+          {"none": {"event": "SUN.NOON_TIME", "detail.shift_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Профиль горизонта строится по азимутальным бинам как максимальный угол возвышения рельефа; пустоты DEM (NaN) пропускаются, направление на восток соответствует восточной оси сетки, число бинов по умолчанию/при bins=72 равно 72.",
+    "source": "src/geosite/sun.py (horizon_profile); docs/calc/sun.md H2",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Профиль горизонта непуст, все его значения конечны.",
+        "expect": [
+          {"match": {"event": "SUN.HORIZON", "detail.nonempty": true, "detail.all_finite": true}, "min": 1},
+          {"none": {"event": "SUN.HORIZON", "detail.all_finite": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Профиль с 72 бинами содержит 72 значения.",
+        "expect": [
+          {"match": {"event": "SUN.HORIZON", "detail.n_bins": 72}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Стена на востоке поднимает восточный бин и не поднимает западный.",
+        "expect": [
+          {"match": {"event": "SUN.HORIZON", "detail.east_gt2": true, "detail.west_zero": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "NaN-участки DEM не дают бесконечных или NaN значений профиля.",
+        "expect": [
+          {"match": {"event": "SUN.HORIZON", "detail.grid_has_nan": true, "detail.all_finite": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Если все точки рельефа ниже участка, максимальный угол горизонта должен быть отрицательным, а не подменяться нулём.",
+        "expect": [
+          {"match": {"event": "SUN.HORIZON", "detail.terrain_all_below": true}, "min": 1},
+          {"none": {"event": "SUN.HORIZON", "detail.terrain_all_below": true, "detail.max_lt_zero": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Годовое прямое солнечное освещение считается по 8 секторам с учётом профиля горизонта; без DEM рельеф не мешает, blocked_hours=0 и dem_layer=null; положительный профиль отнимает соответствующие часы; сумма видимых и заблокированных часов согласуется с астрономическим total_hours.",
+    "source": "src/geosite/sun.py (illumination); docs/calc/sun.md H2",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В каждом результате восемь секторов, часы неотрицательны и баланс видимых, заблокированных и полных часов соблюдён.",
+        "expect": [
+          {"match": {"event": "SUN.ILLUM", "detail.valid": true}, "min": 1},
+          {"none": {"event": "SUN.ILLUM", "detail.valid": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Без профиля DEM горизонт не применяется: dem_layer отсутствует, blocked_hours=0, астрономических часов больше 4000.",
+        "expect": [
+          {"match": {"event": "SUN.ILLUM", "detail.profile_kind": "none", "detail.dem_is_none": true, "detail.blocked_zero": true, "detail.total_gt4000": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Нулевой профиль не блокирует солнце и даёт более 4000 астрономических часов.",
+        "expect": [
+          {"match": {"event": "SUN.ILLUM", "detail.profile_kind": "zero", "detail.blocked_zero": true, "detail.total_gt4000": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Профиль, закрывающий весь небосвод, блокирует практически все часы выше горизонта.",
+        "expect": [
+          {"match": {"event": "SUN.ILLUM", "detail.profile_kind": "high", "detail.visible_sum_lt1": true, "detail.blocked_gt4000": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Блок sun пакета содержит полудни, сторону полудня, счёт дней и освещённость; без DEM освещённость имеет dem_layer=null; при переданном профиле DEM слой горизонта сохраняется в результате.",
+    "source": "src/geosite/sun.py (block); docs/calc/sun.md H2; tests/test_sun.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат block содержит обязательные поля, три полудня и согласованный счёт дней.",
+        "expect": [
+          {"match": {"event": "SUN.BLOCK", "detail.has_required": true, "detail.noons_three": true, "detail.days_sum_365": true}, "min": 1},
+          {"none": {"event": "SUN.BLOCK", "detail.has_required": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для Сиднея без DEM полдень на севере, дней с южным полуднем нет, слой горизонта null.",
+        "expect": [
+          {"match": {"event": "SUN.BLOCK", "detail.city": "sydney", "detail.side8": "N", "detail.days_south": 0, "detail.illum_dem_none": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При переданном DEM-профиле с указанным слоем dsm_smoothed он отражается в illumination.dem_layer.",
+        "expect": [
+          {"match": {"event": "SUN.BLOCK", "detail.city": "london", "detail.illum_dem": "dsm_smoothed"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Сборка пакета пишет site_pack.json со схемой site_pack/2 и 24 секторами, а также схемы figures/rose24.svg и figures/horizon.svg.",
+    "source": "README.md (Что делает, Использование); tests/test_pack.py (test_pack_roundtrip)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Записанный site_pack.json имеет схему site_pack/2 и ровно 24 сектора.",
+        "expect": [
+          {"match": {"event": "PACK.BUILD", "detail.schema_ok": true, "detail.sectors24": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Пакет и обе обещанные схемы роза/горизонт существуют на диске.",
+        "expect": [
+          {"match": {"event": "PACK.BUILD", "detail.site_pack_exists": true, "detail.rose_exists": true, "detail.horizon_exists": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Блок algo пакета содержит версии, совпадающие с ALGO модулей кода (I-11).",
+    "source": "docs/calc/invariants.md I-11; tests/test_pack.py (test_algo_is_built_from_module_versions)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "algo в записанном пакете совпадает с ALGO модуля geosite.pack.",
+        "expect": [
+          {"match": {"event": "PACK.BUILD", "detail.algo_ok": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Поля с эвристикой сопровождаются парной уверенностью: flow_chosen — flow_confidence, water_mouth.closure_index и enclosure — closure_confidence (I-10).",
+    "source": "docs/calc/invariants.md I-10; tests/test_pack.py (test_mouth_confidence_reaches_pack)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У водных врат с closure_index/enclosure присутствует closure_confidence.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.pair_ok": true}, "min": 1},
+          {"none": {"event": "WATER.MOUTH", "detail.pair_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У выбранного направления течения present flow_confidence.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW", "detail.pair_ok": true}, "min": 1},
+          {"none": {"event": "WATER.FLOW", "detail.pair_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Геоданные не присваивают имена школ и духов: блок sun и пакет используют нейтральные стороны back/front/left/right и не содержат названий 青龍/白虎/玄武/朱雀, dragon, tiger, фэншуй.",
+    "source": "docs/calc/sun.md H4; src/geosite/sun.py; tests/test_pack.py; tests/test_sun.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат sun.block свободен от школьных имён и толкований.",
+        "expect": [
+          {"match": {"event": "SUN.BLOCK", "detail.school_free": true}, "min": 1},
+          {"none": {"event": "SUN.BLOCK", "detail.school_free": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "В пакете four_spirits использует нейтральные имена и не содержит старых dragon/tiger/tortoise/bird.",
+        "expect": [
+          {"match": {"event": "PACK.BUILD", "detail.neutral_spirit_names": true}, "min": 1},
+          {"none": {"event": "PACK.BUILD", "detail.neutral_spirit_names": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "I-07a: видимое линейное русло ближе 3 км, не петля, с длиной в круге 2 км не меньше 500 м и углом между входом и выходом не меньше 30°, не может иметь одинаковые in_mountain и out_mountain.",
+    "source": "docs/calc/invariants.md I-07а",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Среди проверенных водных объектов нет нарушения I-07a.",
+        "expect": [
+          {"match": {"event": "WATER.I07", "detail.checked": true}, "min": 1},
+          {"none": {"event": "WATER.I07", "detail.violation": true}}
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "test_length_2km_counts_only_part_of_segment_inside_circle": "length_2km_m считается через _coverage_m: учитывается весь отрезок, если его середина внутри круга 2 км, а не только часть отрезка внутри круга",
+  "test_relation_multipolygon_is_not_capped_at_eight": "_assemble_relation молча обрезает отношение-мультиполигон до 8 полигонов (limit=8), хотя отношение должно собираться целиком",
+  "test_site_on_island_is_not_inside_water": "_measure_waterbody проверяет site_inside только по внешнему кольцу и игнорирует holes, поэтому точка на острове внутри озера считается находящейся внутри воды",
+  "test_river_ending_on_island_does_not_link_to_lake": "find_waterbody_links строит Polygon без holes, поэтому русло внутри острова-дыры ошибочно считается входящим в водоём",
+  "test_water_mouth_profile_uses_local_flow_at_exit": "measure_feature передаёт в _water_mouth ближайшую к участку вершину русла вместо направления локального участка у точки выхода, поэтому профиль строится не поперёк течения в устье",
+  "test_outflow_visibility_starts_at_site": "measure_feature вызывает _line_of_sight от np.zeros(2) вместо site_xy, поэтому прямая видимость считается не из точки участка",
+  "test_tidal_reach_resolution_sets_flow_rule_two": "_resolve_tidal_by_reach меняет tidal на true уже после выбора правила течения и не обновляет flow_rule, поэтому приливная река остаётся с правилом 5 вместо 2",
+  "test_empty_overpass_response_requires_all_mirrors_empty": "_ask возвращает пустой ответ, если его дало хотя бы одно зеркало, даже когда другие зеркала недоступны; обещано принимать пустоту только после подтверждения всеми зеркалами",
+  "test_loop_reports_minimum_gap_between_reaches": "_detect_loop сортирует кандидатов по убыванию ratio и выбирает максимальный ratio, хотя требованием является минимальный разрыв между частями русла, разнесёнными по длине не менее 1.5 км",
+  "test_nearest_azimuth_uses_nearest_point_on_segment": "measure_feature берёт азимут по первой вершине ближайшего сегмента (pts[nearest_seg]), а не по ближайшей точке проекции на сегмент",
+  "test_tidal_tag_resolution_uses_normalized_river_name": "_resolve_tidal_by_tags сравнивает feature.name и metric.name точно, без нормализации, поэтому тег tidal у «The Alpha» не находится для склеенной реки «River Alpha»"
+}

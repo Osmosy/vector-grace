@@ -1,0 +1,22 @@
+{
+ "case": "head-sun",
+ "model": "deepseek-v4.1-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [],
+ "notes_by_turn": [
+  4,
+  0
+ ],
+ "finish": [
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 55841,
+  "completion_tokens": 80686
+ },
+ "seconds": 484
+}

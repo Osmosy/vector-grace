@@ -1,0 +1,28 @@
+{
+ "case": "b1f7568",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0004#C4: ожидалось ≥1 записей {\"event\": \"WATER.LOOP\", \"detail.none\": true, \"detail.near_points\": 0}, найдено 0",
+  "REQ-0007#C1: ожидалось ≥1 записей {\"event\": \"WATER.TIDAL\", \"detail.scenario\": \"no_wide\", \"detail.tidal_null\": true, \"detail.tidal_reason\": \"no_wide_payload\"}, найдено 0",
+  "REQ-0007#C2: ожидалось ≥1 записей {\"event\": \"WATER.TIDAL\", \"detail.scenario\": \"with_wide\", \"detail.tidal\": true, \"detail.tidal_source\": \"known_limit\", \"detail.tidal_reason_null\": true}, найдено 0"
+ ],
+ "notes_by_turn": [
+  16,
+  21,
+  3
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 253710,
+  "completion_tokens": 46307
+ },
+ "seconds": 1308
+}

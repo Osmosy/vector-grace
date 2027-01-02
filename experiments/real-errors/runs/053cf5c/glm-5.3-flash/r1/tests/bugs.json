@@ -1,0 +1,4 @@
+{
+  "test_river_at_zero_distance_is_kept": "pack.trim_water: порог проверяется как `item.nearest_m or 1e9`, поэтому честное расстояние 0 м (участок стоит на берегу реки) превращается в «очень далеко» и река выбрасывается из пакета. Нужно `1e9 if item.nearest_m is None else item.nearest_m`",
+  "test_tidal_evidence_when_coast_found_in_wide_ring": "sea.detect: признак tidal по docs/calc/sea.md добавляется «только если берег в 15 км», но код проверяет `coast_m is not None and coast_m <= 15000` — то есть фактически требует берег в 8-км выборке и полностью игнорирует coast_wide_m (расширенный запрос до 15 км, который вызывающий код в cli._measure_water специально делает и передаёт). Когда берег найден только расширенным запросом (coast_m=None, coast_wide_m=14 км), приливная вода не попадает в evidence, хотя по документации обязана"
+}

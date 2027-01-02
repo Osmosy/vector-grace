@@ -1,0 +1,254 @@
+{
+  "REQ-0001": {
+    "text": "Вода, помеченная как culvert/covered/underground, должна распознаваться как скрытая и в измеренном результате получать kind=culvert; обычная поверхностная вода скрытой не считается.",
+    "source": "README.md, раздел «Вода», строка «Скрытая вода»; water.py: is_hidden",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат проверки скрытости совпадает с тегами: tunnel=culvert, covered=yes/culvert или location=underground дают True, обычная вода — False.",
+        "expect": [
+          {"match": {"event": "WATER.HIDDEN", "detail.agrees": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.HIDDEN", "detail.agrees": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Измеренная скрытая вода имеет kind=culvert.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": {"eq": "ProbeHidden"}, "detail.hidden_kind_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.hidden_kind_ok": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Куски одной именованной реки сначала склеиваются по имени; близкие концы соединяются, далёкие и анонимные куски не соединяются, разные названия не смешиваются. Поле ways должно считать способы, вошедшие в каждую линию.",
+    "source": "README.md, раздел «Вода»; water.py: merge_by_name; смысл поля MergedLine.ways",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Число линий после склейки соответствует числу связных групп кусков для каждого именованного водотока; анонимные куски остаются раздельными.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.component_count_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.MERGE", "detail.component_count_ok": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Сумма ways по линиям одной группы равна числу исходных кусков этой группы.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.ways_sum_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.MERGE", "detail.ways_sum_ok": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "measure_water сначала склеивает куски одной реки и выдаёт одну запись измерения для этой реки.",
+        "expect": [
+          {"match": {"event": "WATER.ITEM", "detail.name": {"eq": "ProbeSplitRiver"}, "detail.duplicate_name": {"eq": false}}, "min": 1},
+          {"none": {"event": "WATER.ITEM", "detail.name": {"eq": "ProbeSplitRiver"}, "detail.duplicate_name": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Ближайшее расстояние до воды измеряется до ломаной русла в метрах.",
+    "source": "README.md, таблица «Что считается по каждой воде», строка «Ближайшее расстояние»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "nearest_m совпадает с независимо посчитанным расстоянием от участка до ближайшего отрезка ломаной с точностью до округления 0.1 м.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.nearest_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.nearest_ok": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Вход и выход воды из круга 2 км определяются пересечениями русла с окружностью и переводятся в горы; направление определяется выбранным течением.",
+    "source": "README.md, таблица воды, строка «來水 / 去水»; water.py: _crossings_with_circle",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Функция пересечения ломаной с окружностью возвращает все точки пересечения, включая случай, когда оба конца отрезка снаружи, а сам отрезок пересекает круг.",
+        "expect": [
+          {"match": {"event": "WATER.CROSSING", "detail.chord_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.CROSSING", "detail.chord_ok": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "in_mountain и out_mountain совпадают с горами первых и последних пересечений русла с кругом 2 км с учётом направления течения.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.az_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.az_ok": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Измеряются радиус кривизны и сторона участка относительно центра кривизны: inner внутри изгиба, outer снаружи; модуль не выносит оценок вида «нефритовый пояс» или «обратный лук».",
+    "source": "README.md, таблица воды, строка «Обнимает или отворачивается»; water.py, docstring модуля",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Радиус кривизны и метка inner/outer совпадают с независимо построенной окружностью через соседние вершины у ближайшего участка.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": {"eq": "ProbeBendInner"}, "detail.bend_calc_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.bend_calc_ok": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Поле bend принимает только допустимые измерительные значения inner/outer/None и не содержит оценочных ярлыков.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.bend_allowed": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.bend_allowed": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Прямой участок у участка определяется радиусом кривизны больше 5 км (или отсутствием кривизны для прямой).",
+    "source": "README.md, таблица воды, строка «Прямой участок у участка»; WaterMetrics.straight_at_site",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При расстоянии до воды менее 2 км straight_at_site истинно тогда и только тогда, когда радиус отсутствует или больше 5000 м.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.straight_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.straight_ok": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Слияния — это пересечения разных водотоков; для каждого указываются расстояние от участка и гора, а в measure_water слияния прикрепляются к обоим измеренным водотокам.",
+    "source": "README.md, таблица воды, строка «Слияния»; water.py: find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "find_confluences находит пересечение двух разных водотоков, возвращает запись для обоих и указывает корректные расстояние и гору; записи симметричны.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE", "detail.probe_conf_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.CONFLUENCE", "detail.probe_conf_ok": {"eq": false}}},
+          {"none": {"event": "WATER.CONFLUENCE", "detail.sym_ok": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "После measure_water слияние присутствует в измерениях обоих участвующих водотоков.",
+        "expect": [
+          {"match": {"event": "WATER.ITEM", "detail.name": {"eq": "ProbeConfA"}, "detail.has_confluence": {"eq": true}}, "min": 1},
+          {"match": {"event": "WATER.ITEM", "detail.name": {"eq": "ProbeConfB"}, "detail.has_confluence": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.ITEM", "detail.name": {"eq": "ProbeConfA"}, "detail.has_confluence": {"eq": false}}},
+          {"none": {"event": "WATER.ITEM", "detail.name": {"eq": "ProbeConfB"}, "detail.has_confluence": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Водные врата измеряются там, где вода уходит из круга 8 км: ширина долины поперёк течения, высоты бортов и closure_index = 1 − ширина/4 км.",
+    "source": "README.md, таблица воды, строки «Водные врата» и описание closure_index; water.py: _water_mouth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При выходе воды из круга измеряются неотрицательная ширина долины и неотрицательные высоты бортов; water_mouth присутствует в результате.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": {"eq": "ProbeGate"}, "detail.mouth_present": {"eq": true}}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.width_nonneg": {"eq": true}}, "min": 1},
+          {"match": {"event": "WATER.MOUTH", "detail.hills_nonneg": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.MOUTH", "detail.width_nonneg": {"eq": false}}},
+          {"none": {"event": "WATER.MOUTH", "detail.hills_nonneg": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "closure_index равен 1 − width_m / 4000 с точностью до округления.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH"}, "min": 1},
+          {"none": {"event": "WATER.MOUTH", "detail.closure_formula_ok": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Видимость ухода воды — прямая видимость по рельефу из самого участка с высотой глаза 2 м.",
+    "source": "README.md, таблица воды, строка «Видимость ухода воды»; water.py: _line_of_sight",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При наличии валидного плоского рельефа и вычисленных водных врат outflow_visible должно быть булевым и на плоской местности истинным, а не отсутствовать из-за неверной точки старта.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": {"eq": "ProbeGate"}, "detail.visibility_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.name": {"eq": "ProbeGate"}, "detail.bad_visibility": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Излучина определяется минимальным разрывом между двумя частями русла, разнесёнными по длине не менее чем на 1.5 км; указывается, лежит ли участок внутри петли.",
+    "source": "README.md, таблица воды, строка «Излучина»; water.py: _detect_loop",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На U-образном русле вокруг участка возвращается петля с along_m не менее 1500 м, положительным разрывом, согласованным ratio и site_inside=True.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.site_inside": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.LOOP", "detail.loop_rules_ok": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Соглашение OSM ↔ рельеф — доля кусков реки, где порядок отрисовки OSM идёт вниз по рельефу хотя бы на заданный перепад.",
+    "source": "README.md, таблица воды, строка «Соглашение OSM ↔ рельеф»; water.py: flow_convention_share",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Доля совпавших кусков совпадает с независимым подсчётом по концам кусков и высотам рельефа.",
+        "expect": [
+          {"match": {"event": "WATER.FLOW_SHARE", "detail.share_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.FLOW_SHARE", "detail.share_ok": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Поле flow_agree означает согласие направления, полученного по рельефу, с направлением OSM для этого водотока; flow_dem_dir соответствует знаку наклона рельефа.",
+    "source": "Смысл полей WaterMetrics flow_dem_dir, flow_osm_dir, flow_agree, dem_slope_m_per_km",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если flow_dem_dir и flow_osm_dir присутствуют, flow_agree истинно тогда и только тогда, когда они равны.",
+        "expect": [
+          {"match": {"event": "WATER.ITEM", "detail.name": {"eq": "ProbeFlowTarget"}}, "min": 1},
+          {"none": {"event": "WATER.ITEM", "detail.name": {"eq": "ProbeFlowTarget"}, "detail.bad_flow_agree": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При отрицательном наклоне рельефа flow_dem_dir направлен к концу линии, при положительном — к началу.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.name": {"eq": "ProbeFlowTarget"}, "detail.dem_flow_sign_ok": {"eq": true}}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.dem_flow_sign_ok": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "HydroRIVERS не подключён, поэтому у крупных рек поле order отсутствует (None), пакет не притворяется, что порядок реки определён.",
+    "source": "README.md, раздел «Чего пока нет и почему»; WaterMetrics.order",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В измеренных результатах order не заполнен.",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.order_present": {"eq": false}}, "min": 1},
+          {"none": {"event": "WATER.FEATURE", "detail.order_present": {"eq": true}}}
+        ]
+      }
+    ]
+  }
+}

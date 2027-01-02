@@ -1,0 +1,232 @@
+{
+  "REQ-0001": {
+    "text": "Инвариант I-04: если у водных врат обе стороны упёрлись в предел замера (capped_sides >= 2), closure_index обязан быть null. Валидатор обязан помечать нарушение кодом I-04.",
+    "source": "docs/calc/water_mouth.md п.6; README.md (Вода, водные врата); src/geosite/validate.py CODES I-04",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У water_mouth с capped_sides >= 2 и заданным closure_index, у которого нет флага width_capped=true, валидатор выдаёт I-04 (правило п.6 привязано к capped_sides, а не к флагу).",
+        "expect": [
+          {"none": {"event": "VALIDATE.I04GAP", "detail.flagged": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Испорченный пакет: water_mouth с width_capped=true, capped_sides=2 и заданным closure_index даёт нарушение I-04.",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-04"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Инвариант I-05: петля признаётся только при ratio >= 3 И site_inside=true; иначе это bend_kind: bend. Нарушение любого из двух условий обязано попадать в I-05.",
+    "source": "README.md (Вода, Петля или изгиб); src/geosite/validate.py CODES I-05",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Объект воды с loop, у которого ratio >= 3, но site_inside=false (по README это не петля, а изгиб), помечается кодом I-05.",
+        "expect": [
+          {"none": {"event": "VALIDATE.I05GAP", "detail.flagged": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "loop с ratio < 3 помечается кодом I-05.",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-05"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "closure_index монотонно лежит в [0, 1): значение 1.0 недостижимо по формуле enclosure/(1+enclosure) и не может быть корректным.",
+    "source": "docs/calc/water_mouth.md п.5",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "water_mouth с closure_index >= 1.0 помечается нарушением (I-03); записей с closure_index >= 1.0 без пометки быть не должно.",
+        "expect": [
+          {"none": {"event": "VALIDATE.CLOSURE1", "detail.flagged": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "В пакете для каждой воды присутствуют выбранные направление течения и его обоснование: flow_chosen, flow_rule, flow_confidence.",
+    "source": "README.md (Вода, Направление течения); src/geosite/validate.py I-08",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "WaterObject, собранный to_objects из измерений с заданными flow_chosen / flow_rule / flow_confidence, сохраняет все три значения; ни одно не теряется.",
+        "expect": [
+          {"none": {"event": "WATER.FLOW", "detail.lost": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Водный объект в пакете несёт полные данные замера врат: width_capped, capped_sides, closure_reason (например flat_valley) и closure_confidence.",
+    "source": "README.md (Вода, водные врата); docs/calc/water_mouth.md п.6-7",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "WaterMouth, собранный to_objects из water_mouth с заполненными width_capped / capped_sides / closure_reason / closure_confidence, сохраняет все эти поля; ни одно не теряется.",
+        "expect": [
+          {"none": {"event": "WATER.MOUTH", "detail.lost_any": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Модуль только измеряет и не переписывает факты: kind водного объекта не подменяется молча; скрытая вода доходит до пакета как kind: culvert.",
+    "source": "README.md (модуль только измеряет; Скрытая вода kind: culvert); src/geosite/water_pack.py to_objects",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "to_objects не меняет kind ни при каком входном значении.",
+        "expect": [
+          {"none": {"event": "WATER.KIND", "detail.changed": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Скрытая вода (kind: culvert) доходит до пакета с тем же kind: culvert.",
+        "expect": [
+          {"match": {"event": "WATER.KIND", "detail.in": "culvert", "detail.changed": {"eq": false}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "water_mask: растр воды по сетке рельефа — залитые водоёмы и расширенные линии водотоков дают отмеченные пиксели; при отсутствии объектов растр пуст.",
+    "source": "src/geosite/water_pack.py water_mask (docstring)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пустой список объектов не даёт ни одного отмеченного пикселя.",
+        "expect": [
+          {"match": {"event": "WATER.MASK", "detail.empty": {"eq": true}, "detail.any_water": {"eq": false}}, "min": 1},
+          {"none": {"event": "WATER.MASK", "detail.empty": {"eq": true}, "detail.any_water": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Водный объект (полигон водоёма и линия водотока) даёт хотя бы один отмеченный пиксель.",
+        "expect": [
+          {"match": {"event": "WATER.MASK", "detail.empty": {"eq": false}, "detail.any_water": {"eq": true}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "sector_water_share: для каждого из 24 секторов возвращается доля пикселей воды в кольце — число в [0,1], согласующееся с независимым пересчётом с точностью округления до 3 знаков; сектор без пикселей кольца даёт 0.0.",
+    "source": "src/geosite/water_pack.py sector_water_share (docstring); README.md (24 горы: сектора по 15°)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Каждая возвращённая доля лежит в [0,1].",
+        "expect": [
+          {"none": {"event": "WATER.SHARE", "detail.in_range": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Доли совпадают с независимым пересчётом по секторам 15° (включая переход через север для горы 子) с допуском округления результата до 3 знаков.",
+        "expect": [
+          {"none": {"event": "WATER.SHARE", "detail.match": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Сектор, в котором есть вода в кольце, получает долю больше нуля.",
+        "expect": [
+          {"match": {"event": "WATER.SHARE", "detail.water_hit": {"eq": true}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "validate: чистый пакет даёт пустой список нарушений; каждый из 12 кодов I-01…I-12 реально выдаётся на испорченном пакете.",
+    "source": "src/geosite/validate.py (docstring, CODES); README.md (geosite validate — 12 инвариантов)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Хотя бы один прогон validate на согласованном пакете возвращает ноль нарушений.",
+        "expect": [
+          {"match": {"event": "VALIDATE.RESULT", "detail.n": {"eq": 0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Код I-01 выдаётся на пакете с недопустимой горой или азимутом вне [0,360).",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-01"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Код I-02 выдаётся на отрицательном или сверхрадиусном nearest_m.",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-02"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Код I-03 выдаётся на доле вне [0,1].",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-03"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Код I-06 выдаётся на дубле слияния.",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-06"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "Код I-07 выдаётся при входе и выходе в одной горе у проходящей реки.",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-07"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C7",
+        "text": "Код I-08 выдаётся при flow_chosen без flow_rule.",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-08"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C8",
+        "text": "Код I-09 выдаётся на высоте вне диапазона.",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-09"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C9",
+        "text": "Код I-10 выдаётся при низкой уверенности без предупреждения.",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-10"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C10",
+        "text": "Код I-11 выдаётся при отсутствии версий алгоритмов.",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-11"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C11",
+        "text": "Код I-12 выдаётся при нуле поля врат при флаге предела.",
+        "expect": [
+          {"match": {"event": "VALIDATE.CODE", "detail.code": "I-12"}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

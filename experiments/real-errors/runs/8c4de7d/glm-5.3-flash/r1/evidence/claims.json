@@ -1,0 +1,197 @@
+{
+  "REQ-0001": {
+    "text": "Видимость ухода воды (outflow_visible) — прямая видимость по рельефу из точки участка с глазом 2 м до точки выхода воды из круга 8 км. Если рельеф и водные врата посчитаны, поле должно содержать измеренный вердикт true/false, а не null.",
+    "source": "README.md, таблица «Вода», строка «Видимость ухода воды»; docstring water._line_of_sight",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При наличии сетки DEM и найденных водных вратах outflow_visible — булево значение, а не None",
+        "expect": [
+          {"match": {"event": "WATER.OUTFLOW_VISIBLE", "detail.has_grid": true, "detail.has_mouth": true, "detail.outflow_visible_exists": true}, "min": 1},
+          {"none": {"event": "WATER.OUTFLOW_VISIBLE", "detail.has_grid": true, "detail.has_mouth": true, "detail.outflow_visible_is_null": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Геометрия для water.geojson несёт тот же id, что и объект воды в пакете (W7): координаты, записанные под id объекта, должны принадлежать именно той линии, по которой измерен этот объект (её ближайшее расстояние до участка совпадает с nearest_m объекта).",
+    "source": "src/geosite/cli.py, комментарий «геометрия для water.geojson: тот же id, что в пакете (W7)»; README.md «Выход: каталог участка с site_pack.json … и схемами»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого объекта воды его геометрия под тем же id даёт расстояние до участка, совпадающее с nearest_m этого объекта (допуск 5 м)",
+        "expect": [
+          {"match": {"event": "WATER.GEOMETRY_ID_MATCH", "detail.pairs_checked_gte": 1}, "min": 1},
+          {"none": {"event": "WATER.GEOMETRY_ID_MATCH", "detail.mismatch": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Водные врата: ширина долины — расстояние до подъёма борта на 20 м; если борт не поднялся за 3 км, сторона упёрлась в предел (capped_sides += 1), ширина стороны = 3 км; высота борта — максимум превышения по всему профилю до конца замера, а не значение в последней точке.",
+    "source": "docs/calc/water_mouth.md, пункты 1–3 и раздел «Предел замера и флаг width_capped»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На V-образном склоне (подъём больше 20 м достижим) ширина стороны равна расстоянию до первого превышения 20 м, и height = max по профилю, не меньше превышения в точке остановки",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH_SIDE", "detail.stop_reason": "slope", "detail.hill_gte_stop_elev": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Упёршаяся в предел сторона даёт half_width = 3000 м (60 шагов по 50 м) и помечается capped",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH_SIDE", "detail.stop_reason": "capped", "detail.half_width": 3000.0}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "closure_index = enclosure / (1 + enclosure), где enclosure = mean(высоты бортов) / (ширина/2); при capped_sides == 2 — closure_index null и причина flat_valley; уверенность: low при любом упоре или enclosure < 0.05, high при enclosure ≥ 0.2, иначе medium.",
+    "source": "docs/calc/water_mouth.md, пункты 4–7; docs/calc/invariants.md I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "closure_index монотонно соответствует формуле от enclosure и лежит в [0, 1)",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH_FORMULA", "detail.formula_ok": true}, "min": 1},
+          {"none": {"event": "WATER.MOUTH_FORMULA", "detail.formula_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Плоская равнина (оба борта не найдены) даёт closure_index null и closure_reason flat_valley",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH_FORMULA", "detail.capped_sides": 2, "detail.closure_index_is_null": true, "detail.reason": "flat_valley"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При enclosure < 0.05 уверенность low; при enclosure ≥ 0.2 — high; в середине — medium",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH_FORMULA", "detail.confidence_matches_rule": true}, "min": 1},
+          {"none": {"event": "WATER.MOUTH_FORMULA", "detail.confidence_matches_rule": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Петля или изгиб: ratio = длина по руслу / разрыв; петля — при ratio ≥ 3 с полным заворотом русла (поворот ≥ 180° и площадь кольца), иначе bend_kind: bend; прямой участок — радиус кривизны больше 5 км даёт bend_kind: straight.",
+    "source": "README.md, таблица «Вода», строки «Петля или изгиб», «Прямой участок у участка»; src/geosite/water.py LOOP_MIN_RATIO",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У подковы/кольца с перешейком (ratio ≥ 3, поворот ≥ 180°) петля распознаётся: is_loop true",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.is_loop": true, "detail.ratio_gte": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На прямой линии петли нет (результат None)",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.is_none": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "來水 / 去水 — азимуты входа и выхода из круга 2 км, переведённые в горы; если русло пересекает круг меньше двух раз, берутся концы русла; вход и выход соответствуют точкам пересечения круга (с точностью до выбора направления течения, которое их упорядочивает).",
+    "source": "README.md, таблица «Вода», строка «來水 / 去水»; src/geosite/water.py measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для реки, пересекающей круг 2 км дважды, пара {in_mountain, out_mountain} совпадает с горами азимутов первой и последней точек пересечения круга (независимый пересчёт пересечений)",
+        "expect": [
+          {"match": {"event": "WATER.INOUT", "detail.crossings": 2, "detail.swap_consistent": true}, "min": 1},
+          {"none": {"event": "WATER.INOUT", "detail.swap_consistent": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Приливность: тег OSM tidal, иначе таблица известных границ (Темза — Теддингтон); нет данных — null, без догадок. Если тег есть у куска той же реки, приливность берётся из него (tidal_source: osm_tag).",
+    "source": "README.md, таблица «Вода», строка «Приливность»; src/geosite/water.py _resolve_tidal_by_tags",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если у склеенной записи tidal не определён, но у именованного куска той же реки есть тег tidal, запись получает tidal из тега и tidal_source osm_tag",
+        "expect": [
+          {"match": {"event": "WATER.TIDAL_TAGS", "detail.resolved": true, "detail.source": "osm_tag"}, "min": 1},
+          {"none": {"event": "WATER.TIDAL_TAGS", "detail.resolved": true, "detail.source_ne": "osm_tag"}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Направление течения: правило 2 — приливная река: решает OSM (уверенность medium); правило 3 — рельеф с snr ≥ 3 и согласием OSM: high; правило 4 — расхождение OSM и рельефа при snr ≥ 3: low; правило 5 — иначе medium. При расхождении пишется предупреждение flow_conflict.",
+    "source": "README.md, таблица «Вода», строка «Направление течения»; src/geosite/water.py measure_feature (правила W4)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Правила выбора направлений дают согласованную пару (rule, confidence): 1→high, 2→medium, 3→high, 4→low, 5→medium",
+        "expect": [
+          {"match": {"event": "WATER.FLOW_RULE", "detail.pair_ok": true}, "min": 1},
+          {"none": {"event": "WATER.FLOW_RULE", "detail.pair_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Слияния водотоков: точки пересечения разных линий и общие узлы (совпадающие концы до 0.5 м); близкие точки схлопываются; на линию не больше max_per_line ближайших, отсортированных по расстоянию.",
+    "source": "src/geosite/water.py find_confluences docstring (W3, W7)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Результат для каждой линии отсортирован по dist_m и не длиннее max_per_line",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCES", "detail.sorted_and_capped": true}, "min": 1},
+          {"none": {"event": "WATER.CONFLUENCES", "detail.sorted_and_capped": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Склейка по имени: «River X» и «The X» — один водоток; подряд идущие куски сшиваются по ближайшим концам, если разрыв не больше max_gap_m (150 м); анонимные куски не склеиваются вовсе.",
+    "source": "README.md «Река в OSM разрезана на десятки ways … линии сначала склеиваются по имени»; src/geosite/water.py merge_by_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Куски одной реки с разрывом до 150 м склеиваются в одну линию; с разрывом больше — остаются отдельными",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.small_gap_joined": true}, "min": 1},
+          {"match": {"event": "WATER.MERGE", "detail.large_gap_kept_apart": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Одна река — одна запись: записи группируются по нормализованному имени, остаётся ближайший к участку кусок, hidden_share берётся максимальным по кускам, число кусков пишется в pieces.",
+    "source": "src/geosite/water.py _one_entry_per_name docstring; README.md «линии сначала склеиваются по имени, и только потом измеряются»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После measure_water у одного нормализованного имени остаётся одна запись с минимальным nearest_m из группы",
+        "expect": [
+          {"match": {"event": "WATER.ONE_PER_NAME", "detail.unique_names_ok": true}, "min": 1},
+          {"none": {"event": "WATER.ONE_PER_NAME", "detail.unique_names_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Скрытая вода: culvert, covered, underground распознаются; водоток, скрытый на ≥ 0.8 длины, не считается видимым (visible: false).",
+    "source": "README.md, таблица «Вода», строка «Скрытая вода»; docs/calc/invariants.md I-07 (hidden_share ≥ 0.8 или visible: false)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "hidden_share > 0.8 влечёт visible == false",
+        "expect": [
+          {"match": {"event": "WATER.VISIBLE", "detail.rule_ok": true}, "min": 1},
+          {"none": {"event": "WATER.VISIBLE", "detail.rule_ok": false}}
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "test_cli_osm_file_payload_avoids_network_fetch": "cli._measure_water принимает payload, но не передаёт его в water.measure_water; тот снова вызывает water.fetch_raw, поэтому --osm-file не исключает сеть/кеш.",
+  "test_ask_does_not_accept_empty_from_partial_mirrors": "water._ask возвращает пустой ответ, даже если пустоту дало только одно частичное зеркало, а остальные были недоступны; это противоречит правилу принимать пустоту только после подтверждения всеми зеркалами.",
+  "test_landuse_reservoir_and_basin_polygons_are_water": "Запрос Overpass не содержит landuse=reservoir|basin, а parse_features/ _kind_of отбрасывает такие замкнутые полигоны как 'other', хотя документация water_share требует их учитывать.",
+  "test_clip_near_keeps_chord_crossing_circle": "clip_near пропускает отрезок, оба конца которого лежат вне круга, даже если сам отрезок проходит через круг.",
+  "test_clip_near_boundary_point_lies_on_circle": "clip_near вычисляет границу через линейную интерполяцию радиального расстояния, а не через пересечение отрезка с окружностью; граничная точка не лежит на круге.",
+  "test_crossings_2km_counts_chord_with_outside_endpoints": "_crossings_with_circle пропускает отрезок, оба конца которого вне радиуса, даже если отрезок пересекает окружность; crossings_2km теряет вход и выход.",
+  "test_water_mouth_profile_is_perpendicular_to_local_flow_at_exit": "measure_feature передаёт в _water_mouth направление от ближайшей к участку точки русла до выхода, а не локальное направление течения в точке выхода; профиль бортов строится не поперёк течения.",
+  "test_find_confluences_keeps_short_clipped_piece": "find_confluences после clip_near оставляет только самый длинный кусок (max(pieces, key=len)), теряя остальные куски внутри окна и слияния на них.",
+  "test_measure_water_finds_confluence_at_four_km": "measure_water ищет слияния только среди линий, подходящих ближе 3 км к участку, хотя воды и слияния должны измеряться в радиусе 8 км.",
+  "test_one_entry_keeps_different_kinds_with_same_name": "_one_entry_per_name группирует записи только по нормализованному имени, игнорируя тип, вопреки описанию «по имени и типу».",
+  "test_one_entry_sets_culvert_when_combined_hidden_share_reaches_threshold": "_one_entry_per_name после объединения выставляет hidden_share >= 0.8 и visible=false, но не меняет kind на culvert, если ближайший кусок был поверхностным."
+}

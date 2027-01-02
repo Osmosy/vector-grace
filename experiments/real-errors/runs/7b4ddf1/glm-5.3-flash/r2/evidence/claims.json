@@ -1,0 +1,355 @@
+{
+  "REQ-0001": {
+    "text": "Река в OSM разрезана на десятки ways: перед измерением куски склеиваются по нормализованному имени (соседние концы с разрывом в пределах порога — одна линия); разные водотоки не склеиваются; «River X» и «The X» — один водоток; uid кусков одной реки уникальны.",
+    "source": "README.md, раздел «Вода»; docs/calc/rivers.md; tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "склейка состоялась: линия собрана более чем из одного куска, uid всех линий уникальны",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.has_multi": true, "detail.uids_unique": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "далёкие куски одного имени остаются отдельными линиями",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.n_in_names": 1, "detail.n_lines": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "разные имена не склеиваются",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.n_in_names": 2, "detail.n_lines": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "«River X»/«The X» дают одну линию из двух кусков",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.n_in_names": 2, "detail.n_lines": 1, "detail.has_multi": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Скрытая вода: линия с hidden_share >= 0.8 — вид culvert и visible: false; частично засыпанная река (hidden_share < 0.8) остаётся рекой и видимой.",
+    "source": "README.md, раздел «Скрытая вода»; src/geosite/water.py (E-012); tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "полностью подземная линия: culvert и невидима",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.is_culvert": true, "detail.visible": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "поверхностная линия: не culvert и видима",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.is_culvert": false, "detail.visible": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "hidden_share < 0.8 не делает линию culvert",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.is_culvert": false, "detail.hidden_share": {"lt": 0.8}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "У трубы (culvert) течения нет: flow_rule = 0 и flow_chosen = null, каким бы путём линия трубой ни стала (тег куска или доля скрытого).",
+    "source": "README.md (направление течения); src/geosite/water.py (E-012); tests/test_water.py::test_culvert_gets_no_flow_rule",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "у culvert правило 0 и направление не выбрано",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.is_culvert": true, "detail.flow_rule": 0, "detail.flow_chosen": {"eq": null}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "у culvert не бывает иного правила",
+        "expect": [
+          {"none": {"event": "WATER.MEASURED", "detail.is_culvert": true, "detail.flow_rule": {"ne": 0}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Приливность по тегу OSM: tidal=yes у куска у участка даёт tidal: true, tidal_source: osm_tag, направление выбрано правилом 2 (решает OSM).",
+    "source": "README.md (приливность; «направление выбрано правилом 2»); src/geosite/water.py (W5); tests/test_water.py::test_tidal_tag_reaches_flow_rule",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "тег tidal=yes даёт правило 2 и источник osm_tag",
+        "expect": [
+          {"match": {"event": "WATER.MEASURED", "detail.tidal": true, "detail.tidal_source": "osm_tag", "detail.flow_rule": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "приливная по тегу вода не получает иного правила",
+        "expect": [
+          {"none": {"event": "WATER.MEASURED", "detail.tidal": true, "detail.tidal_source": "osm_tag", "detail.flow_rule": {"ne": 2}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Петля — свойство русла, а не участка: ratio = длина по руслу / разрыв >= 3, накопленный поворот >= 180 градусов, площадь кольца >= 0.05*gap^2; положение участка — отдельное поле site_position и на is_loop не влияет.",
+    "source": "README.md («Петля или изгиб»); docs/calc/invariants.md I-05; tests/test_water.py (R4)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "есть распознанная петля",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.is_loop": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "на прямой реке петли нет",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.present": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "флаг is_loop всегда согласован с тремя порогами",
+        "expect": [
+          {"none": {"event": "LOOP.DONE", "detail.loop_criteria_ok": false}}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "у петли определено site_position (внутри кольца)",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.is_loop": true, "detail.site_position": "inside"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Водные врата: ширина — до подъёма борта на 20 м, предел 3 км на сторону; обе стороны в пределе — closure_index null, причина flat_valley; уверенность low при упоре в предел или enclosure < 0.05, high при enclosure >= 0.2; одна сторона в пределе — width_capped: true и low.",
+    "source": "docs/calc/water_mouth.md; README.md (водные врата); tests/test_water.py (W1)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "плоская котловина: индекс null, причина flat_valley, обе стороны в пределе",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.closure_reason": "flat_valley", "detail.closure_index": {"eq": null}, "detail.capped_sides": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "V-долина: борта найдены, индекс высокий, без флага предела",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.capped_sides": 0, "detail.closure_index": {"gte": 0.7}, "detail.width_capped": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "индекс не задаётся, когда обе стороны упёрлись в предел",
+        "expect": [
+          {"none": {"event": "MOUTH.DONE", "detail.closure_index": {"ne": null}, "detail.capped_sides": {"gte": 2}}}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "enclosure >= 0.2 даёт уверенность high",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.closure_confidence": "high", "detail.enclosure": {"gte": 0.2}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "одна сторона в пределе: width_capped true и уверенность low",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.capped_sides": 1, "detail.width_capped": true, "detail.closure_confidence": "low"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Слияния: точки пересечения и общие узлы разных водотоков; куски одной реки не считаются слиянием; близкие точки схлопываются в одну запись; на линию не больше 5 ближайших слияний; контуры водоёмов не участвуют.",
+    "source": "README.md (слияния); src/geosite/water.py (W3, E-014, E-017); tests/test_water.py (W3)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "слияния находятся",
+        "expect": [
+          {"match": {"event": "CONF.DONE", "detail.n": {"gte": 1}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "река не «впадает сама в себя»: пар внутри одной реки нет",
+        "expect": [
+          {"none": {"event": "CONF.DONE", "detail.same_river_pairs": {"gt": 0}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "на линию не больше 5 слияний, и предел достигается",
+        "expect": [
+          {"none": {"event": "CONF.DONE", "detail.max_per_uid": {"gt": 5}}},
+          {"match": {"event": "CONF.DONE", "detail.max_per_uid": 5}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Резка линии окном сохраняет границу круга точкой пересечения: край куска, пересекающего предел, лежит на радиусе (в пределах 1 м), а не на последнем узле внутри круга.",
+    "source": "src/geosite/water.py clip_near (E-011); tests/test_water.py::test_clip_near_keeps_boundary_points",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "край куска у границы — точно на радиусе",
+        "expect": [
+          {"none": {"event": "CLIP.DONE", "detail.boundary_err": {"gt": 1.0}}},
+          {"match": {"event": "CLIP.DONE", "detail.boundary_err": {"lte": 1.0}, "detail.n_pieces": {"gte": 1}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Одна река — одна запись: остаётся кусок, покрывающий больше всего русла в радиусе участка (при равенстве — ближайший), а не ближний обрывок; число кусков пишется в pieces.",
+    "source": "README.md (Темза … pieces); src/geosite/water.py (E-014); tests/test_water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "многокусковая река схлопывается в одну запись с pieces > 1",
+        "expect": [
+          {"match": {"event": "ONEENTRY.DONE", "detail.multi_piece": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "из двух кусков сохранён тот, что покрывает больше русла (дальний длинный, а не ближний обрывок)",
+        "expect": [
+          {"match": {"event": "ONEENTRY.DONE", "detail.probe_had_near": true, "detail.probe_nearest": {"gte": 4000}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "I-07: у видимого проходящего водотока in_mountain не совпадает с out_mountain. Исключения записаны явно и исчерпывающе: водоток скрыт (hidden_share >= 0.8 или visible: false), есть петля, пересечений круга меньше двух.",
+    "source": "docs/calc/invariants.md I-07 (R2); tests/test_validate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "одинаковые горы у видимой проходящей реки — нарушение I-07",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.i07": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "скрытая вода с одинаковыми горами — исключение, нарушения нет",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.same_mtn_hidden": true, "detail.i07": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "частично скрытая река (0 < hidden_share < 0.8, видимая) с одинаковыми горами — нарушение I-07: исключение по документу только для скрытой воды",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.same_mtn_partial_hidden": true, "detail.i07": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "петля — исключение",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.same_mtn_looped": true, "detail.i07": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "меньше двух пересечений — исключение",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.same_mtn_few_crossings": true, "detail.i07": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "видимая проходящая река дальше 3 км с одинаковыми горами — нарушение I-07: документ не ограничивает правило расстоянием",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.same_mtn_far": true, "detail.i07": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "I-05: запись «петля» обязана иметь отношение и пороги — ratio >= 3 вместе с поворотом русла >= 180 градусов и площадью кольца >= 0.05*gap^2; нарушение любого из трёх при заявленной петле — I-05.",
+    "source": "docs/calc/invariants.md I-05; README.md («петля — только при ratio >= 3 вместе с этими двумя условиями»); tests/test_validate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "петля без отношения или с ratio < 3 — нарушение I-05",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.i05": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "петля с ratio >= 3, но без поворота >= 180 градусов или без площади — тоже нарушение I-05",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.loop_bad_area": true, "detail.i05": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "I-10: поле с эвристикой несёт парную уверенность (closure_index и enclosure — closure_confidence, flow_chosen — flow_confidence); низкая уверенность звучит в quality.warnings.",
+    "source": "docs/calc/invariants.md I-10; tests/test_validate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "есть нарушение I-10 (низкая уверенность без предупреждения)",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.i10": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "closure_index с парной confidence — нарушения нет",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.mouth_has_conf": true, "detail.i10": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "closure_index без парной confidence — I-10",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.mouth_missing_conf": true, "detail.i10": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "I-04/I-12: closure_index не задаётся, когда обе стороны упёрлись в предел; нулевые значения врат запрещены при флаге предела.",
+    "source": "docs/calc/invariants.md (I-04, I-12); docs/calc/water_mouth.md; tests/test_validate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "I-04 срабатывает на индексе при двух упёртых сторонах",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.i04": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "I-12 срабатывает на нуле при флаге предела",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.i12": true}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

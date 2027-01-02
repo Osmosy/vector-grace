@@ -1,0 +1,30 @@
+{
+ "case": "e39cf20",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_loop_site_position_inside: упал (AssertionError)",
+  "test_mouth_closure_index_matches_formula: упал (AssertionError)",
+  "test_same_mountain_outside_circle_hides_unmeasured_fields: упал (AssertionError)",
+  "test_same_mountain_short_piece_gets_reason_and_low_confidence: упал (AssertionError)",
+  "test_same_mountain_tangent_gets_reason: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  12,
+  12,
+  5
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 226045,
+  "completion_tokens": 36088
+ },
+ "seconds": 1004
+}

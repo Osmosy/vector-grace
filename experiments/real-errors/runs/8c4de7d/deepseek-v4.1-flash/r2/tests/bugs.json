@@ -1,0 +1,8 @@
+{
+  "test_outflow_visibility_starts_from_site_coordinates": "measure_feature начинает линию видимости из (0,0) в абсолютных координатах сетки вместо site_xy; на ровном рельефе outflow_visible получается None вместо True.",
+  "test_water_geometry_ids_match_pack": "CLI сопоставляет отсортированный по расстоянию список метрик с неотсортированными merged-линиями через zip, поэтому water_geometry привязывается к чужим id.",
+  "test_cli_terrain_handles_dict_dragon_vein": "cmd_terrain обращается к dragon_vein.length_km/drop_m/bends/saddles как к атрибутам, хотя замер возвращает словарь; команда geosite terrain падает.",
+  "test_tidal_tag_uses_normalized_river_name": "_resolve_tidal_by_tags сравнивает имена точно, поэтому тег tidal на куске-синониме «The Loddon» не переносится на склеенную реку «River Loddon».",
+  "test_flow_agree_stays_per_watercourse": "measure_water перезаписывает flow_agree каждого водотока глобальным значением flow_share >= 0.6; водоток, согласный с рельефом, получает false при общей доле 0.5.",
+  "test_anonymous_watercourse_has_no_name": "merge_by_name подставляет анонимному водотоку фиктивное имя #osm_id вместо None."
+}

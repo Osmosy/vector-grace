@@ -1,0 +1,12 @@
+{
+  "test_anonymous_water_has_no_synthetic_name": "merge_by_name подставляет безымянному куску имя вида '#osm_id', и оно попадает в пользовательское поле name вместо null.",
+  "test_water_polygons_from_landuse_reservoir_and_basin_are_parsed": "_kind_of/parse_features не распознают замкнутые полигоны landuse=reservoir и landuse=basin: они получают kind='other' и отбрасываются, хотя обещаны для расчёта доли воды.",
+  "test_outflow_visibility_is_measured_from_site_not_grid_origin": "measure_feature передаёт в _line_of_sight начало np.zeros(2) вместо абсолютных координат участка site_xy; сетка DEM работает в абсолютных UTM-координатах, поэтому на корректной сетке видимость получается None.",
+  "test_confluence_between_three_and_eight_km_is_kept": "measure_water заранее оставляет для поиска слияний только линии ближе 3 км, хотя find_confluences и пакет рассчитаны на радиус 8 км; слияния на 3–8 км теряются.",
+  "test_tags_come_from_geometrically_nearest_piece": "merge_by_name выбирает ближайший кусок по расстоянию до его вершин, а не до ломаной русла, поэтому теги (включая tidal) берутся у неправильного куска.",
+  "test_sector_water_names_use_nearest_point_of_line_not_only_vertices": "_measure_water приписывает воду к сектору по ближайшей вершине metric.coords; длинная линия, проходящая в пределах 2 км, но с вершинами дальше 2 км, вообще не попадает в sectors[].water.",
+  "test_hidden_share_is_per_connected_line": "merge_by_name считает hidden_share по всем одноимённым кускам до разбиения на связные компоненты, поэтому несвязанные линии получают одну и ту же долю скрытой длины; полностью подземная линия не становится culvert.",
+  "test_farther_tidal_tag_does_not_override_untagged_nearest_piece": "_resolve_tidal_by_tags ищет ближайший кусок среди тех, у которых есть тег tidal, и дальний tidal=yes перекрывает отсутствие тега у ближайшего куска, давая true вместо null.",
+  "test_tidal_dem_disagreement_is_reported_as_flow_conflict": "_measure_water собирает flow_conflict только для flow_rule==4; при приливной реке (rule 2) расхождение с противоположным уклоном DEM не попадает в предупреждения.",
+  "test_water_mouth_profile_uses_local_flow_direction_at_exit": "measure_feature передаёт в _water_mouth как flow_pt ближайшую к участку точку русла, поэтому профиль врат строится поперёк хорды от участка к выходу, а не поперёк локального течения в точке выхода."
+}

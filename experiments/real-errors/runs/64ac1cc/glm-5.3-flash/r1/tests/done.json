@@ -1,0 +1,34 @@
+{
+ "case": "64ac1cc",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_bend_inner_outer_by_curvature_side: упал (AttributeError)",
+  "test_flow_rule_0_no_flow_for_canal_and_culvert: упал (AttributeError)",
+  "test_flow_rule_1_explicit_direction_high_confidence: упал (AttributeError)",
+  "test_merge_direction_preserves_osm_orientation_majority: упал (AssertionError)",
+  "test_same_mountain_short_piece_lowers_confidence: упал (AssertionError)",
+  "test_site_position_inside_loop: упал (AssertionError)",
+  "test_straight_at_site_requires_radius_over_5km_and_proximity: упал (AttributeError)",
+  "test_water_mouth_exit_is_downstream_side: упал (AttributeError)",
+  "test_waterbody_area_has_no_river_fields: упал (AttributeError)"
+ ],
+ "notes_by_turn": [
+  11,
+  8,
+  9
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 173574,
+  "completion_tokens": 34399
+ },
+ "seconds": 1059
+}

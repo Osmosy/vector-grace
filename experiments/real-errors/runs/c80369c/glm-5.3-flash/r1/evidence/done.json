@@ -1,0 +1,26 @@
+{
+ "case": "c80369c",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0003#C4: найдено 4 записей, которых быть не должно: {\"event\": \"LOOP.DONE\", \"detail.found\": true, \"detail.ratio\": {\"gte\": 3.0}}"
+ ],
+ "notes_by_turn": [
+  5,
+  1,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 95412,
+  "completion_tokens": 47658
+ },
+ "seconds": 588
+}

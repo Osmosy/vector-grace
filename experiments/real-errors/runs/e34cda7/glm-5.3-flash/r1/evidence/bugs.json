@@ -1,0 +1,3 @@
+{
+  "REQ-0004#C1": "measure_feature: при hidden=True (тег tunnel=culvert на всей линии) и hidden_share=None поле visible вычисляется как (None or 0.0) < 0.8 = True — труба (kind: culvert) помечается видимой. README обещает для трубы kind: culvert и visible: false; пара kind/visible противоречит сама себе. Воспроизводится тестом test_scenario_measure_visible_hidden_and_crossing (линия uid=flag)."
+}

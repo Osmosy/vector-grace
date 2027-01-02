@@ -1,0 +1,4 @@
+{
+  "REQ-0001#C1": "sea.detect выбирает вид моря по порядку KIND_PRIORITY = [bay, harbour, lagoon, estuary, ocean] — залив побеждает гавань. docs/calc/sea.md («Вид моря: harbour → lagoon → bay → estuary → ocean по старшинству тегов») требует обратного: при наличии и гавани, и залива kind должен быть «harbour». Тест test_bay_wins_over_harbour закрепил поведение кода, противоречащее документации.",
+  "REQ-0001#C2": "sea.detect требует «подтверждения» для полигонов гавань/залив/лагуна: без берега в 15 км, прилива или снимка ≥30% они выбрасываются (список dropped), и present становится false. docs/calc/sea.md, правило 1 («есть любой признак OSM (coastline, polygon, tidal) → present: true») и docstring sea.py говорят, что полигон моря — самостоятельный признак. Залив без береговой линии в выборке (как Port Jackson) должен давать present=true, код даёт false."
+}

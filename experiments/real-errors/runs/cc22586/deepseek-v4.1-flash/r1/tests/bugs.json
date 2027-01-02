@@ -1,0 +1,12 @@
+{
+  "test_merge_joins_pieces_at_both_ends": "merge_by_name наращивает линию только с хвоста: кусок, примыкающий к началу уже собранной цепи, не присоединяется, и одна река распадается на несколько линий.",
+  "test_merge_counts_ways_per_disconnected_line": "merge_by_name считает ways как len(items) - len(rest) без учёта уже закрытых линий; у второй и последующих отдельных линий число ways накопительно завышено.",
+  "test_merged_culvert_piece_stays_hidden": "merge_by_name вычисляет hidden через all() по всем кускам имени; при наличии видимого куска скрытый culvert теряет hidden и получает kind river вместо culvert.",
+  "test_flat_valley_enclosure_uses_documented_formula": "В _water_mouth при capped_sides == 2 обнуляется не только closure_index, но и enclosure, хотя формула enclosure задана и обнулять обещано только closure_index.",
+  "test_validate_rejects_closure_index_when_capped_sides_two": "I-04 проверяется только при width_capped is True; пакет с capped_sides == 2 и заданным closure_index, но ложным/отсутствующим width_capped не отклоняется.",
+  "test_validate_rejects_loop_outside_site": "I-05 проверяет только ratio >= 3 и не требует site_inside == true, хотя петлёй объект является лишь при обоих условиях.",
+  "test_validate_accepts_flat_valley_zero_board_heights": "I-12 считает нарушением нулевые left_hill_m/right_hill_m при width_capped, из-за чего допустимая плоская котловина с измеренными нулевыми бортами помечается невалидной.",
+  "test_outflow_visibility_starts_from_site": "Видимость ухода воды считается из UTM-начала координат (np.zeros(2)), а не из точки участка site_xy; для обычной сетки это даёт None вместо результата наблюдения из участка.",
+  "test_osm_tidal_tag_overrides_table_after_merge": "MergedLine не сохраняет OSM-теги, поэтому measure_feature не видит tidal; таблица успевает выставить значение, а _resolve_tidal_by_tags пропускает объект с непустым tidal, нарушая приоритет тега OSM.",
+  "test_flow_agree_is_local_to_each_waterway": "measure_water перезаписывает локальный flow_agree каждого водотока глобальным условием flow_share >= 0.6; согласная река получает flow_agree false из-за несогласной соседней реки."
+}

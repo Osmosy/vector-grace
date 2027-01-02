@@ -1,0 +1,34 @@
+{
+ "case": "0a98be6",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0004#C1: найдено 1 записей, которых быть не должно: {\"event\": \"WATER.HIDDEN\", \"detail.kind\": \"culvert\", \"detail.share_ok\": false}",
+  "REQ-0005#C1: найдено 42 записей, которых быть не должно: {\"event\": \"CONFLUENCE.CHECK\", \"detail.area_participant\": true}",
+  "REQ-0006#C1: ожидалось ≥1 записей {\"event\": \"WATER.TIDAL\", \"detail.tidal\": true, \"detail.source_ok\": true}, найдено 0",
+  "REQ-0008#C1: найдено 116 записей, которых быть не должно: {\"event\": \"FLOW.CHECK\", \"detail.rule\": 2, \"detail.conf_ok\": false}",
+  "REQ-0009#C1: найдено 56 записей, которых быть не должно: {\"event\": \"WATER.ONE_ENTRY\", \"detail.duplicates\": {\"gt\": 0}}",
+  "REQ-0011#C1: ожидалось ≥1 записей {\"event\": \"OFFLINE.NO_FETCH\", \"detail.fetch_calls\": 0}, найдено 0",
+  "REQ-0011#C2: ожидалось ≥1 записей {\"event\": \"OFFLINE.REJECT\", \"detail.rejected\": true, \"detail.mentions_elements\": true}, найдено 0",
+  "REQ-0014#C1: найдено 8721 записей, которых быть не должно: {\"event\": \"WATER.SAME_MOUNTAIN\", \"detail.reason\": {\"ne\": \"вне круга выборки\"}, \"detail.flow_confidence\": {\"ne\": \"low\"}}",
+  "REQ-0017#C1: найдено 10 записей, которых быть не должно: {\"event\": \"BANK.LINK\", \"detail.linked\": true, \"detail.line_exists\": false}"
+ ],
+ "notes_by_turn": [
+  26,
+  10,
+  9
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 279840,
+  "completion_tokens": 44619
+ },
+ "seconds": 4331
+}

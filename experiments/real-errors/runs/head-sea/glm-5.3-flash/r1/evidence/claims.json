@@ -1,0 +1,168 @@
+{
+  "REQ-0001": {
+    "text": "Есть любой признак OSM (берег в кольце, берег в 15 км, полигон моря, приливная вода у берега) — sea.present обязан быть true, каким бы ни был снимок.",
+    "source": "docs/calc/sea.md, правило согласия 1; докстринг sea.detect",
+    "claims": [
+      {"id": "C1", "text": "Хотя бы один вызов с OSM-признаками даёт present=true", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.osm_evidence": true, "detail.present": true}, "min": 1}
+      ]},
+      {"id": "C2", "text": "Ни один вызов с OSM-признаками не даёт present != true (в том числе null)", "expect": [
+        {"none": {"event": "SEA.DETECT", "detail.osm_evidence": true, "detail.present": {"ne": true}}}
+      ]}
+    ]
+  },
+  "REQ-0002": {
+    "text": "При OSM-признаках уверенность high, только если ближайший признак не дальше 2000 м; иначе medium. low при OSM-признаках быть не должно (кроме случая неполных входов — REQ-0013).",
+    "source": "docs/calc/sea.md, правило согласия 1 («high, если ближайший признак в пределах 2 км, иначе medium»)",
+    "claims": [
+      {"id": "C1", "text": "Ближайший признак ≤ 2000 м и не только широкий берег → confidence=high", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.osm_evidence": true, "detail.only_wide": false, "detail.nearest_le_2000": true, "detail.confidence": "high"}, "min": 1}
+      ]},
+      {"id": "C2", "text": "Ближайший признак дальше 2000 м → confidence=medium", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.osm_evidence": true, "detail.only_wide": false, "detail.nearest_le_2000": false, "detail.confidence": "medium"}, "min": 1}
+      ]},
+      {"id": "C3", "text": "Полные входы с OSM-признаками никогда не дают confidence=low", "expect": [
+        {"none": {"event": "SEA.DETECT", "detail.osm_evidence": true, "detail.partial": false, "detail.confidence": "low"}}
+      ]}
+    ]
+  },
+  "REQ-0003": {
+    "text": "Единственный признак — широкий берег (coastline_wide, берег дальше 8 км, но в 15 км): present=true, confidence=medium.",
+    "source": "docs/calc/sea.md, правило согласия 2",
+    "claims": [
+      {"id": "C1", "text": "Только coastline_wide → present=true, confidence=medium", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.only_wide": true, "detail.present": true, "detail.confidence": "medium"}, "min": 1}
+      ]}
+    ]
+  },
+  "REQ-0004": {
+    "text": "OSM молчит, а снимок показывает ≥30% воды, которую OSM-вода не объясняет: present=null, confidence=low, предупреждение sea_conflict. Тихо писать false запрещено.",
+    "source": "docs/calc/sea.md, правило согласия 3; sea.conflict_warning",
+    "claims": [
+      {"id": "C1", "text": "Необъяснённый снимок ≥30% без OSM-признаков → present=null, confidence=low", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.osm_evidence": false, "detail.sat_ge_min": true, "detail.explained": false, "detail.present": null, "detail.confidence": "low"}, "min": 1}
+      ]},
+      {"id": "C2", "text": "В этой ситуации false не пишется никогда", "expect": [
+        {"none": {"event": "SEA.DETECT", "detail.osm_evidence": false, "detail.sat_ge_min": true, "detail.explained": false, "detail.present": false}}
+      ]},
+      {"id": "C3", "text": "conflict_warning для present=null со снимком даёт строку, начинающуюся с sea_conflict", "expect": [
+        {"match": {"event": "SEA.WARN", "detail.present_none": true, "detail.has_satellite": true, "detail.warned": true, "detail.prefix_ok": true}, "min": 1}
+      ]},
+      {"id": "C4", "text": "conflict_warning молчит, когда present не null", "expect": [
+        {"none": {"event": "SEA.WARN", "detail.present_none": false, "detail.warned": true}}
+      ]}
+    ]
+  },
+  "REQ-0005": {
+    "text": "Ничего нет и снимок ниже порога → present=false, confidence=medium. Совсем без данных (ни OSM, ни снимка) → present=null, confidence=low: «не смотрели» не равно «моря нет».",
+    "source": "docs/calc/sea.md, правило согласия 4; ветка арктической точки в sea.detect",
+    "claims": [
+      {"id": "C1", "text": "Есть входы, признаков нет, снимок < 30% → present=false, confidence=medium", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.osm_evidence": false, "detail.no_data": false, "detail.sat_ge_min": false, "detail.present": false, "detail.confidence": "medium"}, "min": 1}
+      ]},
+      {"id": "C2", "text": "Ни OSM, ни снимка, ни воды → present=null, confidence=low", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.no_data": true, "detail.present": null, "detail.confidence": "low"}, "min": 1}
+      ]},
+      {"id": "C3", "text": "При наличии входов и отсутствии признаков present=false никогда не бывает с другим confidence", "expect": [
+        {"none": {"event": "SEA.DETECT", "detail.osm_evidence": false, "detail.no_data": false, "detail.present": false, "detail.confidence": {"ne": "medium"}}}
+      ]}
+    ]
+  },
+  "REQ-0006": {
+    "text": "Снимок видит ≥30% воды, но OSM-вода объясняет почти всю её (osm_water_share ≥ 0.7·снимок) — это внутренние воды: present=false, confidence=medium, в note объяснено.",
+    "source": "docs/calc/sea.md (Ханчжоу, Чунцин); INLAND_EXPLAINS_RATIO в sea.py",
+    "claims": [
+      {"id": "C1", "text": "Объяснённый снимок → present=false, confidence=medium", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.explained": true, "detail.present": false, "detail.confidence": "medium"}, "min": 1}
+      ]},
+      {"id": "C2", "text": "В note объяснено внутренними водами", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.explained": true, "detail.note_inland": true}, "min": 1}
+      ]}
+    ]
+  },
+  "REQ-0007": {
+    "text": "Устаревшее поле deprecated_sea_in_ring — производное: true тогда и только тогда, когда present=true и ближайший признак ≤ 2000 м.",
+    "source": "docs/calc/sea.md («старое поле sea_in_ring осталось производным»)",
+    "claims": [
+      {"id": "C1", "text": "Производность соблюдена во всех вызовах", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.deprecated_ok": true}, "min": 1},
+        {"none": {"event": "SEA.DETECT", "detail.deprecated_ok": false}}
+      ]}
+    ]
+  },
+  "REQ-0008": {
+    "text": "Приливная вода морем считается только при береговой линии в 15 км; приливная река в глубине материка морю признак не даёт.",
+    "source": "docs/calc/sea.md, признак tidal; комментарий E-045 в sea.py",
+    "claims": [
+      {"id": "C1", "text": "Приливный признак в evidence встречается только вместе с берегом в 15 км", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.tidal_in_evidence": true, "detail.coast_near": true}, "min": 1},
+        {"none": {"event": "SEA.DETECT", "detail.tidal_in_evidence": true, "detail.coast_near": false}}
+      ]}
+    ]
+  },
+  "REQ-0009": {
+    "text": "Гавань, залив и лагуна без подтверждения вторым признаком (берег в 15 км, прилив, снимок ≥30%) признаком моря не служат и в evidence не попадают; самостоятельно признак дают только place=sea|ocean и пролив.",
+    "source": "docs/calc/sea.md и комментарии в sea.detect (Амстердам, IJburgbaai, Ханчжоу)",
+    "claims": [
+      {"id": "C1", "text": "Есть случай, когда гавань/залив/лагуна без подтверждения был во входе и не попал в evidence", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.unconfirmed_dropped": true}, "min": 1}
+      ]},
+      {"id": "C2", "text": "Без подтверждения гавань/залив/лагуна никогда не остаются в evidence", "expect": [
+        {"none": {"event": "SEA.DETECT", "detail.unconfirmed_kept": true}}
+      ]}
+    ]
+  },
+  "REQ-0010": {
+    "text": "Вид моря берётся из видов полигонов по старшинству, где залив старше гавани (Port Jackson — залив, хотя внутри есть Sydney Harbour); без полигонов при OSM-признаках вид — ocean; без полигонов и без polygon_available вид не выдумывается (null).",
+    "source": "docs/calc/sea.md (Port Jackson); тест test_bay_wins_over_harbour; ветка polygons_available в sea.detect",
+    "claims": [
+      {"id": "C1", "text": "Выбранный вид совпадает со старшинством видов полигонов во всех вызовах", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.kind_ok": true}, "min": 1},
+        {"none": {"event": "SEA.DETECT", "detail.kind_ok": false}}
+      ]},
+      {"id": "C2", "text": "Залив и гавань вместе → вид bay, не harbour", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.bay_and_harbour": true, "detail.kind": "bay"}, "min": 1}
+      ]},
+      {"id": "C3", "text": "polygons_available=false и полигонов нет → kind=null", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.polygons_available": false, "detail.has_polygons": false, "detail.kind": null}, "min": 1}
+      ]}
+    ]
+  },
+  "REQ-0011": {
+    "text": "Каждый признак в evidence несёт числа и источник: полигон — sea_kind, расстояние, площадь и строку источника с OSM; снимок — долю и порог.",
+    "source": "docs/calc/sea.md («каждый признак пишется в sea.evidence[] с числами и источником»), пример поля в пакете",
+    "claims": [
+      {"id": "C1", "text": "Полигонные записи evidence заполнены по форме", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.poly_fields_ok": true}, "min": 1},
+        {"none": {"event": "SEA.DETECT", "detail.poly_fields_ok": false}}
+      ]},
+      {"id": "C2", "text": "Снимочная запись несёт долю и порог", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.sat_in_evidence": true, "detail.sat_fields_ok": true}, "min": 1},
+        {"none": {"event": "SEA.DETECT", "detail.sat_in_evidence": true, "detail.sat_fields_ok": false}}
+      ]}
+    ]
+  },
+  "REQ-0012": {
+    "text": "Сектора моря — отсортированный набор гор (nearest_mountain) площадей моря из измеренной воды.",
+    "source": "код sea.detect (sectors); смысл поля sea.sectors в пакете",
+    "claims": [
+      {"id": "C1", "text": "sectors совпадают с независимым пересчётом", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.sectors_ok": true}, "min": 1},
+        {"none": {"event": "SEA.DETECT", "detail.sectors_ok": false}}
+      ]}
+    ]
+  },
+  "REQ-0013": {
+    "text": "Неполный набор входов (evidence_available=false) — не полное измерение: если море подтверждено тем, что есть, уверенность падает до low с пометкой о неполноте; иначе present=null и confidence=low.",
+    "source": "W2/E-045 в коде и докстринге sea.detect",
+    "claims": [
+      {"id": "C1", "text": "При неполных входах confidence всегда low", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.partial": true, "detail.confidence": "low"}, "min": 1},
+        {"none": {"event": "SEA.DETECT", "detail.partial": true, "detail.confidence": {"ne": "low"}}}
+      ]},
+      {"id": "C2", "text": "Подтверждённое море при неполных входах помечено неполнотой", "expect": [
+        {"match": {"event": "SEA.DETECT", "detail.partial": true, "detail.present": true, "detail.note_gaps": true}, "min": 1}
+      ]}
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+ "case": "e39cf20",
+ "model": "deepseek-v4.1-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0010#C1: найдено 2 записей, которых быть не должно: {\"event\": {\"eq\": \"R0010.VIOLATION\"}}"
+ ],
+ "notes_by_turn": [
+  4,
+  1,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 232633,
+  "completion_tokens": 97223
+ },
+ "seconds": 1463
+}

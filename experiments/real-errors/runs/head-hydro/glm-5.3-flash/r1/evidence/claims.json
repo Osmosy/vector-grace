@@ -1,0 +1,107 @@
+{
+  "REQ-0001": {
+    "text": "Главный участок HydroRIVERS у точки выбирается не «ближайший», а по правилу: наибольший ORD_STRA, при равенстве — наибольший DIS_AV_CMS; в выбор главного участка попадают только участки в радиусе 2 км (фильтр радиуса — в reaches_within, site_reach выбирает среди уже отфильтрованных); расстояние до выбранного участка публикуется в distance_m (docs/calc/hydro.md «Почему не ближайший участок», «Проверенные значения»).",
+    "source": "docs/calc/hydro.md + docstring hydro.site_reach / hydro.reaches_within",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При вызове site_reach с участками, где ближайший — ручей (порядок 1, расход 0.18), а Темза дальше (порядок 5, расход 89.9), выбирается Темза: order=5, discharge=89.9, distance_m равен расстоянию до неё, а не до ручья.",
+        "expect": [
+          {"match": {"event": "HYDRO.SITE_REACH", "detail.order": {"eq": 5}, "detail.discharge_m3s": {"eq": 89.9}, "detail.distance_m": {"eq": 380.0}, "detail.nearest_distance_m": {"eq": 120.0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При равенстве ORD_STRA выбирается участок с наибольшим DIS_AV_CMS.",
+        "expect": [
+          {"match": {"event": "HYDRO.SITE_REACH", "detail.order": {"eq": 5}, "detail.discharge_m3s": {"eq": 200.0}, "detail.hyriv_id": {"eq": 2}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "reaches_within возвращает только участки не дальше max_km (2 км): участок, чей bbox попадает в окно, но геометрия которого лежит дальше 2 км от точки, в выдачу не попадает; участок в радиусе — попадает с полным набором полей.",
+        "expect": [
+          {"match": {"event": "HYDRO.REACHES_WITHIN", "detail.order": {"eq": 8}, "detail.distance_m": {"lte": 2000.0}, "detail.discharge_m3s": {"eq": 2807.0}}, "min": 1},
+          {"none": {"event": "HYDRO.REACHES_WITHIN", "detail.order": {"eq": 9}}},
+          {"none": {"event": "HYDRO.REACHES_WITHIN", "detail.distance_m": {"gt": 2000.0}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Порядок и расход присваиваются только той воде у участка, вдоль которой реально идёт участок HydroRIVERS: не дальше 1 км от точки, и не меньше 60 % точек участка HydroRIVERS лежат в 400 м от её русла; совпадение считается от участка HydroRIVERS к реке (docs/calc/hydro.md «Почему порядок ставится не каждой воде», docstring hydro.assign).",
+    "source": "docs/calc/hydro.md, hydro.assign",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река, вдоль которой идут точки участка HydroRIVERS (доля точек в 400 м ≥ 0.6), получает order и discharge; река в стороне и водоём (док) — не получают.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN", "detail.name": {"eq": "Thames"}, "detail.order": {"eq": 5}, "detail.discharge_m3s": {"eq": 89.9}, "detail.agree_share": {"gte": 0.6}}, "min": 1},
+          {"match": {"event": "HYDRO.ASSIGN", "detail.name": {"eq": "Fleet"}, "detail.order": {"exists": false}}, "min": 1},
+          {"match": {"event": "HYDRO.ASSIGN", "detail.name": {"eq": "Dock"}, "detail.order": {"exists": false}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если ни одна вода у участка не совпала с участком HydroRIVERS по геометрии, порядок никому не присваивается и пишется предупреждение с упоминанием site.hydro.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN", "detail.warning_mentions_site_hydro": {"eq": true}, "detail.any_assigned": {"eq": false}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Вода дальше 1 км от точки не получает порядок, даже если её русло совпадает с участком HydroRIVERS.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN", "detail.name": {"eq": "Far"}, "detail.order": {"exists": false}, "detail.warning_mentions_site_hydro": {"eq": true}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Совпадение считается от участка HydroRIVERS к реке: короткий участок HydroRIVERS (3 точки), целиком лежащий вдоль длинного русла OSM, даёт долю ≥ 0.6, а не малую долю от длины русла.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN", "detail.name": {"eq": "LongRiver"}, "detail.order": {"eq": 7}, "detail.agree_share": {"gte": 0.6}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Если участок HydroRIVERS есть, но совпадение проверить нечем (нет точек участка), пишется предупреждение и порядок не присваивается.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN", "detail.warning_mentions_site_hydro": {"eq": true}, "detail.any_assigned": {"eq": false}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Расстояние от точки до участка HydroRIVERS — расстояние до ломаной (русла) в метрах, включая перпендикуляр к отрезку, а не до вершин (hydro._distance_m).",
+    "source": "hydro._distance_m, hydro.nearest",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Точка в ~500 м сбоку от середины 20-километрового отрезка даёт расстояние ~500 м, а не ~10 км до вершин.",
+        "expect": [
+          {"match": {"event": "HYDRO.DIST", "detail.d": {"gt": 450.0, "lt": 550.0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Смещение по широте на 0.01° даёт ~1105 м, то есть результат в метрах, а не в градусах.",
+        "expect": [
+          {"match": {"event": "HYDRO.DIST", "detail.d": {"gt": 1090.0, "lt": 1120.0}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Если участка HydroRIVERS в радиусе нет, порядок не определяется, и пишется предупреждение с упоминанием HydroRIVERS; подстановки «ближайшей реке» нет (docs/calc/hydro.md «Если совпадения нет — порядок остаётся null»).",
+    "source": "docs/calc/hydro.md, hydro.assign",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "assign с reach=None оставляет order=None у воды и пишет предупреждение, упоминающее HydroRIVERS.",
+        "expect": [
+          {"match": {"event": "HYDRO.ASSIGN", "detail.name": {"eq": "Thames"}, "detail.order": {"exists": false}, "detail.warning_mentions_hydrorivers": {"eq": true}}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

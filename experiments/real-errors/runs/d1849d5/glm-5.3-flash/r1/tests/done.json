@@ -1,0 +1,22 @@
+{
+ "case": "d1849d5",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "tests",
+ "usable": true,
+ "notes": [],
+ "notes_by_turn": [
+  1,
+  0
+ ],
+ "finish": [
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 29808,
+  "completion_tokens": 16316
+ },
+ "seconds": 210
+}

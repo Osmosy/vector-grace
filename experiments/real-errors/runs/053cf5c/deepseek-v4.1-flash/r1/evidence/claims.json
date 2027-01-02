@@ -1,0 +1,238 @@
+{
+  "REQ-0001": {
+    "text": "Море в кольце определяется согласием OSM-признаков (берег в 8 или 15 км, полигоны моря, прилив) и снимка; каждый признак попадает в evidence с числами; present принимает true/false/null, null означает «не знаю», а не «моря нет»; deprecated_sea_in_ring остаётся производным.",
+    "source": "docs/calc/sea.md; src/geosite/sea.py (docstring и описание полей sea)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Берег OSM в пределах 8 км даёт present=true, kind=ocean, confidence=high, evidence coastline и deprecated_sea_in_ring=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.coast_in_ring_case": true,
+              "detail.coast_in_ring_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если OSM молчит, а снимок даёт не меньше 30 % воды, ответ — present=null, confidence=low и evidence satellite, а не false.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.sat_conflict_case": true,
+              "detail.sat_conflict_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Берег только в расширенном круге (до 15 км) сам по себе даёт present=true, confidence=medium и evidence coastline_wide; старое sea_in_ring при этом false.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.wide_alone_case": true,
+              "detail.wide_alone_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "При конфликте OSM и снимка (present=null из-за satellite) conflict_warning возвращает предупреждение, начинающееся с sea_conflict.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.CONFLICT",
+              "detail.present_is_none": true,
+              "detail.warning_has_conflict": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Берег, найденный в расширенном круге до 15 км, подтверждает полигон залива: present=true, kind=bay, в evidence есть polygon и coastline_wide.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.wide_bay_case": true,
+              "detail.wide_bay_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "Приливная вода признаётся морским признаком, если берег найден в пределах 15 км, в том числе только в расширенном круге: в evidence должен появиться tidal.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.wide_tidal_case": true,
+              "detail.wide_tidal_ok": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "В блоке algo пакета записана версия каждого модуля, чьи числа попали в пакет; версии берутся из констант модулей, ручных строк нет. Модуль sea выдаёт в пакет поля моря, значит его версия тоже должна быть в algo.",
+    "source": "docs/calc/invariants.md, инвариант I-11; src/geosite/sea.py ALGO_VERSION",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В site_pack.json блок algo содержит ключ sea со значением sea.ALGO_VERSION.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILD",
+              "detail.has_algo_sea": true,
+              "detail.algo_sea_matches": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Явный null, который является ответом измерения, сохраняется в пакете: в частности sea.present=null означает «море не подтверждено и не опровергнуто» и не должен исчезать при чистке пустых полей.",
+    "source": "src/geosite/pack.py _prune/KEEP_NULL (комментарий «null — это ответ»); docs/calc/sea.md правила согласия и поле sea.present",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После _prune у sea с исходным present=null ключ present остаётся и его значение остаётся null.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.PRUNE",
+              "detail.present_key_present": true,
+              "detail.present_value_none": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "В пакет попадают значимые ближайшие водотоки: русло на расстоянии до 3000 м включительно сохраняется, дальше 3000 м — нет; нулевое расстояние до русла означает «русло у самого участка» и не должно приниматься за отсутствие расстояния.",
+    "source": "src/geosite/pack.py RIVER_KEEP_M и trim_water; README, раздел о воде и ближайшем расстоянии",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Русло с nearest_m=0 сохраняется trim_water.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.TRIM.ONE",
+              "detail.kind": "river",
+              "detail.nearest_m": {"eq": 0.0},
+              "detail.kept": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Русло с nearest_m=500 сохраняется trim_water.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.TRIM.ONE",
+              "detail.kind": "river",
+              "detail.nearest_m": {"eq": 500.0},
+              "detail.kept": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Русло с nearest_m=3001 отбрасывается trim_water.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.TRIM.ONE",
+              "detail.kind": "river",
+              "detail.nearest_m": {"eq": 3001.0},
+              "detail.kept": false
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Поле dem_layer указывает фактический слой рельефа каждого поля. Если DTM подключён только в ближнем кольце до 8 км, то объект, выходящий за 8 км (драконья жила длиной больше 8 км), не может быть измерен по этому DTM и не должен помечаться слоем dtm.",
+    "source": "README, таблица «Что именно считается» и строка о dem_layer; src/geosite/cli.py комментарии D3/near_ring; src/geosite/pack.py _with_layer",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При dtm_info.scope=near_ring и dragon_vein.length_km>8 поле dragon_vein.dem_layer равно dsm_smoothed, а не dtm.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.BUILD",
+              "detail.near_scope": true,
+              "detail.vein_length_km": {"gt": 8},
+              "detail.vein_dem_layer": "dsm_smoothed"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Если фасад не задан, ось участка определяется по модели: спина направлена к горе с наибольшим превышением в кольце 2–8 км, фасад — в противоположную сторону; если превышение в этом кольце не измерено, ось остаётся null, а не подменяется севером по умолчанию.",
+    "source": "README, раздел «Использование»; src/geosite/cli.py _model_facing (описание E-029)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При измеримом максимуме в кольце 2–8 км возвращённый фасад противоположен центру горы с этим максимумом.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLI.MODEL_FACING",
+              "detail.has_best": true,
+              "detail.opposite_ok": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если в кольце 2–8 км нет ни одного измеримого превышения, _model_facing возвращает None.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLI.MODEL_FACING",
+              "detail.has_best": false,
+              "detail.is_null": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

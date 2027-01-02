@@ -1,0 +1,2 @@
+<!-- model: deepseek-v4.1-flash finish: stop usage: {"prompt_tokens": 29811, "completion_tokens": 36651, "total_tokens": 66462, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 36651}, "cost": 0, "opencode": {"billing_source": "go", "list_cost": 0.02646225, "allowance": 0.01587735, "tokens": {"input": 29811, "output": 36651, "reasoning": 36651, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0}}} -->
+

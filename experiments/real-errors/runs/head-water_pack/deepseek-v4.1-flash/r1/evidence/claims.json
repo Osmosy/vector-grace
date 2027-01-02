@@ -1,0 +1,409 @@
+{
+  "REQ-0001": {
+    "text": "Доля воды по секторам считается аналитически в UTM по замкнутым площадным водным объектам, с вычитанием дыр и отбрасыванием объектов меньше 2000 м²; для всех 24 гор возвращается доля в диапазоне 0…1, а линейные русла — включая замкнутый waterway с area=no — площади не дают.",
+    "source": "README.md, раздел «Вода» (доля воды, water_km, границы метода); docs/calc/water_share.md; docstrings sector_water_share и polygon_features в src/geosite/water_pack.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "sector_water_share возвращает доли для всех 24 гор, каждая доля лежит в [0,1], а area_km2 не отрицательна.",
+        "expect": [
+          {
+            "match": {
+              "event": "SHARE.SHAPE",
+              "detail.n_sectors": 24
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SHARE.SHAPE",
+              "detail.max_share": {
+                "gt": 1
+              }
+            }
+          },
+          {
+            "none": {
+              "event": "SHARE.SHAPE",
+              "detail.min_share": {
+                "lt": 0
+              }
+            }
+          },
+          {
+            "none": {
+              "event": "SHARE.SHAPE",
+              "detail.area_km2": {
+                "lt": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если на вход подан только линейный водоток с geom=line (в том числе замкнутый waterway=canal с area=no), площадь воды в кольце равна нулю и не попадает в доли секторов.",
+        "expect": [
+          {
+            "match": {
+              "event": "SHARE.CLOSED_LINE",
+              "detail.line_only": true,
+              "detail.area_km2": 0
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SHARE.CLOSED_LINE",
+              "detail.line_only": true,
+              "detail.area_km2": {
+                "gt": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Полигон площадью меньше 2000 м² не учитывается как вода: polygons=0 и area_km2=0.",
+        "expect": [
+          {
+            "match": {
+              "event": "SHARE.SMALL",
+              "detail.area_km2": 0,
+              "detail.polygons": 0
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SHARE.SMALL",
+              "detail.area_km2": {
+                "gt": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Площадь кольца считается за вычетом дыр: остров внутри водоёма не является водой.",
+        "expect": [
+          {
+            "match": {
+              "event": "SHARE.HOLES",
+              "detail.abs_error_km2": {
+                "lte": 0.01
+              }
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SHARE.HOLES",
+              "detail.abs_error_km2": {
+                "gt": 0.01
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "linear_water_by_sector возвращает в каждом из 24 секторов кольца длину именно той части линейных водотоков, которая лежит внутри этого кольца и этого сектора, в километрах.",
+    "source": "README.md, таблица «Вода» (water_km рядом с долей); docs/calc/water_share.md; docstring linear_water_by_sector в src/geosite/water_pack.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Суммарная длина по всем секторам равна геометрической длине линейных водотоков внутри кольца с точностью до округления.",
+        "expect": [
+          {
+            "match": {
+              "event": "LINEAR.DONE",
+              "detail.abs_error_km": {
+                "lte": 0.02
+              }
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "LINEAR.DONE",
+              "detail.abs_error_km": {
+                "gt": 0.02
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Длина каждого сегмента распределяется по секторам по той части сегмента, которая действительно лежит в секторе; ошибка по любому сектору не превышает округления.",
+        "expect": [
+          {
+            "match": {
+              "event": "LINEAR.SECTOR",
+              "detail.max_sector_error_km": {
+                "lte": 0.002
+              }
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "LINEAR.SECTOR",
+              "detail.max_sector_error_km": {
+                "gt": 0.002
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Длины по секторам неотрицательны.",
+        "expect": [
+          {
+            "match": {
+              "event": "LINEAR.DONE"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "LINEAR.DONE",
+              "detail.min_reported_km": {
+                "lt": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "polygon_features выбирает только замкнутые площадные водные объекты; незамкнутая линия и замкнутый waterway с area=no (geom=line) полигоном не становятся.",
+    "source": "docstring polygon_features в src/geosite/water_pack.py; тесты E-017/E-018 в tests/test_water.py; docs/calc/water_share.md («Линия русла площади не имеет»)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Среди возвращённых объектов нет объектов с geom, отличным от area (в частности, нет geom=line).",
+        "expect": [
+          {
+            "match": {
+              "event": "POLY.CHECK"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "POLY.CHECK",
+              "detail.included_non_area": {
+                "gt": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Незамкнутые координаты не возвращаются как полигон.",
+        "expect": [
+          {
+            "match": {
+              "event": "POLY.CHECK"
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "POLY.CHECK",
+              "detail.included_open": {
+                "gt": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Замкнутый объект с geom=area не теряется при отборе.",
+        "expect": [
+          {
+            "none": {
+              "event": "POLY.CHECK",
+              "detail.missed_closed_area": {
+                "gt": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "to_objects переносит измеренные признаки в WaterObject без потери пользовательских полей: все объекты сохраняются; у слияний сохраняются with, dist_m, mountain и kind; у водных врат — уверенность, enclosure и флаги упора; сохраняется причина приливности.",
+    "source": "README.md, таблица «Вода» (слияния: расстояние, гора, тип; скрытая вода; приливность); комментарии R1/E-042/E-028 в src/geosite/water_pack.py; поля WaterObject",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Число WaterObject равно числу входных WaterMetrics.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.COUNT",
+              "detail.count_preserved": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "PACK.COUNT",
+              "detail.count_preserved": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Тип слияния kind сохраняется в объекте слияния.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.CONFLUENCE",
+              "detail.kind_preserved": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "PACK.CONFLUENCE",
+              "detail.kind_preserved": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Поля слияния with, dist_m и mountain сохраняются.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.CONFLUENCE",
+              "detail.core_preserved": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "PACK.CONFLUENCE",
+              "detail.core_preserved": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Поля водных врат (closure_confidence, width_capped, capped_sides, enclosure) доходят до объекта без искажения.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.MOUTH",
+              "detail.pair_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "PACK.MOUTH",
+              "detail.pair_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Причина приливности tidal_reason сохраняется.",
+        "expect": [
+          {
+            "match": {
+              "event": "PACK.TIDAL",
+              "detail.tidal_reason_preserved": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "PACK.TIDAL",
+              "detail.tidal_reason_preserved": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Водные врата при упоре обеих сторон в предел дают closure_index=null и closure_reason=flat_valley; при любом упоре уверенность low; упёршаяся сторона не получает нулевую высоту борта, а остаётся без значения.",
+    "source": "docs/calc/water_mouth.md (формула, flat_valley, closure_confidence, width_capped); tests/test_water.py, I-12",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При capped_sides=2 closure_index отсутствует, а причина равна flat_valley.",
+        "expect": [
+          {
+            "match": {
+              "event": "MOUTH.DONE",
+              "detail.flat_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "MOUTH.DONE",
+              "detail.flat_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При capped_sides≥1 уверенность равна low.",
+        "expect": [
+          {
+            "match": {
+              "event": "MOUTH.DONE",
+              "detail.capped_conf_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "MOUTH.DONE",
+              "detail.capped_conf_ok": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Число отсутствующих высот борта равно числу упёршихся сторон: упёршаяся сторона не пишется как 0.",
+        "expect": [
+          {
+            "match": {
+              "event": "MOUTH.DONE",
+              "detail.capped_hills_ok": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "MOUTH.DONE",
+              "detail.capped_hills_ok": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "test_validate_requires_i01_for_orientation_mountain_and_azimuth": "validate.py проверяет горы и азимуты только у секторов и воды, но не проверяет orientation.facing_true_deg и orientation.facing_mountain/sitting_mountain.",
+  "test_validate_requires_i02_for_negative_confluence_distance": "validate.py проверяет отрицательность только у nearest_m, но пропускает отрицательные dist_m слияний.",
+  "test_validate_requires_i03_for_flow_ways_share_range": "validate.py не проверяет, что flow_ways_share находится в диапазоне [0, 1].",
+  "test_validate_requires_i08_for_unknown_flow_rule": "validate.py считает допустимым любой непустой flow_rule, хотя правил выбора направления только пять.",
+  "test_validate_requires_i09_for_four_spirits_elevation_range": "validate.py проверяет диапазон высот участка и колец секторов, но пропускает rel_elev_m у четырёх духов.",
+  "test_to_objects_preserves_flow_choice_metadata": "water_pack.to_objects не переносит flow_chosen, flow_rule и flow_confidence в WaterObject.",
+  "test_to_objects_preserves_water_mouth_cap_details": "water_pack.to_objects создаёт WaterMouth без width_capped, capped_sides, closure_reason и closure_confidence, поэтому сведения об упоре замера теряются.",
+  "test_water_mask_does_not_dilate_filled_polygons": "water_mask расширяет на radius_px общую маску, включая залитые полигоны водоёмов, хотя расширение предусмотрено только для линий водотоков."
+}

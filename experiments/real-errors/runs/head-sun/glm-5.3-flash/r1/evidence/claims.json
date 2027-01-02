@@ -1,0 +1,124 @@
+{
+  "REQ-0001": {
+    "text": "Полуденное солнце: в Северном полушарии полдень на юге, в Южном — на севере; высоты совпадают с независимым расчётом по NOAA (Лондон ~61.9° в июне и ~15.1° в декабре, Сидней ~32.7° и ~79.6°)",
+    "source": "README.md «Что именно считается» / docs/calc/sun.md H2 «Проверка»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "sun.noons для Лондона: июньский полдень на юге с высотой 60–64° и совпадением с опорной формулой в пределах 0.5°, декабрьский на юге 14–17°",
+        "expect": [
+          {"match": {"event": "SUN.NOON", "detail.city": {"eq": "london"}, "detail.event": {"eq": "june_solstice"}, "detail.side8": {"eq": "S"}, "detail.altitude_deg": {"gt": 60.0, "lt": 64.0}, "detail.altitude_off_deg": {"lt": 0.5}}, "min": 1},
+          {"match": {"event": "SUN.NOON", "detail.city": {"eq": "london"}, "detail.event": {"eq": "december_solstice"}, "detail.side8": {"eq": "S"}, "detail.altitude_deg": {"gt": 14.0, "lt": 17.0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "sun.noons для Сиднея: оба полдня на севере, июнь 31–35°, декабрь >78°",
+        "expect": [
+          {"match": {"event": "SUN.NOON", "detail.city": {"eq": "sydney"}, "detail.event": {"eq": "june_solstice"}, "detail.side8": {"eq": "N"}, "detail.altitude_deg": {"gt": 31.0, "lt": 35.0}}, "min": 1},
+          {"match": {"event": "SUN.NOON", "detail.city": {"eq": "sydney"}, "detail.event": {"eq": "december_solstice"}, "detail.side8": {"eq": "N"}, "detail.altitude_deg": {"gt": 78.0}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Счёт дней полуденного солнца заменяет широтный порог «±1° от экватора»: у Лондона 0 дней с севера и 365 с юга, у Сиднея наоборот, у Сингапура обе доли представлены (150–215 каждая, разница < 30); сумма дней всегда 365",
+    "source": "docs/calc/sun.md H1 и докстринг sun.py (Сингапур ~192/173, Сидней 0/365)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "noon_side: Лондон 0/365, Сидней 365/0, Сингапур обе стороны в 150–215 и разница меньше 30",
+        "expect": [
+          {"match": {"event": "SUN.NOON_SIDE", "detail.city": {"eq": "london"}, "detail.days_noon_north": {"eq": 0}, "detail.days_noon_south": {"eq": 365}}, "min": 1},
+          {"match": {"event": "SUN.NOON_SIDE", "detail.city": {"eq": "sydney"}, "detail.days_noon_north": {"eq": 365}, "detail.days_noon_south": {"eq": 0}}, "min": 1},
+          {"match": {"event": "SUN.NOON_SIDE", "detail.city": {"eq": "singapore"}, "detail.days_noon_north": {"gt": 150, "lt": 215}, "detail.days_noon_south": {"gt": 150, "lt": 215}}, "min": 1},
+          {"none": {"event": "SUN.NOON_SIDE", "detail.days_sum_365": {"eq": false}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Сторона полудня у Сингапура — N или S (обе доли видно), а не условная метка широты",
+        "expect": [
+          {"match": {"event": "SUN.NOON_SIDE", "detail.city": {"eq": "singapore"}, "detail.side8": {"in": ["N", "S"]}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Профиль горизонта: угол горизонта по азимутальным бинам — максимум (высота − высота участка)/расстояние; пустоты DEM (NaN) пропускаются, а не подменяются нулём; каждый бин не превышает физический предел atan2 по максимальной высоте сетки",
+    "source": "docs/calc/sun.md H2 «Пустоты DEM… пропускаются: нулевая подстановка подарила бы участку лишние часы солнца» и докстринг horizon_profile",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Стена в 2 км к востоку поднимает бин востока (азимут 90°) выше 2°, западный бин остаётся 0",
+        "expect": [
+          {"match": {"event": "SUN.HORIZON", "detail.case": {"eq": "wall_east"}, "detail.east_deg": {"gt": 2.0}, "detail.west_deg": {"eq": 0.0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Ни один бин не превышает физический предел atan2(max_z − z0, step) — NaN не подставлен как высота, углы физически возможны",
+        "expect": [
+          {"match": {"event": "SUN.HORIZON", "detail.case": {"eq": "void_not_zero"}, "detail.within_limit": {"eq": true}}, "min": 1},
+          {"none": {"event": "SUN.HORIZON", "detail.within_limit": {"eq": false}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Освещённость: стена на востоке отнимает утренние часы сектора E и поднимает blocked_hours, не трогая запад; без DEM — астрономическая освещённость (blocked 0, dem_layer null), с DEM dem_layer = dsm_smoothed",
+    "source": "docs/calc/sun.md H2 (таблица illumination.dem_layer, «Без профиля… астрономическая освещённость», «Лондон: закрыто рельефом 269 часов из 4385»)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Стена на востоке: часы E меньше плоского случая, blocked_hours больше, часы W равны плоскому случаю",
+        "expect": [
+          {"match": {"event": "SUN.ILLUM", "detail.case": {"eq": "wall_east"}, "detail.hours_E_less": {"eq": true}, "detail.blocked_more": {"eq": true}, "detail.hours_W_equal": {"eq": true}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Без профиля: dem_layer null, blocked 0, total > 4000; с профилем: dem_layer dsm_smoothed",
+        "expect": [
+          {"match": {"event": "SUN.ILLUM", "detail.case": {"eq": "no_dem"}, "detail.dem_layer": {"eq": null}, "detail.blocked_hours": {"eq": 0.0}, "detail.total_hours": {"gt": 4000.0}}, "min": 1},
+          {"match": {"event": "SUN.ILLUM", "detail.case": {"eq": "wall_east"}, "detail.dem_layer": {"eq": "dsm_smoothed"}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Блок sun нейтрален: только высоты, азимуты, стороны и счёт дней; никаких имён школ (青龍/白虎/玄武/朱雀, dragon/tiger/tortoise/bird), фэншуй-оценок и зависимости от полушария",
+    "source": "docs/calc/sun.md, заголовок «Здесь только факты» и раздел H4 «Стороны вместо духов»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "В сериализованном блоке sun для Сиднея нет ни одного запрещённого токена школ, есть три события noons, days_noon_south = 0, полдень на севере",
+        "expect": [
+          {"match": {"event": "SUN.BLOCK", "detail.city": {"eq": "sydney"}, "detail.days_noon_south": {"eq": 0}, "detail.side8": {"eq": "N"}, "detail.events_count": {"eq": 3}}, "min": 1},
+          {"none": {"event": "SUN.BLOCK", "detail.forbidden_token_found": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Момент истинного полудня: солнце в выписанный utc_hour стоит на меридиане (±0.5° от азимута 180°/0°), а полуденная высота совпадает с независимой формулой 90 − |φ − δ| в пределах 0.5°",
+    "source": "docs/calc/sun.md H2 noons[] (utc_hour, altitude_deg) и формула NOAA в докстринге sun.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого из трёх событий Лондона и Сиднея: отклонение азимута от меридиана < 0.5°",
+        "expect": [
+          {"match": {"event": "SUN.NOON", "detail.city": {"eq": "london"}, "detail.off_meridian_deg": {"lt": 0.5}}, "min": 3},
+          {"match": {"event": "SUN.NOON", "detail.city": {"eq": "sydney"}, "detail.off_meridian_deg": {"lt": 0.5}}, "min": 3}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Полуденная высота совпадает с независимым расчётом 90 − |φ − δ| в пределах 0.5° для всех выписанных полдней",
+        "expect": [
+          {"none": {"event": "SUN.NOON", "detail.altitude_off_deg": {"gte": 0.5}}}
+        ]
+      }
+    ]
+  }
+}

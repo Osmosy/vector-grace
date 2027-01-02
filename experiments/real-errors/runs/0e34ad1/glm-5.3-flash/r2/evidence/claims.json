@@ -1,0 +1,220 @@
+{
+  "REQ-0001": {
+    "text": "Линии воды склеиваются по имени до измерения; в склеенной линии поле ways равно числу кусков OSM, реально вошедших в эту линию",
+    "source": "README «Вода»: «Река в OSM разрезана на десятки ways, поэтому линии сначала склеиваются по имени, и только потом измеряются»; docstring merge_by_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два стыкующихся куска одной реки дают одну линию с ways=2 и четырьмя точками",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.lines": 1, "detail.ways0": 2, "detail.points0": 4}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Три куска одной реки с разрывами больше max_gap_m дают три линии, и ways каждой линии равен 1 (каждая линия — один кусок)",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.lines": 3}, "min": 1},
+          {"match": {"event": "WATER.MERGE", "detail.ways0": 1}, "min": 1},
+          {"match": {"event": "WATER.MERGE", "detail.ways1": 1}, "min": 1},
+          {"match": {"event": "WATER.MERGE", "detail.ways2": 1}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Кусок, примыкающий к НАЧАЛУ цепочки (продолжение вверх по реке), должен быть приклеен: одна линия, ways=2",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.lines": 1, "detail.ways0": 2}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "來水/去水 — азимуты входа и выхода из круга 2 км, переведённые в горы 24; направление течения выбирается по правилам W4, тег OSM direction=up означает, что путь отрисован против течения, и течение идёт к началу пути",
+    "source": "README таблица воды: «來水 / 去水 — азимуты входа и выхода из круга 2 км → горы»; семантика тега OSM direction на waterway",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река с запада на восток через участок, течение к концу пути: вход в круг 2 км на западе (гора 酉, 262.5°…277.5°), выход на востоке (гора 卯, 82.5°…97.5°)",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.in_mountain": "酉", "detail.out_mountain": "卯"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Тот же путь с тегом direction=up: течение к началу пути, in и out меняются местами (in_mountain=卯, out_mountain=酉)",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.in_mountain": "卯", "detail.out_mountain": "酉"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Видимость ухода воды — прямая видимость по рельефу ИЗ ТОЧКИ УЧАСТКА (глаз 2 м) до точки выхода воды из круга 8 км",
+    "source": "README таблица воды: «Видимость ухода воды — прямая видимость по рельефу из точки с глазом 2 м»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Русло уходит на север, между участком и точкой выхода стоит хребет выше линии взгляда: outflow_visible=False",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "vis_north", "detail.outflow_visible": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Тот же рельеф, русло уходит на юг — хребет не между участком и выходом: outflow_visible=True",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "vis_south", "detail.outflow_visible": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Обнимает или отворачивается: bend=inner, когда участок внутри изгиба (по одну сторону с центром кривизны), outer — когда снаружи; радиус кривизны в метрах; на прямом участке изгиба нет",
+    "source": "README таблица воды: «Обнимает или отворачивается … inner — участок внутри изгиба, outer — снаружи; радиус кривизны в метрах»; docstring water.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Дуга окружности радиуса 1000 м с центром в точке участка: bend=inner, радиус ≈1000 м, straight_at_site=False",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "bend_inner", "detail.bend": "inner"}, "min": 1},
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "bend_inner", "detail.bend": "inner", "detail.curvature_radius_m": {"gte": 900, "lte": 1100}}, "min": 1},
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "bend_inner", "detail.bend": "inner", "detail.straight_at_site": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Дуга радиуса 1000 м, участок в 3.5 км от центра (снаружи изгиба): bend=outer",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "bend_outer", "detail.bend": "outer"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Прямая линия у участка (центр кривизны не определён): bend отсутствует (None), straight_at_site=True",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "bend_straight", "detail.bend_none": true}, "min": 1},
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "bend_straight", "detail.straight_at_site": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Слияния — пересечения линий разных водотоков: для каждой пары записываются расстояние от участка и гора; результат симметричен (запись есть у обоих участников)",
+    "source": "README таблица воды: «Слияния — пересечения разных водотоков: расстояние и гора»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река A по оси X через участок, река B по оси Y в 500 м восточнее: пересечение в ~500 м от участка, гора — восток (卯); запись симметрична",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE", "detail.scenario": "cross", "detail.pair": 2, "detail.dist_m": {"gte": 450, "lte": 550}, "detail.mountain": "卯"}, "min": 2}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Две разорванные цепочки ОДНОЙ реки (одно имя) не дают слияния друг с другом",
+        "expect": [
+          {"none": {"event": "WATER.CONFLUENCE", "detail.scenario": "same_river", "detail.pair": {"gte": 1}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Скрытая вода: culvert, covered, underground → kind: culvert у измеренного объекта",
+    "source": "README таблица воды: «Скрытая вода — culvert, covered, underground → kind: culvert (засыпанные реки вроде Флита)»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река, целиком culvert: у измеренной линии kind=culvert",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "culvert_full", "detail.kind": "culvert"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Река из двух кусков, только один culvert: вода частично скрыта — линия не должна безоговорочно считаться открытой (kind=culvert либо явный признак частичной скрытности)",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "culvert_mixed", "detail.partially_hidden": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Излучина: минимальный разрыв между двумя частями русла, разнесёнными по длине русла не менее чем на 1.5 км; отмечается, лежит ли участок внутри петли",
+    "source": "README таблица воды: «Излучина — минимальный разрыв между двумя частями русла, разнесёнными по длине ≥1.5 км, и лежит ли участок внутри этой петли»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Омега-петля вокруг участка (русло подходит с юга, огибает участок по кругу и возвращается в ~300 м от себя): loop найден, site_inside=True, along_m ≥ 1500",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "loop_omega", "detail.loop_site_inside": true, "detail.loop_along_m": {"gte": 1500}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Прямое русло: loop отсутствует (None)",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "loop_straight", "detail.loop_none": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Водные врата: точка, где вода уходит из круга 8 км; ширина долины поперёк течения, высоты бортов, closure_index = 1 − ширина/4 км (не ниже 0)",
+    "source": "README таблица воды: «Водные врата — где вода уходит из круга 8 км, ширина долины поперёк течения, высоты бортов, closure_index = 1 − ширина/4 км»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Река уходит на север из круга 8 км в узкой долине (борт 40 м над дном на расстоянии 400 м от русла): width_m ≈ 800, closure_index ≈ 0.8, оба борта > 20 м",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "mouth_valley", "detail.mouth_width_m": {"gte": 700, "lte": 900}}, "min": 1},
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "mouth_valley", "detail.mouth_closure": {"gte": 0.75, "lte": 0.85}}, "min": 1},
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "mouth_valley", "detail.mouth_left_hill_m": {"gte": 20}, "detail.mouth_right_hill_m": {"gte": 20}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Выход воды в открытую равнину (нет бортов в 3 км): width_capped=True, closure_index=0",
+        "expect": [
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "mouth_plain", "detail.mouth_width_capped": true, "detail.mouth_closure": 0.0}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Ближайшее расстояние — до ломаной русла в метрах; объекты дальше мезо-радиуса не измеряются; результат отсортирован по nearest_m",
+    "source": "README таблица воды: «Ближайшее расстояние — до ломаной русла, метры»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Две реки в ~0 м и ~333 м от участка: обе измерены, порядок — сначала ближняя",
+        "expect": [
+          {"match": {"event": "WATER.LIST", "detail.scenario": "two_rivers", "detail.count": 2, "detail.first_nearest_lte_second": true}, "min": 1},
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "two_rivers", "detail.nearest_m": {"lte": 50}}, "min": 1},
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "two_rivers", "detail.nearest_m": {"gte": 280, "lte": 380}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Одиноко стоящая река в ~9.4 км от участка (вне круга 8 км) не попадает в результат: пустой список",
+        "expect": [
+          {"match": {"event": "WATER.LIST", "detail.scenario": "only_far", "detail.count": 0}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Соглашение OSM ↔ рельеф: доля кусков реки, где конец куска ниже начала (отрисовка по течению подтверждается падением рельефа); это доля по всем проверенным кускам, а не булево по порогу, подменяющее пообъектное сравнение",
+    "source": "README таблица воды: «Соглашение OSM ↔ рельеф — доля кусков, где порядок отрисовки идёт вниз по рельефу»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Три куска: два вниз по рельефу, один вверх → доля 0.67, а не булево True/False в поле flow_agree каждого объекта",
+        "expect": [
+          {"match": {"event": "WATER.FLOWSHARE", "detail.share": {"gte": 0.6, "lte": 0.7}}, "min": 1},
+          {"match": {"event": "WATER.FEATURE", "detail.scenario": "flowshare", "detail.flow_ways_share": {"gte": 0.6, "lte": 0.7}}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,302 @@
+{
+  "REQ-0001": {
+    "text": "Скрытая вода определяется как свойство всей линии: при hidden_share >= 0.8 водоток должен иметь kind = culvert и visible = false; сведение кусков одной линии не должно оставлять запись с hidden_share >= 0.8 в виде видимой реки.",
+    "source": "README.md, раздел «Вода», строка про скрытую воду; src/geosite/water.py: measure_feature, _one_entry_per_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При измерении линии с hidden_share >= 0.8 результат помечен как culvert и невидим.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.FEATURE",
+              "detail.hidden_ge08": true,
+              "detail.hidden_bad": false
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.FEATURE",
+              "detail.hidden_bad": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "После сведения кусков одной линии запись с hidden_share >= 0.8 не может остаться river/stream с visible = true.",
+        "expect": [
+          {
+            "none": {
+              "event": "ONE_ENTRY.DONE",
+              "detail.out_hidden_inconsistent_count": {
+                "gt": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Одна запись на водоток выбирается среди кусков одного нормализованного имени и одного типа; разные типы с одинаковым именем не должны сворачиваться в одну запись.",
+    "source": "src/geosite/water.py: описание _one_entry_per_name — «Записи группируются по нормализованному имени и типу»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При наличии двух записей с одинаковым именем и разными kind в результате сохраняются обе пары имя-тип.",
+        "expect": [
+          {
+            "match": {
+              "event": "ONE_ENTRY.DONE",
+              "detail.mixed_same_name_kinds": true,
+              "detail.name_kind_pairs_preserved": true
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "ONE_ENTRY.DONE",
+              "detail.mixed_same_name_kinds": true,
+              "detail.name_kind_pairs_preserved": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "В онлайн-режиме без --offline измерение воды, уже получившее 8-километровый ответ Overpass, сохраняет разрешение на сетевые запросы, необходимые для широкой проверки приливной границы.",
+    "source": "README.md, раздел «Вода»: приливность и граница Теддингтона; src/geosite/cli.py: _measure_water, src/geosite/water.py: _resolve_tidal_by_reach",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для онлайн-вызова CLI с полученным 8-км ответом measure_water получает allow_network = true.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MEASURE",
+              "detail.lat": {
+                "eq": 51.2345
+              },
+              "detail.payload_present": true,
+              "detail.allow_network": true
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Водные врата считаются по зафиксированной формуле: V-долина даёт высокий closure_index; при обоих упёршихся бортах closure_index = null и причина flat_valley; closure_index лежит в [0, 1); при наличии эвристики пишется уверенность, а любой упор в предел даёт low.",
+    "source": "docs/calc/water_mouth.md; docs/calc/invariants.md I-10; src/geosite/water.py: _water_mouth",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На V-долине со склонами 30° closure_index не меньше 0.7.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.closure_index": {
+                "gte": 0.7
+              }
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На плоской равнине closure_index = null и closure_reason = flat_valley.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH",
+              "detail.closure_reason": "flat_valley",
+              "detail.closure_index": {
+                "eq": null
+              }
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Число closure_index остаётся в [0, 1), двусторонний упор даёт flat_valley/null, парная уверенность присутствует и при любом упоре равна low.",
+        "expect": [
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.range_bad": true
+            }
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.capped2_bad": true
+            }
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.confidence_missing": true
+            }
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH",
+              "detail.capped_not_low": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Видимость ухода воды измеряется прямой видимостью по рельефу из точки участка с глазом 2 м; при наличии врат и DEM результат видимости должен быть булевым, а профиль видимости должен начинаться в точке участка, имеющей высоту в DEM.",
+    "source": "README.md, таблица воды: «Видимость ухода воды»; src/geosite/water.py: _line_of_sight и вызов из measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если врата посчитаны и DEM передан, outflow_visible не остаётся null из-за отсутствия высоты в начале луча.",
+        "expect": [
+          {
+            "none": {
+              "event": "WATER.FEATURE",
+              "detail.mouth_present": true,
+              "detail.grid_present": true,
+              "detail.outflow_visible_is_null": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если конечная точка луча имеет высоту в DEM, начальная точка луча тоже должна иметь высоту в DEM.",
+        "expect": [
+          {
+            "none": {
+              "event": "LOS.CALL",
+              "detail.start_missing_end_valid": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Пересечения ломаной с окружностью и отсечение ломаной кругом должны находить участки, проходящие через круг, даже если обе исходные вершины отрезка лежат вне круга.",
+    "source": "src/geosite/water.py: описания _crossings_with_circle, clip_near, clip_runs_near; README.md: вход и выход воды из круга 2 км",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "_crossings_with_circle возвращает пересечения для секущего отрезка с обеими вершинами вне окружности.",
+        "expect": [
+          {
+            "none": {
+              "event": "CROSSINGS.CIRCLE",
+              "detail.outside_secant_empty": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "clip_near не возвращает пустой результат для секущего отрезка, проходящего через круг при обеих вершинах снаружи.",
+        "expect": [
+          {
+            "none": {
+              "event": "CLIP.NEAR",
+              "detail.outside_secant_empty": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "clip_runs_near не возвращает пустой результат для секущего отрезка, проходящего через круг при обеих вершинах снаружи.",
+        "expect": [
+          {
+            "none": {
+              "event": "CLIP.RUNS",
+              "detail.outside_secant_empty": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Правила направления течения и уверенность соблюдаются: приливная река без более старшего правила получает правило 2, труба — правило 0, а при выбранном направлении всегда есть flow_confidence.",
+    "source": "README.md, таблица воды: направление течения; docs/calc/invariants.md I-10; src/geosite/water.py: measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Приливная река с тегом tidal=yes получает flow_rule = 2.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.FEATURE",
+              "detail.tidal": true,
+              "detail.kind": "river",
+              "detail.flow_rule": {
+                "eq": 2
+              }
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У трубы не бывает правила течения, отличного от 0.",
+        "expect": [
+          {
+            "none": {
+              "event": "WATER.FEATURE",
+              "detail.kind": "culvert",
+              "detail.flow_rule": {
+                "ne": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если flow_chosen задан, flow_confidence отсутствовать не может.",
+        "expect": [
+          {
+            "none": {
+              "event": "WATER.FEATURE",
+              "detail.flow_confidence_missing": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Пустой ответ Overpass принимается только тогда, когда его подтвердили все зеркала; если часть зеркал не ответила, пустой ответ одного зеркала не является результатом измерения.",
+    "source": "src/geosite/water.py: описание функции _ask",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После пустого ответа одного зеркала и ошибок остальных _ask не возвращает пустой payload как успешный результат.",
+        "expect": [
+          {
+            "none": {
+              "event": "OVERPASS.ASK",
+              "detail.audit_marker": true,
+              "detail.returned_empty": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,631 @@
+{
+  "REQ-0001": {
+    "text": "Если в кольце есть признак моря OSM — береговая линия, полигон моря или приливная вода у берега — поле sea.present должно быть true.",
+    "source": "docs/calc/sea.md, таблица «Признаки» и «Правила согласия», п. 1",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Береговая линия в 1.5 км даёт present=true, confidence=high и deprecated_sea_in_ring=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "coastline_1500",
+              "detail.present": {"eq": true},
+              "detail.confidence": "high",
+              "detail.deprecated": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Береговая линия в 5 км даёт present=true, confidence=medium и deprecated_sea_in_ring=false.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "coastline_5000",
+              "detail.present": {"eq": true},
+              "detail.confidence": "medium",
+              "detail.deprecated": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Полигон моря в 600 м сам по себе является OSM-признаком: present=true, confidence=high.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "polygon_only_bay",
+              "detail.present": {"eq": true},
+              "detail.confidence": "high"
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Правила уверенности и устаревшего поля sea_in_ring: высокая при ближайшем признаке ≤2 км, иначе средняя; deprecated_sea_in_ring = present и nearest_m ≤ 2000; берег только в расширенном круге даёт medium.",
+    "source": "docs/calc/sea.md, «Правила согласия» и «Поле в пакете»; sea.py, описание deprecated_sea_in_ring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Только coastline_wide в 12 км даёт present=true, kind=ocean, confidence=medium, nearest_m=12000 и deprecated=false.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "wide_only",
+              "detail.present": {"eq": true},
+              "detail.kind": "ocean",
+              "detail.confidence": "medium",
+              "detail.nearest_m": {"eq": 12000.0},
+              "detail.deprecated": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "deprecated_sea_in_ring всегда равно (present=true и nearest_m ≤ 2000).",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.deprecated_checked": {"eq": true},
+              "detail.deprecated_ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SEA.DETECT",
+              "detail.deprecated_checked": {"eq": true},
+              "detail.deprecated_ok": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Снимок: при отсутствии OSM-признаков моря и доле воды ≥30 % ответ должен быть present=null, confidence=low; при полученных входах и доле ниже порога — false/medium; без данных — null/low; при неполученных входах — null/low.",
+    "source": "docs/calc/sea.md, «Правила согласия» пп. 3–4 и таблица «Живые проверки»; README, W2/E-041",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Без OSM-признаков моря и при доле воды ≥0.30 результат present=null, confidence=low и есть evidence satellite.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.sat_high_expected": {"eq": true},
+              "detail.sat_high_ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SEA.DETECT",
+              "detail.sat_high_expected": {"eq": true},
+              "detail.sat_high_ok": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При полученных входах, без OSM-признаков моря и при доле воды <0.30 результат present=false, confidence=medium.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.sat_low_expected": {"eq": true},
+              "detail.sat_low_ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SEA.DETECT",
+              "detail.sat_low_expected": {"eq": true},
+              "detail.sat_low_ok": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Без OSM-признаков, без снимка и без объектов воды результат present=null, confidence=low.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.nodata_expected": {"eq": true},
+              "detail.nodata_ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SEA.DETECT",
+              "detail.nodata_expected": {"eq": true},
+              "detail.nodata_ok": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Если входы правила моря не запрашивались (evidence_available=false), отсутствие признаков даёт present=null, confidence=low, а не false.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.unavailable_expected": {"eq": true},
+              "detail.unavailable_ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SEA.DETECT",
+              "detail.unavailable_expected": {"eq": true},
+              "detail.unavailable_ok": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Вид моря выбирается по старшинству harbour → lagoon → bay → estuary → ocean; слово Port в имени не делает воду гаванью; coast-only — ocean; kind_ru соответствует kind.",
+    "source": "docs/calc/sea.md, раздел «Вид моря» и «Поле в пакете»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При наличии гавани и залива вид моря — harbour.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "priority_harbour_bay",
+              "detail.kind": "harbour"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При наличии лагуны и залива вид моря — lagoon.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "priority_lagoon_bay",
+              "detail.kind": "lagoon"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Вода с тегом water=estuary классифицируется как estuary.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "kind_estuary",
+              "detail.kind": "estuary"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Port Jackson с тегом natural=bay остаётся заливом, а не гаванью.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "port_name_bay",
+              "detail.kind": "bay"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Если единственный признак — береговая линия, вид моря ocean.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "coastline_1500",
+              "detail.kind": "ocean"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "kind_ru всегда соответствует kind.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.kind_ru_checked": {"eq": true},
+              "detail.kind_ru_ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SEA.DETECT",
+              "detail.kind_ru_checked": {"eq": true},
+              "detail.kind_ru_ok": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Приливная вода считается признаком моря только при береге в пределах 15 км, включая найденный в расширенном круге; без такого берега она не признак.",
+    "source": "docs/calc/sea.md, таблица «Признаки», строка tidal; sea.py, комментарий к tidal",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Приливная вода при береге в 1 км даёт evidence tidal и present=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "tidal_near_coast",
+              "detail.present": {"eq": true},
+              "detail.has_tidal_evidence": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Приливная вода считается признаком и тогда, когда берег найден только в расширенном круге на 12 км.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "tidal_wide_coast",
+              "detail.has_tidal_evidence": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Приливная река без берега в 15 км не даёт evidence tidal и не делает present=true.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "tidal_inland",
+              "detail.present": {"eq": false},
+              "detail.has_tidal_evidence": {"eq": false}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Отдельный ответ Overpass с признаками моря должен превращать water=lagoon и natural=bay в полигоны моря с расстоянием.",
+    "source": "docs/calc/sea.md, таблица «Признаки», строка polygon; README, описание признаков моря",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "natural=bay из ответа признаков сохраняется как bay, расстояние посчитано числом.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.POLYGONS",
+              "detail.probe_bay_kept": {"eq": true},
+              "detail.probe_bay_distance_numeric": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "water=lagoon из ответа признаков сохраняется как полигон моря.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.POLYGONS",
+              "detail.probe_lagoon_kept": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Каждый признак моря пишется в evidence с числом и источником.",
+    "source": "docs/calc/sea.md, начало раздела «Признаки»; пример поля sea.evidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У всех распознанных признаков в evidence есть source.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.recognized_evidence_count": {"gt": 0},
+              "detail.evidence_sources_ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SEA.DETECT",
+              "detail.recognized_evidence_count": {"gt": 0},
+              "detail.evidence_sources_ok": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У признака coastline в evidence есть числовое distance_m.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "coastline_1500",
+              "detail.coast_evidence_numeric": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "У признаков polygon в evidence есть числовое distance_m.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "priority_harbour_bay",
+              "detail.polygon_evidence_numeric": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "У признака satellite в evidence есть числовые share и threshold.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.has_satellite_evidence": {"eq": true},
+              "detail.sat_evidence_numeric": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "SEA.DETECT",
+              "detail.has_satellite_evidence": {"eq": true},
+              "detail.sat_evidence_numeric": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "У признака tidal в сценарии с приливной водой и берегом есть числовое расстояние.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.DETECT",
+              "detail.scenario": "tidal_near_coast",
+              "detail.tidal_evidence_numeric": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Если входы правила моря не получены, пакет обязан записать present=null, confidence=low и предупреждение о неполученных признаках, а не false.",
+    "source": "README, W2/E-041; docs/calc/sea.md, примечание про отсутствие данных; тест test_sea_unknown_without_evidence",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При предупреждении «признаки не получены» и отсутствии OSM-признаков sea.present=null и confidence=low.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLI.WATER",
+              "detail.missing_no_osm": {"eq": true},
+              "detail.missing_result_ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "CLI.WATER",
+              "detail.missing_no_osm": {"eq": true},
+              "detail.missing_result_ok": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Если фасад не задан, ось по модели направлена спиной к главной возвышенности кольца 2–8 км, фасад противоположен; без измеримого рельефа ось null с причиной, а не север по умолчанию.",
+    "source": "README, раздел «Что именно считается» и «Использование»; cli.py, docstring _model_facing и E-029",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При наличии числовых высот фасад равен (азимут самой высокой горы + 180°) по модулю 360.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLI.MODEL_FACING",
+              "detail.nonempty_input": {"eq": true},
+              "detail.facing_matches": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "CLI.MODEL_FACING",
+              "detail.nonempty_input": {"eq": true},
+              "detail.facing_matches": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Причина оси по модели содержит имя выбранной горы.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLI.MODEL_FACING",
+              "detail.nonempty_input": {"eq": true},
+              "detail.reason_has_mountain": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "CLI.MODEL_FACING",
+              "detail.nonempty_input": {"eq": true},
+              "detail.reason_has_mountain": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При пустом кольце 2–8 км результат None и непустая причина.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLI.MODEL_FACING",
+              "detail.empty_input": {"eq": true},
+              "detail.none_for_empty": {"eq": true},
+              "detail.reason_nonempty": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "CLI.MODEL_FACING",
+              "detail.empty_input": {"eq": true},
+              "detail.none_for_empty": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Файл Overpass читается как JSON или gzip; формат определяется по магии файла, а не по расширению.",
+    "source": "cli.py, docstring _load_osm_file; README, примечание о сжатых фикстурах",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "gzip-содержимое с расширением .dat читается и даёт elements.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLI.OSM_FILE",
+              "detail.filename": "probe_gzip_renamed.dat",
+              "detail.elements_count": {"gte": 2}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Обычный JSON-файл читается и даёт elements.",
+        "expect": [
+          {
+            "match": {
+              "event": "CLI.OSM_FILE",
+              "detail.filename": "probe_plain.json",
+              "detail.elements_count": {"gte": 2}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "При present=null из-за расхождения OSM и снимка формируется предупреждение sea_conflict; в остальных случаях предупреждения sea_conflict быть не должно.",
+    "source": "docs/calc/sea.md, правило 3; sea.py, conflict_warning",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При present=null и наличии признака satellite возвращается строка, начинающаяся с sea_conflict.",
+        "expect": [
+          {
+            "match": {
+              "event": "SEA.WARNING",
+              "detail.expected_conflict": {"eq": true},
+              "detail.warning_ok": {"eq": true},
+              "detail.actual_conflict": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если present не null, conflict_warning возвращает None.",
+        "expect": [
+          {
+            "none": {
+              "event": "SEA.WARNING",
+              "detail.warning_ok": {"eq": false}
+            }
+          },
+          {
+            "match": {
+              "event": "SEA.WARNING",
+              "detail.warning_ok": {"eq": true}
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+}

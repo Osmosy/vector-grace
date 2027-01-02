@@ -1,0 +1,5 @@
+{
+  "test_point_value_outside_grid_is_nan": "dem.DemGrid.point_value: int(row)/int(col) усекает, а не отбрасывает вне сетки — точка на пол-ячейки за северной или западной границей (row/col в (-1,0)) даёт высоту крайней ячейки вместо NaN, а требование docs/calc/dem.md — выборка из сетки, у точки вне сетки значения нет",
+  "test_i07_partly_hidden_visible_river_is_still_checked": "validate.validate (I-07a): условие исключения `not water.get(\"hidden_share\")` выключает проверку при любом ненулевом hidden_share, а docs/calc/invariants.md исключает только скрытую воду — visible: true и hidden_share < 0.8 (например 0.1) должна проверяться на совпадение гор входа и выхода",
+  "test_i05_loop_without_turn_deg_cannot_pass_silently": "validate.validate (I-05): проверка поворота ≥180° и площади ≥0.05·gap² выполняется только при turn_deg is not None; у записи петли без turn_deg критерий README («петля — только при ratio ≥ 3 вместе с этими двумя условиями») не проверяется вовсе, и такая петля проходит валидацию молча"
+}

@@ -1,0 +1,543 @@
+{
+  "REQ-0001": {
+    "text": "Петля признаётся только при отношении длины по руслу к разрыву не меньше 3, повороте русла не меньше 180° и площади кольца не меньше 0.05·gap²; иначе это изгиб. Валидатор должен сообщать I-05 для петли, не удовлетворяющей критериям.",
+    "source": "README.md, раздел «Вода», строка про петлю/изгиб; src/geosite/validate.py, CODES['I-05'] и константы LOOP_MIN_RATIO/LOOP_MIN_TURN_DEG/LOOP_MIN_AREA_K",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Петля с ratio >= 3, поворотом >= 180° и площадью >= 0.05·gap² не даёт I-05",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I05-OK", "detail.has_i05": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Петля с ratio < 3 даёт I-05",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I05-RATIO", "detail.has_i05": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Петля с поворотом < 180° при достаточной площади кольца даёт I-05",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I05-TURN", "detail.has_i05": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Петля с площадью кольца < 0.05·gap² при достаточном повороте даёт I-05",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I05-AREA", "detail.has_i05": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "I-07a: видимое линейное русло ближе 3 км, не петля, длиной не меньше 500 м в круге 2 км и углом входа/выхода не меньше 30° не должно иметь совпадающие in_mountain и out_mountain. Скрытой считается вода при visible=false или hidden_share >= 0.8; контуры водоёмов и короткие/касательные русла вне I-07a. Пакеты без length_2km_m проверяются по прежнему признаку crossings_2km >= 2.",
+    "source": "docs/calc/invariants.md, I-07a; README.md, про скрытую воду hidden_share >= 0.8",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Видимое проходящее русло с одинаковыми горами входа и выхода даёт I-07",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I07-VISIBLE", "detail.has_i07": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "hidden_share = 0.2 не делает русло скрытым: одинаковые горы входа и выхода должны давать I-07",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I07-HIDDEN-MINOR", "detail.has_i07": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "hidden_share >= 0.8 исключает русло из I-07a",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I07-HIDDEN-MAX", "detail.has_i07": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Короткое русло (120 м) не даёт I-07",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I07-SHORT", "detail.has_i07": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Касательное русло с углом 4° не даёт I-07",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I07-TANGENT", "detail.has_i07": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "Пакет без length_2km_m и без crossing_angle_deg с crossings_2km >= 2 проверяется по прежнему признаку и даёт I-07",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I07-OLD-NOANGLE", "detail.has_i07": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C7",
+        "text": "Старый пакет с crossings_2km >= 2 и известным углом 90° даёт I-07",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I07-OLD-ANGLE", "detail.has_i07": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "I-07b: объяснимое совпадение гор входа и выхода даёт причину в самом объекте и строку в quality.warnings для причин «петля», «короткий кусок», «касательная»; «вне круга выборки» в предупреждения не попадает. Скрытая вода и контуры водоёмов вне обеих проверок I-07.",
+    "source": "docs/calc/invariants.md, таблица I-07b и абзац про исключения; src/geosite/validate.py, warnings()",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Причина «короткий кусок» у линейного русла ближе 3 км даёт предупреждение",
+        "expect": [
+          {"match": {"event": "VALIDATE.WARNINGS", "detail.marker": "SCEN-WARN-SHORT", "detail.has_korotkiy": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Причина «касательная» даёт предупреждение",
+        "expect": [
+          {"match": {"event": "VALIDATE.WARNINGS", "detail.marker": "SCEN-WARN-TANGENT", "detail.has_tangent": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Русло дальше 3 км не даёт I-07b-предупреждения",
+        "expect": [
+          {"match": {"event": "VALIDATE.WARNINGS", "detail.marker": "SCEN-WARN-FAR", "detail.count": 0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Причина «вне круга выборки» не попадает в warnings",
+        "expect": [
+          {"match": {"event": "VALIDATE.WARNINGS", "detail.marker": "SCEN-WARN-OUT", "detail.count": 0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Контур водоёма geom=area не даёт I-07b-предупреждения",
+        "expect": [
+          {"match": {"event": "VALIDATE.WARNINGS", "detail.marker": "SCEN-WARN-AREA", "detail.count": 0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "Скрытая вода (visible=false) вне обеих проверок I-07 и не должна давать I-07b-предупреждение",
+        "expect": [
+          {"match": {"event": "VALIDATE.WARNINGS", "detail.marker": "SCEN-WARN-HIDDEN", "detail.count": 0}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "apply_to_pack записывает результат проверки в quality.valid и quality.violations: при нарушениях valid=false и список нарушений непуст, без нарушений valid=true и список пуст; I-07b-предупреждения добавляются в quality.warnings.",
+    "source": "src/geosite/validate.py, docstring модуля и apply_to_pack(); tests/test_validate.py, test_apply_to_pack_marks_invalid",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При наличии нарушения apply_to_pack ставит valid=false, сохраняет нарушения и добавляет I-07b-предупреждение",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.APPLY",
+              "detail.marker": "SCEN-APPLY",
+              "detail.valid": false,
+              "detail.violation_count": {"gte": 1},
+              "detail.warn_short": true
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Без нарушений apply_to_pack ставит valid=true и пустой список нарушений",
+        "expect": [
+          {
+            "match": {
+              "event": "VALIDATE.APPLY",
+              "detail.marker": "SCEN-APPLY-CLEAN",
+              "detail.valid": true,
+              "detail.violation_count": 0
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "I-10: поля с эвристикой flow_chosen, water_mouth.closure_index и water_mouth.enclosure обязаны иметь парную уверенность flow_confidence или closure_confidence; низкая уверенность flow_confidence обязана звучать в quality.warnings.",
+    "source": "docs/calc/invariants.md, I-10; README.md, раздел «Защита от неверных расчётов»; src/geosite/validate.py, CONFIDENCE_PAIRS",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "flow_chosen без flow_confidence даёт I-10",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I10-FLOW-MISS", "detail.has_i10": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "water_mouth.closure_index без closure_confidence даёт I-10",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I10-CLOSURE-MISS", "detail.has_i10": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "water_mouth.enclosure без closure_confidence даёт I-10",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I10-ENCLOSURE-MISS", "detail.has_i10": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "flow_confidence=low без предупреждения в quality.warnings даёт I-10",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I10-LOW", "detail.has_i10": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "flow_confidence=low с предупреждением water.flow не даёт I-10",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I10-LOW-WARN", "detail.has_i10": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "I-11: версия модуля в блоке algo сверяется с версией кода; расхождение — нарушение с обеими версиями. Модуль, отсутствующий в старом пакете (например climate до 1.7.0), нарушением не считается.",
+    "source": "docs/calc/invariants.md, I-11; tests/test_validate.py, test_i11_version_mismatch_is_violation и test_i11_ignores_modules_missing_from_old_pack",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Несовпадение версии water в пакете с версией кода даёт I-11",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I11-MISMATCH", "detail.has_i11": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Отсутствие climate в старом пакете не даёт I-11",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I11-MISSING-CLIMATE", "detail.has_i11": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "I-14: расхождение water_share_osm и water_share_wc выше допуска обязано иметь причину и не может иметь уверенность high; наличие причины при уверенности high само по себе нарушение.",
+    "source": "src/geosite/validate.py, _check_water_calibration(); tests/test_calibrate.py, test_i14_requires_reason_above_tolerance и test_i14_rejects_high_confidence_with_reason",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Расхождение выше допуска без причины и с уверенностью high даёт два нарушения I-14",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I14-NOREASON", "detail.i14_count": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Расхождение выше допуска с причиной, но с уверенностью high даёт I-14",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I14-HIGH", "detail.has_i14": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Расхождение выше допуска с причиной и уверенностью low не даёт I-14",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I14-LOW", "detail.has_i14": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Причина при уверенности high даже в пределах допуска даёт I-14",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I14-WITHIN-REASONHIGH", "detail.has_i14": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "I-15: доли покрова должны быть в [0,1], а сумма групп WorldCover (без OSM-воды water) не должна превышать 1; OSM-вода water и снимок water_wc не складываются в одну сумму.",
+    "source": "src/geosite/validate.py, _check_water_calibration(); tests/test_calibrate.py, test_i15_shares_and_sum",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Доля покрова вне [0,1] даёт I-15",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I15-RANGE", "detail.has_i15": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Сумма WorldCover-групп больше 1 даёт I-15",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I15-OVER", "detail.has_i15": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Большая OSM-вода water не прибавляется к сумме WorldCover-групп и не вызывает I-15",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-I15-OSM-EXCLUDED", "detail.has_i15": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Паспорт DEM-слоя: Copernicus — dsm_smoothed, 30 м, EGM2008; SRTM — тоже dsm_smoothed, но EGM96; при явном вызове DTM (gedtm30, kind=dtm) сохраняются переданные kind и resolution_m.",
+    "source": "tests/test_dem_meta.py, test_file_block_copernicus, test_file_block_srtm_is_surface_too, test_file_block_keeps_explicit_kind; README.md, раздел «Рельеф»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "file_block('copernicus') возвращает kind=dsm_smoothed, resolution_m=30, vertical_datum=EGM2008",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.FILE_BLOCK",
+              "detail.source": "copernicus",
+              "detail.kind": "dsm_smoothed",
+              "detail.resolution_m": 30.0,
+              "detail.vertical_datum": "EGM2008"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "file_block('srtm') возвращает kind=dsm_smoothed и vertical_datum=EGM96",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.FILE_BLOCK",
+              "detail.source": "srtm",
+              "detail.kind": "dsm_smoothed",
+              "detail.vertical_datum": "EGM96"
+            },
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "file_block('gedtm30', kind='dtm', resolution_m=30) сохраняет kind=dtm и resolution_m=30",
+        "expect": [
+          {
+            "match": {
+              "event": "DEM.FILE_BLOCK",
+              "detail.source": "gedtm30",
+              "detail.kind": "dtm",
+              "detail.resolution_m": 30.0
+            },
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "П7: уверенность полей по DSM падает с ростом застроенности: <0.2 — high, 0.2–<0.5 — medium, >=0.5 — low; DTM в плотной застройке не ниже medium; без данных покрова считается открытый случай и high.",
+    "source": "tests/test_dem_meta.py, test_p7_dsm_confidence_by_built, test_p7_dtm_is_better_but_not_perfect_in_city, test_p7_without_land_cover_assumes_open; README.md, П7",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "DSM при built=0.19 даёт high",
+        "expect": [
+          {"match": {"event": "DEM.CONFIDENCE", "detail.kind": "dsm_smoothed", "detail.built": 0.19, "detail.result": "high"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "DSM при built=0.2 даёт medium",
+        "expect": [
+          {"match": {"event": "DEM.CONFIDENCE", "detail.kind": "dsm_smoothed", "detail.built": 0.2, "detail.result": "medium"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "DSM при built=0.5 даёт low",
+        "expect": [
+          {"match": {"event": "DEM.CONFIDENCE", "detail.kind": "dsm_smoothed", "detail.built": 0.5, "detail.result": "low"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "DTM при built=0.82 даёт medium, а не low",
+        "expect": [
+          {"match": {"event": "DEM.CONFIDENCE", "detail.kind": "dtm", "detail.built": 0.82, "detail.result": "medium"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "DSM без данных о застройке даёт high",
+        "expect": [
+          {"match": {"event": "DEM.CONFIDENCE", "detail.kind": "dsm_smoothed", "detail.built_none": true, "detail.result": "high"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Если в пакете указан dem_kind, поля по рельефу обязаны называть dem_layer; при dem_confidence medium/low в quality.warnings должно быть предупреждение П7, иначе это I-10.",
+    "source": "src/geosite/validate.py, _check_dem_layer(); tests/test_dem_meta.py, test_i10_requires_dem_layer_on_relief_fields и test_i10_requires_warning_when_relief_confidence_is_low",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "point и dragon_vein без dem_layer при заданном dem_kind дают два I-10",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-DEMLAYER-MISS", "detail.i10_count": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "point и dragon_vein с dem_layer не дают I-10",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-DEMLAYER-OK", "detail.has_i10": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "dem_confidence=low без П7-предупреждения даёт I-10",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-DEMLAYER-LOW", "detail.has_i10": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "dem_confidence=low с П7-предупреждением не даёт I-10",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.marker": "SCEN-DEMLAYER-LOW-WARN", "detail.has_i10": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Калибровка воды: reason_for различает axis_line, stale_osm, shadow, tidal_flat; choose сохраняет OSM, кроме случаев слепого OSM; confidence_for даёт high/medium/low по допуску и ring_diff; коды причин — только из закрытого списка; explain('bridge') = 'мост', explain(None) = None.",
+    "source": "tests/test_calibrate.py; README.md, раздел «Калибровка»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "reason_for(0.0, 0.35, linear_km=1.2) = axis_line",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.a": 0.0, "detail.b": 0.35, "detail.result": "axis_line"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "reason_for(0.001, 0.2, linear_km=0.0) = stale_osm",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.a": 0.001, "detail.b": 0.2, "detail.result": "stale_osm"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "reason_for(0.02, 0.09, built_share=0.8) = shadow",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.a": 0.02, "detail.b": 0.09, "detail.result": "shadow"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "reason_for(0.042, 0.194, built_share=0.8) = stale_osm, а не shadow",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.a": 0.042, "detail.b": 0.194, "detail.result": "stale_osm"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "reason_for(0.49, 0.39, tidal=True) = tidal_flat",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.a": 0.49, "detail.b": 0.39, "detail.result": "tidal_flat"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C6",
+        "text": "reason_for(0.49, 0.39, tidal=False) = stale_osm",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.a": 0.49, "detail.b": 0.39, "detail.result": "stale_osm"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C7",
+        "text": "choose(0.49, 0.39, reason='tidal_flat') сохраняет OSM 0.49",
+        "expect": [
+          {"match": {"event": "CAL.CHOOSE", "detail.a": 0.49, "detail.b": 0.39, "detail.reason": "tidal_flat", "detail.result": 0.49}, "min": 1}
+        ]
+      },
+      {
+        "id": "C8",
+        "text": "choose(0.0, 0.35, reason='axis_line') берёт снимок 0.35",
+        "expect": [
+          {"match": {"event": "CAL.CHOOSE", "detail.a": 0.0, "detail.b": 0.35, "detail.reason": "axis_line", "detail.result": 0.35}, "min": 1}
+        ]
+      },
+      {
+        "id": "C9",
+        "text": "choose(0.004, 0.12, reason='stale_osm') берёт снимок 0.12 при слепом OSM",
+        "expect": [
+          {"match": {"event": "CAL.CHOOSE", "detail.a": 0.004, "detail.b": 0.12, "detail.reason": "stale_osm", "detail.result": 0.12}, "min": 1}
+        ]
+      },
+      {
+        "id": "C10",
+        "text": "choose(0.10, 0.20, reason='stale_osm') сохраняет OSM 0.10, когда OSM видит сопоставимо",
+        "expect": [
+          {"match": {"event": "CAL.CHOOSE", "detail.a": 0.1, "detail.b": 0.2, "detail.reason": "stale_osm", "detail.result": 0.1}, "min": 1}
+        ]
+      },
+      {
+        "id": "C11",
+        "text": "explain('bridge') = 'мост'",
+        "expect": [
+          {"match": {"event": "CAL.EXPLAIN", "detail.arg": "bridge", "detail.result": "мост"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C12",
+        "text": "explain(None) = None",
+        "expect": [
+          {"match": {"event": "CAL.EXPLAIN", "detail.arg_none": true, "detail.result_is_none": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C13",
+        "text": "confidence_for(0.20, 0.215, ring_diff=0.002, reason=None) = high",
+        "expect": [
+          {"match": {"event": "CAL.CONFIDENCE", "detail.a": 0.2, "detail.b": 0.215, "detail.result": "high"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C14",
+        "text": "confidence_for(0.05, 0.06, ring_diff=0.02, reason=None) = medium",
+        "expect": [
+          {"match": {"event": "CAL.CONFIDENCE", "detail.a": 0.05, "detail.b": 0.06, "detail.result": "medium"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C15",
+        "text": "confidence_for(0.0, 0.35, ring_diff=0.1, reason='axis_line') = low",
+        "expect": [
+          {"match": {"event": "CAL.CONFIDENCE", "detail.a": 0.0, "detail.b": 0.35, "detail.result": "low"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C16",
+        "text": "reason_for не возвращает кодов причин вне закрытого списка",
+        "expect": [
+          {"none": {"event": "CAL.REASON", "detail.result_known": false}}
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "test_i03_closure_index_one_is_violation": "validate пропускает closure_index = 1.0, хотя docs/calc/water_mouth.md п.5 обещает диапазон [0, 1): проверка uses `0.0 <= closure <= 1.0` вместо строгой верхней границы.",
+  "test_i11_terrain_only_pack_does_not_demand_water_algo": "validate требует algo.water для любого пакета, где есть sectors, даже если воды в пакете нет вовсе: условие `(pack.get(\"water\") or pack.get(\"sectors\")) and not algo.get(module)` проверяет оба модуля сразу, а не по наличию соответствующего раздела.",
+  "test_to_objects_does_not_invent_lake_for_unknown_kind": "to_objects молча подменяет неизвестный kind значением \"lake\" (fallback в тернарнике), хотя README обещает измерение без догадок; тип водотока выдумывается.",
+  "test_to_objects_keeps_water_mouth_cap_flags": "to_objects собирает WaterMouth только из mountain/closure_index/width_m/left_hill_m/right_hill_m — поля width_capped, capped_sides и closure_reason, обещанные в README и docs/calc/water_mouth.md, теряются, из-за чего инварианты I-04 и I-12 не могут сработать на пакетах, собранных конвейером."
+}

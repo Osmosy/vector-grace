@@ -1,0 +1,212 @@
+{
+  "REQ-0001": {
+    "text": "Расхождение долей воды в клине в пределах 3 п.п. не требует причины; при расхождении больше 3 п.п. причина обязательна.",
+    "source": "src/geosite/calibrate.py: reason_for, SECTOR_TOLERANCE; README, раздел «Калибровка» (допуски 1/3 п.п.)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если |osm − wc| ≤ 3 п.п., причина расхождения не возвращается.",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.within": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.REASON", "detail.bad_within": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если |osm − wc| > 3 п.п., причина расхождения всегда возвращается.",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.outside": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.REASON", "detail.bad_outside_no_reason": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Наличие моря в кольце объясняет расхождение вне допуска кодом sea_in_ring и имеет приоритет над другими причинами.",
+    "source": "src/geosite/calibrate.py: reason_for, REASONS; tests/test_world_smoke.py: test_sea_reason_wins_over_stale_osm",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При sea=true и расхождении вне допуска возвращается sea_in_ring, даже если формально сработали бы другие причины.",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.sea": {"eq": true}, "detail.outside": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.REASON", "detail.bad_sea": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "При почти невидимой в OSM воде (osm < 0.5 %, а по снимку ≥ 1 %) вне допуска причина — axis_line при достаточной длине линейной воды (≥ 0.3 км), иначе stale_osm.",
+    "source": "src/geosite/calibrate.py: reason_for, BLIND_OSM, BLIND_WC, AXIS_LINEAR_KM, RULE",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для слепого OSM причина различает осевую линию и устаревший/неполный OSM по длине линейной воды.",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.blind_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.REASON", "detail.bad_blind": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Если снимок WorldCover видит больше воды, чем OSM, то в плотной застройке и при разрыве не более 10 п.п. причина — shadow; в остальных случаях — stale_osm.",
+    "source": "src/geosite/calibrate.py: reason_for, URBAN_SHADOW_BUILT, URBAN_SHADOW_MAX_GAP",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Тень назначается только при built ≥ 0.6 и разрыве ≤ 0.10; иначе возвращается stale_osm.",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.snapshot_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.REASON", "detail.bad_snapshot": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Если OSM видит больше воды, чем снимок, то на приливной воде причина — tidal_flat, а без приливности — stale_osm.",
+    "source": "src/geosite/calibrate.py: reason_for, REASONS; tests/test_calibrate.py: test_tidal_flat_when_osm_wider",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для OSM > WorldCover вне допуска tidal=true даёт tidal_flat, tidal=false — stale_osm.",
+        "expect": [
+          {"match": {"event": "CAL.REASON", "detail.osm_more_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.REASON", "detail.bad_osm_more": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Коды bridge и dock_lock зарезервированы и не должны выдумываться без соответствующих объектов в выгрузке.",
+    "source": "src/geosite/calibrate.py: reason_for, REASONS",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "reason_for не возвращает bridge или dock_lock.",
+        "expect": [
+          {"match": {"event": "CAL.REASON"}, "min": 1},
+          {"none": {"event": "CAL.REASON", "detail.reserved": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Уверенность в выбранной доле воды: low при расхождении клина вне допуска или при заданной причине; medium, если вне допуска только кольцо; high, если всё в допуске.",
+    "source": "src/geosite/calibrate.py: confidence_for, RING_TOLERANCE, SECTOR_TOLERANCE",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Вне допуска клина или при явной причине уверенность low.",
+        "expect": [
+          {"match": {"event": "CAL.CONFIDENCE", "detail.sector_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CONFIDENCE", "detail.bad_sector_low": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если клин в допуске, но кольцо вне допуска 1 п.п., уверенность medium.",
+        "expect": [
+          {"match": {"event": "CAL.CONFIDENCE", "detail.ring_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CONFIDENCE", "detail.bad_ring_medium": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если и клин, и кольцо в допуске, уверенность high.",
+        "expect": [
+          {"match": {"event": "CAL.CONFIDENCE", "detail.ok_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CONFIDENCE", "detail.bad_ok_high": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Море в кольце не понижает уверенность из-за расхождения долей в секторе: при кольце в допуске 1 п.п. уверенность high, при кольце вне допуска — medium, но не low.",
+    "source": "src/geosite/calibrate.py: confidence_for, docstring про sea_in_ring; tests/test_world_smoke.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для sea_in_ring при кольце в допуске возвращается high.",
+        "expect": [
+          {"match": {"event": "CAL.CONFIDENCE", "detail.sea_high_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CONFIDENCE", "detail.bad_sea_high": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для sea_in_ring при кольце вне допуска возвращается medium, а не low.",
+        "expect": [
+          {"match": {"event": "CAL.CONFIDENCE", "detail.sea_medium_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CONFIDENCE", "detail.bad_sea_medium": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Причина axis_line или stale_osm заменяет долю OSM на WorldCover только если OSM почти не видит воду (< 0.5 % или менее четверти показанного снимком) и снимок показывает не менее 1 %; иначе выбирается OSM.",
+    "source": "src/geosite/calibrate.py: choose, RULE, BLIND_OSM, BLIND_WC, BLIND_RATIO",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для axis_line/stale_osm при слепом OSM и wc ≥ 1 % выбирается wc.",
+        "expect": [
+          {"match": {"event": "CAL.CHOOSE", "detail.axis_replace_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CHOOSE", "detail.bad_axis_replace": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для axis_line/stale_osm при не-слепом OSM или wc < 1 % выбирается OSM.",
+        "expect": [
+          {"match": {"event": "CAL.CHOOSE", "detail.axis_keep_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CHOOSE", "detail.bad_axis_keep": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "При прочих объяснимых причинах (shadow, tidal_flat и т.п.) выбирается OSM.",
+        "expect": [
+          {"match": {"event": "CAL.CHOOSE", "detail.other_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CHOOSE", "detail.bad_other": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Если расхождение объясняется морем в кольце, WorldCover не подменяет OSM в доле воды участка.",
+    "source": "src/geosite/calibrate.py: choose, docstring про sea_in_ring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При reason=sea_in_ring выбранное значение равно OSM независимо от доли моря на снимке.",
+        "expect": [
+          {"match": {"event": "CAL.CHOOSE", "detail.sea_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CHOOSE", "detail.bad_sea": {"eq": true}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Правило замены по слепому OSM действует и тогда, когда расхождение не потребовало кода причины: если OSM воды почти не видит, а снимок показывает ≥ 1 %, выбирается WorldCover; без слепоты выбирается OSM.",
+    "source": "src/geosite/calibrate.py: RULE («WorldCover заменяет её, когда OSM воды почти не видит…»), choose docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При reason=None, слепом OSM и wc ≥ 1 % выбирается wc.",
+        "expect": [
+          {"match": {"event": "CAL.CHOOSE", "detail.none_blind_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CHOOSE", "detail.bad_none_blind": {"eq": true}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При reason=None без слепого OSM или при wc < 1 % выбирается OSM.",
+        "expect": [
+          {"match": {"event": "CAL.CHOOSE", "detail.none_keep_case": {"eq": true}}, "min": 1},
+          {"none": {"event": "CAL.CHOOSE", "detail.bad_none_keep": {"eq": true}}}
+        ]
+      }
+    ]
+  }
+}

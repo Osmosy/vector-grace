@@ -1,0 +1,6 @@
+{
+  "test_outflow_visibility_blocked_by_ridge": "_line_of_sight вызывается со стартом np.zeros(2) в относительных координатах, а конец берётся из mouth['_x'/'_y'] в абсолютных — точка «глаза» не совпадает с участком, видимость считается по другой линии/из чужой точки сетки",
+  "test_bend_kind_loop_requires_site_inside": "measure_feature ставит bend_kind='loop' по одному is_loop русла, не проверяя положение участка; по README петля — только при участке внутри контура (site_inside), иначе bend_kind: bend",
+  "test_loop_report_includes_site_inside": "в dict петли поле site_inside не пишется (есть только site_position), хотя README и tests/test_golden.py читают loop.site_inside",
+  "test_water_geometry_matches_ids": "в cli._measure_water геометрия склеивается через zip(metrics, merge_by_name(features)): metrics отсортированы по nearest_m и отфильтрованы, а список линий — в порядке группировки, поэтому id попадают на чужие координаты"
+}

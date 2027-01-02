@@ -1,0 +1,185 @@
+{
+  "REQ-0001": {
+    "text": "Склейка линий: подряд идущие куски одной реки (одно имя, один вид) сшиваются по ближайшим концам, если разрыв не больше max_gap_m (150 м); при большем разрыве линия остаётся отдельной; разные реки и анонимные куски не склеиваются.",
+    "source": "README «Река в OSM разрезана на десятки ways, поэтому линии сначала склеиваются по имени»; water.merge_by_name docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два смежных куска с разрывом ≤150 м дают одну слитую линию: итог 1 линия, в неё вошли 2 куска и все 4 точки обоих кусков",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.count": 1, "detail.ways_total": 2, "detail.coords_total": 4}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Куски одной реки с разрывом больше 150 м остаются двумя отдельными линиями",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.count": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Куски разных рек с одинаковым разрывом не склеиваются",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.count": 2}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Скрытая вода: теги culvert, covered=yes, location=underground дают скрытую воду; обычная река без этих тегов — не скрытая.",
+    "source": "README «Скрытая вода — culvert, covered, underground → kind: culvert»; water.is_hidden docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "is_hidden возвращает True для tunnel=culvert, covered=yes, location=underground и False для обычной реки",
+        "expect": [
+          {"match": {"event": "HIDDEN.CHECK", "detail.tunnel": true, "detail.covered": true, "detail.underground": true, "detail.plain": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Излучина: разыскивается минимальный разрыв между двумя частями русла, разнесёнными по длине русла не менее чем на 1.5 км; сообщаются разрыв, длина по руслу, отношение (ratio), лежит ли участок внутри петли и гора.",
+    "source": "README таблица «Излучина»; water._detect_loop docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На U-образном русле с ветвями в 1 км излучина найдена: разрыв < 1100 м, длина по руслу > 1500 м",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.found": true, "detail.gap_m": {"lt": 1100}, "detail.along_m": {"gt": 1500}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На прямом русле излучины нет",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.found": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "На замкнутом кольце (окружность радиусом 1 км, шаг точек ~26 м): минимальный разрыв между частями, разнесёнными по длине ≥1.5 км, — расстояние между соседними точками, и отношение длина/разрыв достигает порога петли 3.0",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.found": true, "detail.ratio": {"gte": 3.0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "На пологой синусоиде, не замыкающейся на себя (амплитуда 300 м, длина 10 км — меньше одного периода ~12.6 км), петли нет: любые две части русла, разнесённые по длине ≥1.5 км, лежат дальше 1.4 км друг от друга",
+        "expect": [
+          {"none": {"event": "LOOP.DONE", "detail.found": true, "detail.ratio": {"gte": 3.0}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Слияния: пересечения линий разных водотоков в радиусе поиска дают записи с расстоянием до участка и горой; пересечение симметрично попадает в списки обоих водотоков.",
+    "source": "README таблица «Слияния»; water.find_confluences docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Две пересекающиеся линии вблизи участка: у каждой найдено пересечение с другой, минимальное расстояние пересечения от участка < 200 м",
+        "expect": [
+          {"match": {"event": "CONFL.DONE", "detail.pair_found": true, "detail.dist_min": {"lt": 200}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Водные врата: где вода уходит из круга 8 км, измеряется ширина долины поперёк течения (до подъёма борта на 20 м, предел 3 км на сторону), высоты бортов и closure_index = enclosure/(1+enclosure), где enclosure = средняя высота бортов / полуширина; обе стороны, упёршиеся в предел, дают closure_index = null с причиной flat_valley; одна упёршаяся сторона даёт confidence=low.",
+    "source": "README «водные врата, closure_index»; water._water_mouth docstring (W1, П1, П2)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "V-образная долина (склон бортов 30°) у точки замера: closure_index не ниже 0.7, ни одна сторона не упёрлась",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.closure_index": {"gte": 0.7}, "detail.capped_sides": 0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Плоская равнина: closure_index = null, причина flat_valley, обе стороны упёрлись",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.closure_null": true, "detail.reason": "flat_valley", "detail.capped_sides": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если хотя бы одна сторона упёрлась в предел (а другая нашла борт), confidence = low",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.capped_sides": {"gt": 0}, "detail.closure_index": {"exists": true}, "detail.confidence": "low"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Видимость ухода воды: прямая видимость по рельефу из точки участка (глаз на высоте 2 м) до точки выхода воды из круга 8 км; когда рельеф в обеих точках читается, результат — булево значение, а не None.",
+    "source": "README таблица «Видимость ухода воды — прямая видимость по рельефу из точки с глазом 2 м»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Замер видимости начинается в точке участка: старт задан в абсолютных координатах участка (не в нуле сетки); при читаемом рельефе в обеих точках результат — true/false",
+        "expect": [
+          {"match": {"event": "LOS.DONE", "detail.start_zero": false}, "min": 1},
+          {"none": {"event": "LOS.DONE", "detail.result": null, "detail.both_endpoints_readable": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Соглашение OSM ↔ рельеф: для каждой воды сообщается доля её кусков, где порядок отрисовки идёт вниз по рельефу (конец куска ниже начала более чем на min_drop_m); None, если проверять нечего.",
+    "source": "README таблица «Соглашение OSM ↔ рельеф — доля кусков, где порядок отрисовки идёт вниз по рельефу» (колонка признаков «по каждой воде»); water.flow_convention_share docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Доля считается по кускам конкретной воды: у воды, у которой все читаемые куски идут вниз по рельефу, доля 1.0; у воды с половиной кусков вниз — 0.5",
+        "expect": [
+          {"match": {"event": "FLOWSHARE.DONE", "detail.share": 1.0}, "min": 1},
+          {"match": {"event": "FLOWSHARE.DONE", "detail.share": 0.5}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если ни у одного куска высоты не читаются, доля None",
+        "expect": [
+          {"match": {"event": "FLOWSHARE.DONE", "detail.share": null}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Участок между ветвями: участок считается между двумя ветвями русла, если в двух соседних (в пределах 30°) секторах 24 гор есть точки русла ближе 1500 м; иначе false.",
+    "source": "water.site_between_branches docstring «Стоит ли участок между двумя ветвями русла (внутри излучины)»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Две параллельные ветви на ±600 м по обе стороны — between_branches = true",
+        "expect": [
+          {"match": {"event": "BETWEEN.DONE", "detail.between": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Одна ветвь с юга — between_branches = false",
+        "expect": [
+          {"match": {"event": "BETWEEN.DONE", "detail.between": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Изгиб у участка: сторона участка относительно центра кривизны — inner (участок внутри изгиба), если участок и центр кривизны по одну сторону от русла, иначе outer; радиус кривизны в метрах; ровный участок (радиус > 5 км) — прямой у участка.",
+    "source": "README «Обнимает или отворачивается… inner — участок внутри изгиба, outer — снаружи; радиус кривизны в метрах», «Прямой участок у участка — радиус кривизны больше 5 км»; water.measure_feature docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На дуге окружности, охватывающей участок (участок в центре кривизны), bend = inner; на дуге, отворачивающейся от участка, bend = outer",
+        "expect": [
+          {"match": {"event": "BEND.DONE", "detail.bend": "inner"}, "min": 1},
+          {"match": {"event": "BEND.DONE", "detail.bend": "outer"}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

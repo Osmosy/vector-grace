@@ -1,0 +1,4122 @@
+{
+ "rule": {
+  "adds": 0.05,
+  "min_seen": 100
+ },
+ "summary": {
+  "faults": 300,
+  "tests": 128,
+  "evidence": 117,
+  "only_evidence": 13,
+  "seen": 141,
+  "nobody": 159,
+  "verdict": "добавляют"
+ },
+ "skipped_modules": [],
+ "rows": [
+  {
+   "id": "water-0024",
+   "module": "water",
+   "line": 71,
+   "kind": "константа",
+   "before": "False",
+   "after": "True",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0041",
+   "module": "water",
+   "line": 144,
+   "kind": "логика",
+   "before": "empty is not None",
+   "after": "not (empty is not None)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0055",
+   "module": "water",
+   "line": 166,
+   "kind": "константа",
+   "before": "True",
+   "after": "False",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0077",
+   "module": "water",
+   "line": 227,
+   "kind": "сравнение",
+   "before": "key in seen",
+   "after": "key not in seen",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water-0148",
+   "module": "water",
+   "line": 321,
+   "kind": "логика",
+   "before": "payload or {}",
+   "after": "(payload) and ({})",
+   "tests": "свои",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0007#C1"
+    ]
+   }
+  },
+  {
+   "id": "water-0164",
+   "module": "water",
+   "line": 344,
+   "kind": "константа",
+   "before": "2",
+   "after": "3",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0235",
+   "module": "water",
+   "line": 490,
+   "kind": "арифметика",
+   "before": "start + batch",
+   "after": "(start) - (batch)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0252",
+   "module": "water",
+   "line": 507,
+   "kind": "удалён вызов",
+   "before": "path.write_text(json.dumps({\"elements\": out}))",
+   "after": "pass",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0273",
+   "module": "water",
+   "line": 537,
+   "kind": "сравнение",
+   "before": "\"basin\" in text",
+   "after": "\"basin\" not in text",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water-0284",
+   "module": "water",
+   "line": 563,
+   "kind": "логика",
+   "before": "explicit == \"no\"",
+   "after": "not (explicit == \"no\")",
+   "tests": "свои",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0006#C1"
+    ]
+   }
+  },
+  {
+   "id": "water-0388",
+   "module": "water",
+   "line": 711,
+   "kind": "сравнение",
+   "before": "tags.get(\"type\") != \"waterway\"",
+   "after": "tags.get(\"type\") == \"waterway\"",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0538",
+   "module": "water",
+   "line": 822,
+   "kind": "арифметика",
+   "before": "ax * (by - cy)",
+   "after": "(ax) / (by - cy)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0577",
+   "module": "water",
+   "line": 826,
+   "kind": "арифметика",
+   "before": "ax - cx",
+   "after": "(ax) + (cx)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0612",
+   "module": "water",
+   "line": 845,
+   "kind": "арифметика",
+   "before": "(lo + hi) / 2",
+   "after": "(lo + hi) * (2)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0713",
+   "module": "water",
+   "line": 961,
+   "kind": "логика",
+   "before": "any(flag is True for flag in flags)",
+   "after": "not (any(flag is True for flag in flags))",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-0805",
+   "module": "water",
+   "line": 1124,
+   "kind": "арифметика",
+   "before": "2 * pos",
+   "after": "(2) / (pos)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water-0816",
+   "module": "water",
+   "line": 1126,
+   "kind": "арифметика",
+   "before": "2 * pos",
+   "after": "(2) / (pos)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water-0839",
+   "module": "water",
+   "line": 1144,
+   "kind": "возврат",
+   "before": "return out",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water-0890",
+   "module": "water",
+   "line": 1207,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water-1045",
+   "module": "water",
+   "line": 1425,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0006#C1",
+     "REQ-0006#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0006#C1",
+     "REQ-0007#C1"
+    ]
+   }
+  },
+  {
+   "id": "water-1175",
+   "module": "water",
+   "line": 1578,
+   "kind": "логика",
+   "before": "not math.isnan(z)",
+   "after": "(math.isnan(z))",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-1224",
+   "module": "water",
+   "line": 1619,
+   "kind": "арифметика",
+   "before": "half_widths[0] + half_widths[1]",
+   "after": "(half_widths[0]) - (half_widths[1])",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0001#C1",
+     "REQ-0001#C2"
+    ]
+   }
+  },
+  {
+   "id": "water-1402",
+   "module": "water",
+   "line": 1756,
+   "kind": "сравнение",
+   "before": "gap > near_m",
+   "after": "gap >= near_m",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-1407",
+   "module": "water",
+   "line": 1758,
+   "kind": "арифметика",
+   "before": "along / gap",
+   "after": "(along) * (gap)",
+   "tests": "свои",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0002#C1"
+    ]
+   }
+  },
+  {
+   "id": "water-1602",
+   "module": "water",
+   "line": 1855,
+   "kind": "сравнение",
+   "before": "\"canal\" in kinds",
+   "after": "\"canal\" not in kinds",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0009#C1"
+    ]
+   }
+  },
+  {
+   "id": "water-1660",
+   "module": "water",
+   "line": 1942,
+   "kind": "сравнение",
+   "before": "f.geom == \"line\"",
+   "after": "f.geom != \"line\"",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0009#C1"
+    ]
+   }
+  },
+  {
+   "id": "water-1663",
+   "module": "water",
+   "line": 1946,
+   "kind": "логика",
+   "before": "clip_near(full, clip_m) or []",
+   "after": "(clip_near(full, clip_m)) and ([])",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0009#C1"
+    ]
+   }
+  },
+  {
+   "id": "water-1889",
+   "module": "water",
+   "line": 2239,
+   "kind": "константа",
+   "before": "False",
+   "after": "True",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water-1931",
+   "module": "water",
+   "line": 2280,
+   "kind": "логика",
+   "before": "kept[\"with\"] == item[\"with\"] and abs(kept[\"dist_m\"] - item[\"dist_m\"]) <= merge_m",
+   "after": "(kept[\"with\"] == item[\"with\"]) or (abs(kept[\"dist_m\"] - item[\"dist_m\"]) <= merge_m)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water-1978",
+   "module": "water",
+   "line": 2343,
+   "kind": "сравнение",
+   "before": "m.hidden_share is not None",
+   "after": "m.hidden_share is None",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0013",
+   "module": "terrain",
+   "line": 41,
+   "kind": "арифметика",
+   "before": "grid.transform.c + (cols + 0.5) * grid.transform.a",
+   "after": "(grid.transform.c) - ((cols + 0.5) * grid.transform.a)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C1",
+     "REQ-0001#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C1"
+    ]
+   }
+  },
+  {
+   "id": "terrain-0043",
+   "module": "terrain",
+   "line": 76,
+   "kind": "константа",
+   "before": "1000.0",
+   "after": "1001.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0070",
+   "module": "terrain",
+   "line": 126,
+   "kind": "сравнение",
+   "before": "frame.dist <= r_max_km * 1000.0",
+   "after": "frame.dist < r_max_km * 1000.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0081",
+   "module": "terrain",
+   "line": 130,
+   "kind": "сравнение",
+   "before": "vals > HILL_THRESHOLD_M",
+   "after": "vals >= HILL_THRESHOLD_M",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0092",
+   "module": "terrain",
+   "line": 135,
+   "kind": "логика",
+   "before": "keep.any()",
+   "after": "not (keep.any())",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0096",
+   "module": "terrain",
+   "line": 136,
+   "kind": "константа",
+   "before": "0.0",
+   "after": "1.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0106",
+   "module": "terrain",
+   "line": 146,
+   "kind": "константа",
+   "before": "45.0",
+   "after": "46.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0117",
+   "module": "terrain",
+   "line": 157,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0127",
+   "module": "terrain",
+   "line": 186,
+   "kind": "константа",
+   "before": "False",
+   "after": "True",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0144",
+   "module": "terrain",
+   "line": 199,
+   "kind": "логика",
+   "before": "best is None or z > best[2] + 1e-6",
+   "after": "(best is None) and (z > best[2] + 1e-6)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0007#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0005#C1",
+     "REQ-0005#C2"
+    ]
+   }
+  },
+  {
+   "id": "terrain-0147",
+   "module": "terrain",
+   "line": 199,
+   "kind": "арифметика",
+   "before": "best[2] + 1e-6",
+   "after": "(best[2]) - (1e-6)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0005#C3"
+    ]
+   }
+  },
+  {
+   "id": "terrain-0150",
+   "module": "terrain",
+   "line": 201,
+   "kind": "логика",
+   "before": "best is None",
+   "after": "not (best is None)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0005#C2"
+    ]
+   }
+  },
+  {
+   "id": "terrain-0154",
+   "module": "terrain",
+   "line": 204,
+   "kind": "сравнение",
+   "before": "z_new < z_prev + min_climb_m",
+   "after": "z_new <= z_prev + min_climb_m",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0175",
+   "module": "terrain",
+   "line": 221,
+   "kind": "логика",
+   "before": "z_new < z_prev",
+   "after": "not (z_new < z_prev)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0176",
+   "module": "terrain",
+   "line": 221,
+   "kind": "сравнение",
+   "before": "z_new < z_prev",
+   "after": "z_new <= z_prev",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0179",
+   "module": "terrain",
+   "line": 226,
+   "kind": "логика",
+   "before": "falling and z_new >= min_since_fall + 5.0",
+   "after": "not (falling and z_new >= min_since_fall + 5.0)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0185",
+   "module": "terrain",
+   "line": 228,
+   "kind": "константа",
+   "before": "False",
+   "after": "True",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0189",
+   "module": "terrain",
+   "line": 230,
+   "kind": "константа",
+   "before": "1000",
+   "after": "1001",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0203",
+   "module": "terrain",
+   "line": 235,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0205",
+   "module": "terrain",
+   "line": 236,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0214",
+   "module": "terrain",
+   "line": 252,
+   "kind": "логика",
+   "before": "not lf.available()",
+   "after": "(lf.available())",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0216",
+   "module": "terrain",
+   "line": 258,
+   "kind": "возврат",
+   "before": "return {\"landforms\": None, \"terrain_notes\": [f\"формы рельефа: расчёт не выполнен ({exc})\"]}",
+   "after": "return None",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0222",
+   "module": "terrain",
+   "line": 262,
+   "kind": "логика",
+   "before": "notes",
+   "after": "not (notes)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0235",
+   "module": "terrain",
+   "line": 275,
+   "kind": "арифметика",
+   "before": "200 / grid.resolution_m",
+   "after": "(200) * (grid.resolution_m)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0239",
+   "module": "terrain",
+   "line": 276,
+   "kind": "арифметика",
+   "before": "r - k",
+   "after": "(r) + (k)",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "terrain-0253",
+   "module": "terrain",
+   "line": 281,
+   "kind": "логика",
+   "before": "not np.isfinite(local_slope)",
+   "after": "not (not np.isfinite(local_slope))",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0254",
+   "module": "terrain",
+   "line": 281,
+   "kind": "логика",
+   "before": "not np.isfinite(local_slope)",
+   "after": "(np.isfinite(local_slope))",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0273",
+   "module": "terrain",
+   "line": 298,
+   "kind": "константа",
+   "before": "20.0",
+   "after": "21.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0286",
+   "module": "terrain",
+   "line": 324,
+   "kind": "сравнение",
+   "before": "str(grid_crs) != geo.crs_str(crs)",
+   "after": "str(grid_crs) == geo.crs_str(crs)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "terrain-0288",
+   "module": "terrain",
+   "line": 328,
+   "kind": "логика",
+   "before": "dem_path is None",
+   "after": "not (dem_path is None)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0007#C1"
+    ]
+   }
+  },
+  {
+   "id": "sun-0004",
+   "module": "sun",
+   "line": 34,
+   "kind": "арифметика",
+   "before": "2.0 * math.pi / 365.0 * (day_of_year - 1 + (hour_utc - 12.0) / 24.0)",
+   "after": "(2.0 * math.pi / 365.0) / (day_of_year - 1 + (hour_utc - 12.0) / 24.0)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C3",
+     "REQ-0001#C5",
+     "REQ-0001#C6",
+     "REQ-0001#C7",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0009#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0001#C1",
+     "REQ-0001#C2",
+     "REQ-0002#C1",
+     "REQ-0002#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0005#C1",
+     "REQ-0006#C1",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "sun-0008",
+   "module": "sun",
+   "line": 34,
+   "kind": "константа",
+   "before": "365.0",
+   "after": "366.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0012",
+   "module": "sun",
+   "line": 34,
+   "kind": "арифметика",
+   "before": "(hour_utc - 12.0) / 24.0",
+   "after": "(hour_utc - 12.0) * (24.0)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C5"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0001#C2",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "sun-0013",
+   "module": "sun",
+   "line": 34,
+   "kind": "арифметика",
+   "before": "hour_utc - 12.0",
+   "after": "(hour_utc) + (12.0)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0019",
+   "module": "sun",
+   "line": 35,
+   "kind": "арифметика",
+   "before": "0.006918 - 0.399912 * math.cos(gamma) + 0.070257 * math.sin(gamma) - 0.006758 * math.cos(2 * gamma)",
+   "after": "(0.006918 - 0.399912 * math.cos(gamma) + 0.070257 * math.sin(gamma)) + (0.006758 * math.cos(2 * gamma))",
+   "tests": "",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0001#C1",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "sun-0027",
+   "module": "sun",
+   "line": 36,
+   "kind": "арифметика",
+   "before": "0.006758 * math.cos(2 * gamma)",
+   "after": "(0.006758) / (math.cos(2 * gamma))",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C6",
+     "REQ-0005#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1",
+     "REQ-0005#C1"
+    ]
+   }
+  },
+  {
+   "id": "sun-0030",
+   "module": "sun",
+   "line": 36,
+   "kind": "константа",
+   "before": "2",
+   "after": "3",
+   "tests": "",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0001#C1",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "sun-0042",
+   "module": "sun",
+   "line": 37,
+   "kind": "константа",
+   "before": "3",
+   "after": "4",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0053",
+   "module": "sun",
+   "line": 38,
+   "kind": "константа",
+   "before": "0.032077",
+   "after": "1.032077",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0002#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0006#C1"
+    ]
+   }
+  },
+  {
+   "id": "sun-0060",
+   "module": "sun",
+   "line": 39,
+   "kind": "арифметика",
+   "before": "2 * gamma",
+   "after": "(2) / (gamma)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C6",
+     "REQ-0001#C7",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0009#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1",
+     "REQ-0002#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0005#C1",
+     "REQ-0006#C1"
+    ]
+   }
+  },
+  {
+   "id": "sun-0067",
+   "module": "sun",
+   "line": 46,
+   "kind": "арифметика",
+   "before": "4.0 * lon",
+   "after": "(4.0) / (lon)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C5",
+     "REQ-0001#C6",
+     "REQ-0005#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0001#C1",
+     "REQ-0001#C2",
+     "REQ-0002#C1",
+     "REQ-0002#C2",
+     "REQ-0005#C1",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "sun-0070",
+   "module": "sun",
+   "line": 47,
+   "kind": "арифметика",
+   "before": "true_solar_min / 4.0",
+   "after": "(true_solar_min) * (4.0)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C3",
+     "REQ-0001#C4",
+     "REQ-0001#C5",
+     "REQ-0001#C6",
+     "REQ-0005#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0001#C1",
+     "REQ-0001#C2",
+     "REQ-0002#C1",
+     "REQ-0005#C1",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "sun-0077",
+   "module": "sun",
+   "line": 53,
+   "kind": "константа",
+   "before": "1.0",
+   "after": "2.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0083",
+   "module": "sun",
+   "line": 57,
+   "kind": "арифметика",
+   "before": "math.tan(delta) * math.cos(phi)",
+   "after": "(math.tan(delta)) / (math.cos(phi))",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0085",
+   "module": "sun",
+   "line": 58,
+   "kind": "арифметика",
+   "before": "azimuth + 180.0",
+   "after": "(azimuth) - (180.0)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0087",
+   "module": "sun",
+   "line": 58,
+   "kind": "константа",
+   "before": "360.0",
+   "after": "361.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0106",
+   "module": "sun",
+   "line": 70,
+   "kind": "возврат",
+   "before": "return SIDES8[index]",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C1",
+     "REQ-0001#C2",
+     "REQ-0001#C3",
+     "REQ-0001#C4",
+     "REQ-0001#C5",
+     "REQ-0001#C6",
+     "REQ-0001#C7",
+     "REQ-0002#C1",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0009#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1",
+     "REQ-0002#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0005#C1"
+    ]
+   }
+  },
+  {
+   "id": "sun-0124",
+   "module": "sun",
+   "line": 95,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0135",
+   "module": "sun",
+   "line": 108,
+   "kind": "возврат",
+   "before": "return {\"mountain\": mountain, \"side8\": side, \"side8_ru\": SIDE8_RU[side], \"days_noon_north\": north_days, \"days_noon_south\": south_days, \"by_side8\": by_side}",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C6",
+     "REQ-0001#C7",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0009#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1",
+     "REQ-0002#C2",
+     "REQ-0005#C1"
+    ]
+   }
+  },
+  {
+   "id": "sun-0137",
+   "module": "sun",
+   "line": 115,
+   "kind": "константа",
+   "before": "60.0",
+   "after": "61.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0141",
+   "module": "sun",
+   "line": 124,
+   "kind": "арифметика",
+   "before": "index * 360.0 / bins",
+   "after": "(index * 360.0) * (bins)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C3"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C1",
+     "REQ-0004#C1"
+    ]
+   }
+  },
+  {
+   "id": "sun-0159",
+   "module": "sun",
+   "line": 136,
+   "kind": "удалён вызов",
+   "before": "out.append(round(best, 2))",
+   "after": "pass",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C1",
+     "REQ-0003#C2",
+     "REQ-0003#C3",
+     "REQ-0005#C3"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C1",
+     "REQ-0003#C2",
+     "REQ-0004#C1"
+    ]
+   }
+  },
+  {
+   "id": "sun-0162",
+   "module": "sun",
+   "line": 141,
+   "kind": "константа",
+   "before": "2026",
+   "after": "2027",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0166",
+   "module": "sun",
+   "line": 151,
+   "kind": "логика",
+   "before": "profile",
+   "after": "not (profile)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0009#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0005#C1"
+    ]
+   }
+  },
+  {
+   "id": "sun-0169",
+   "module": "sun",
+   "line": 152,
+   "kind": "константа",
+   "before": "60.0",
+   "after": "61.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0177",
+   "module": "sun",
+   "line": 156,
+   "kind": "сравнение",
+   "before": "altitude <= 0.0",
+   "after": "altitude < 0.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0179",
+   "module": "sun",
+   "line": 157,
+   "kind": "цикл",
+   "before": "continue",
+   "after": "break",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0004#C1",
+     "REQ-0004#C2"
+    ]
+   }
+  },
+  {
+   "id": "sun-0182",
+   "module": "sun",
+   "line": 160,
+   "kind": "арифметика",
+   "before": "azimuth % 360.0 * bins / 360.0",
+   "after": "(azimuth % 360.0 * bins) * (360.0)",
+   "tests": "свои",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0004#C1"
+    ]
+   }
+  },
+  {
+   "id": "sun-0192",
+   "module": "sun",
+   "line": 166,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sun-0197",
+   "module": "sun",
+   "line": 177,
+   "kind": "логика",
+   "before": "grid is not None and x0 is not None and y0 is not None and z0 is not None",
+   "after": "not (grid is not None and x0 is not None and y0 is not None and z0 is not None)",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0005#C3"
+    ]
+   }
+  },
+  {
+   "id": "sea-0007",
+   "module": "sea",
+   "line": 50,
+   "kind": "логика",
+   "before": "isinstance(value, (int, float)) and not isinstance(value, bool)",
+   "after": "not (isinstance(value, (int, float)) and not isinstance(value, bool))",
+   "tests": "свои",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0009#C1"
+    ]
+   }
+  },
+  {
+   "id": "sea-0012",
+   "module": "sea",
+   "line": 57,
+   "kind": "логика",
+   "before": "item.get(\"name\") or \"\"",
+   "after": "(item.get(\"name\")) and (\"\")",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0038",
+   "module": "sea",
+   "line": 82,
+   "kind": "логика",
+   "before": "coast_m is not None and coast_m <= near_m",
+   "after": "(coast_m is not None) or (coast_m <= near_m)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C5",
+     "REQ-0003#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C1",
+     "REQ-0004#C1",
+     "REQ-0004#C3",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0009#C1",
+     "REQ-0010#C2",
+     "REQ-0011#C2"
+    ]
+   }
+  },
+  {
+   "id": "sea-0039",
+   "module": "sea",
+   "line": 82,
+   "kind": "сравнение",
+   "before": "coast_m is not None",
+   "after": "coast_m is None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C1",
+     "REQ-0001#C5",
+     "REQ-0003#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0004#C1",
+     "REQ-0004#C3",
+     "REQ-0005#C1",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0009#C1",
+     "REQ-0010#C2",
+     "REQ-0011#C2"
+    ]
+   }
+  },
+  {
+   "id": "sea-0046",
+   "module": "sea",
+   "line": 86,
+   "kind": "сравнение",
+   "before": "coast_wide_m <= WIDE_KM * 1000.0",
+   "after": "coast_wide_m < WIDE_KM * 1000.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0089",
+   "module": "sea",
+   "line": 110,
+   "kind": "логика",
+   "before": "sea_polygons or []",
+   "after": "(sea_polygons) and ([])",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C1",
+     "REQ-0001#C2",
+     "REQ-0001#C4",
+     "REQ-0001#C5",
+     "REQ-0002#C1",
+     "REQ-0003#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4",
+     "REQ-0006#C1",
+     "REQ-0007#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0001#C1",
+     "REQ-0002#C1",
+     "REQ-0003#C1",
+     "REQ-0004#C1",
+     "REQ-0004#C3",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0007#C1",
+     "REQ-0008#C1",
+     "REQ-0009#C1",
+     "REQ-0010#C1",
+     "REQ-0010#C2",
+     "REQ-0011#C1",
+     "REQ-0011#C2",
+     "REQ-0012#C1"
+    ]
+   }
+  },
+  {
+   "id": "sea-0092",
+   "module": "sea",
+   "line": 123,
+   "kind": "логика",
+   "before": "coast_m is not None and coast_m <= WIDE_KM * 1000.0",
+   "after": "(coast_m is not None) or (coast_m <= WIDE_KM * 1000.0)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C5",
+     "REQ-0003#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0004#C1",
+     "REQ-0004#C3",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0009#C1",
+     "REQ-0010#C2",
+     "REQ-0011#C2"
+    ]
+   }
+  },
+  {
+   "id": "sea-0106",
+   "module": "sea",
+   "line": 132,
+   "kind": "логика",
+   "before": "item.get(\"name\") or item[\"kind\"]",
+   "after": "(item.get(\"name\")) and (item[\"kind\"])",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0110",
+   "module": "sea",
+   "line": 136,
+   "kind": "сравнение",
+   "before": "p.get(\"distance_m\") is not None",
+   "after": "p.get(\"distance_m\") is None",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0112",
+   "module": "sea",
+   "line": 138,
+   "kind": "константа",
+   "before": "4",
+   "after": "5",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0114",
+   "module": "sea",
+   "line": 142,
+   "kind": "логика",
+   "before": "len(ordered) > 4",
+   "after": "not (len(ordered) > 4)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C5",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C1",
+     "REQ-0004#C1",
+     "REQ-0004#C3",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0011#C1"
+    ]
+   }
+  },
+  {
+   "id": "sea-0122",
+   "module": "sea",
+   "line": 150,
+   "kind": "удалён вызов",
+   "before": "evidence.append({\"kind\": \"tidal\", \"count\": len(tidal), \"name\": (nearest_tidal or {}).get(\"name\"), \"distance_m\": (nearest_tidal or {}).get(\"distance_m\"), \"source\": \"OSM tidal=yes + береговая линия в 15 км\"})",
+   "after": "pass",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C4",
+     "REQ-0001#C5"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0008#C1"
+    ]
+   }
+  },
+  {
+   "id": "sea-0136",
+   "module": "sea",
+   "line": 167,
+   "kind": "удалён вызов",
+   "before": "evidence.append({\"kind\": \"polygon_dropped\", \"count\": len(dropped), \"names\": dropped[:4], \"note\": \"гавани и заливы без береговой линии в 15 км — это не море\"})",
+   "after": "pass",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0145",
+   "module": "sea",
+   "line": 181,
+   "kind": "сравнение",
+   "before": "nearest is not None",
+   "after": "nearest is None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0002#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1"
+    ]
+   }
+  },
+  {
+   "id": "sea-0146",
+   "module": "sea",
+   "line": 181,
+   "kind": "сравнение",
+   "before": "nearest <= DEPRECATED_NEAR_M",
+   "after": "nearest < DEPRECATED_NEAR_M",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0148",
+   "module": "sea",
+   "line": 182,
+   "kind": "логика",
+   "before": "any(e[\"kind\"] == \"coastline_wide\" for e in osm_evidence) and not any( e[\"kind\"] in {\"coastline\", \"polygon\", \"tidal\"} for e in osm_evidence)",
+   "after": "(any(e[\"kind\"] == \"coastline_wide\" for e in osm_evidence)) or (not any( e[\"kind\"] in {\"coastline\", \"polygon\", \"tidal\"} for e in osm_evidence))",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0161",
+   "module": "sea",
+   "line": 194,
+   "kind": "арифметика",
+   "before": "\"снимок показывает %.1f %% воды, но это внутренние воды (OSM %.1f %%): \" \"море не подтверждено\" % (satellite_share * 100, osm_water_share * 100)",
+   "after": "(\"снимок показывает %.1f %% воды, но это внутренние воды (OSM %.1f %%): \" \"море не подтверждено\") * ((satellite_share * 100, osm_water_share * 100))",
+   "tests": "свои",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0006#C1",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "sea-0164",
+   "module": "sea",
+   "line": 195,
+   "kind": "арифметика",
+   "before": "osm_water_share * 100",
+   "after": "(osm_water_share) / (100)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0170",
+   "module": "sea",
+   "line": 199,
+   "kind": "арифметика",
+   "before": "\"OSM моря не видит, а снимок показывает %.1f %% воды в кольце — признаки \" \"противоречат, ответ «не знаю»\" % (satellite_share * 100)",
+   "after": "(\"OSM моря не видит, а снимок показывает %.1f %% воды в кольце — признаки \" \"противоречат, ответ «не знаю»\") * (satellite_share * 100)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1",
+     "REQ-0004#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0004#C1",
+     "REQ-0004#C3"
+    ]
+   }
+  },
+  {
+   "id": "sea-0187",
+   "module": "sea",
+   "line": 229,
+   "kind": "арифметика",
+   "before": "\"признаки моря получены не полностью (нет %s): море подтверждено тем, \" \"что есть, вид и расстояние могут быть другими\" % gaps",
+   "after": "(\"признаки моря получены не полностью (нет %s): море подтверждено тем, \" \"что есть, вид и расстояние могут быть другими\") * (gaps)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0190",
+   "module": "sea",
+   "line": 235,
+   "kind": "логика",
+   "before": "not polygons_available and not polygons",
+   "after": "(not polygons_available) or (not polygons)",
+   "tests": "свои",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0010#C1"
+    ]
+   }
+  },
+  {
+   "id": "sea-0196",
+   "module": "sea",
+   "line": 243,
+   "kind": "сравнение",
+   "before": "nearest is None",
+   "after": "nearest is not None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C5",
+     "REQ-0002#C1",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0004#C4",
+     "REQ-0006#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1",
+     "REQ-0004#C1",
+     "REQ-0004#C3",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0007#C1",
+     "REQ-0009#C1"
+    ]
+   }
+  },
+  {
+   "id": "sea-0200",
+   "module": "sea",
+   "line": 250,
+   "kind": "константа",
+   "before": "True",
+   "after": "False",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0006#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0007#C1"
+    ]
+   }
+  },
+  {
+   "id": "sea-0215",
+   "module": "sea",
+   "line": 295,
+   "kind": "логика",
+   "before": "not allow_network or os.environ.get(\"GEOSITE_OFFLINE\") == \"1\"",
+   "after": "(not allow_network) and (os.environ.get(\"GEOSITE_OFFLINE\") == \"1\")",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0218",
+   "module": "sea",
+   "line": 302,
+   "kind": "логика",
+   "before": "payload.get(\"elements\")",
+   "after": "not (payload.get(\"elements\"))",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0239",
+   "module": "sea",
+   "line": 323,
+   "kind": "логика",
+   "before": "not ( tags.get(\"natural\") == \"bay\" or tags.get(\"water\") in {\"bay\", \"harbour\", \"strait\"} or tags.get(\"place\") in {\"sea\", \"ocean\"})",
+   "after": "(tags.get(\"natural\") == \"bay\" or tags.get(\"water\") in {\"bay\", \"harbour\", \"strait\"} or tags.get(\"place\") in {\"sea\", \"ocean\"})",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0260",
+   "module": "sea",
+   "line": 332,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "sea-0273",
+   "module": "sea",
+   "line": 344,
+   "kind": "арифметика",
+   "before": "(item.get(\"name\") or \"\") + \"|\"",
+   "after": "(item.get(\"name\") or \"\") - (\"|\")",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0005#C3"
+    ]
+   }
+  },
+  {
+   "id": "sea-0285",
+   "module": "sea",
+   "line": 356,
+   "kind": "сравнение",
+   "before": "e[\"kind\"] == \"satellite\"",
+   "after": "e[\"kind\"] != \"satellite\"",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0004#C3"
+    ]
+   }
+  },
+  {
+   "id": "sea-0290",
+   "module": "sea",
+   "line": 361,
+   "kind": "константа",
+   "before": "100",
+   "after": "101",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0002",
+   "module": "islands",
+   "line": 31,
+   "kind": "константа",
+   "before": "0.002",
+   "after": "1.002",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C2",
+     "REQ-0005#C2"
+    ]
+   }
+  },
+  {
+   "id": "islands-0006",
+   "module": "islands",
+   "line": 57,
+   "kind": "константа",
+   "before": "0.0",
+   "after": "1.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0011",
+   "module": "islands",
+   "line": 66,
+   "kind": "арифметика",
+   "before": "(np.arange(n) + 0.5) * cell - half",
+   "after": "((np.arange(n) + 0.5) * cell) + (half)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C2",
+     "REQ-0002#C1",
+     "REQ-0003#C1",
+     "REQ-0003#C2",
+     "REQ-0005#C2",
+     "REQ-0006#C1"
+    ]
+   }
+  },
+  {
+   "id": "islands-0018",
+   "module": "islands",
+   "line": 67,
+   "kind": "константа",
+   "before": "0.5",
+   "after": "1.5",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0048",
+   "module": "islands",
+   "line": 90,
+   "kind": "константа",
+   "before": "3",
+   "after": "4",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0051",
+   "module": "islands",
+   "line": 93,
+   "kind": "сравнение",
+   "before": "len(h) >= 3",
+   "after": "len(h) > 3",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0056",
+   "module": "islands",
+   "line": 96,
+   "kind": "логика",
+   "before": "not geom.is_valid",
+   "after": "(geom.is_valid)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0057",
+   "module": "islands",
+   "line": 97,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0062",
+   "module": "islands",
+   "line": 102,
+   "kind": "возврат",
+   "before": "return np.zeros((n, n), dtype=bool)",
+   "after": "return None",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0064",
+   "module": "islands",
+   "line": 103,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0095",
+   "module": "islands",
+   "line": 116,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0175",
+   "module": "islands",
+   "line": 200,
+   "kind": "константа",
+   "before": "0.5",
+   "after": "1.5",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0212",
+   "module": "islands",
+   "line": 262,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0222",
+   "module": "islands",
+   "line": 264,
+   "kind": "арифметика",
+   "before": "x0 - n * cell_m / 2",
+   "after": "(x0) + (n * cell_m / 2)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0234",
+   "module": "islands",
+   "line": 268,
+   "kind": "логика",
+   "before": "0 <= r < n and 0 <= c < n",
+   "after": "not (0 <= r < n and 0 <= c < n)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0243",
+   "module": "islands",
+   "line": 271,
+   "kind": "возврат",
+   "before": "return islands_from_mask(water, n= n, cell_m=cell_m, x0=x0, y0=y0, crs=crs, lat=lat, lon=lon, features=features, names=names, nearest_mountain=nearest_mountain)",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C2",
+     "REQ-0002#C1",
+     "REQ-0003#C1",
+     "REQ-0003#C2",
+     "REQ-0006#C1"
+    ]
+   }
+  },
+  {
+   "id": "islands-0280",
+   "module": "islands",
+   "line": 310,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0284",
+   "module": "islands",
+   "line": 318,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0290",
+   "module": "islands",
+   "line": 318,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0296",
+   "module": "islands",
+   "line": 320,
+   "kind": "сравнение",
+   "before": "0 <= nr < n",
+   "after": "0 < nr < n",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0299",
+   "module": "islands",
+   "line": 320,
+   "kind": "сравнение",
+   "before": "0 <= nc < n",
+   "after": "0 < nc < n",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0323",
+   "module": "islands",
+   "line": 340,
+   "kind": "арифметика",
+   "before": "4.0 * major / 1000.0",
+   "after": "(4.0 * major) * (1000.0)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0327",
+   "module": "islands",
+   "line": 341,
+   "kind": "арифметика",
+   "before": "4.0 * minor / 1000.0",
+   "after": "(4.0 * minor) * (1000.0)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C2"
+    ]
+   }
+  },
+  {
+   "id": "islands-0344",
+   "module": "islands",
+   "line": 350,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0380",
+   "module": "islands",
+   "line": 368,
+   "kind": "арифметика",
+   "before": "fy - yi",
+   "after": "(fy) + (yi)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0399",
+   "module": "islands",
+   "line": 379,
+   "kind": "логика",
+   "before": "sea_share >= 0.85",
+   "after": "not (sea_share >= 0.85)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0405",
+   "module": "islands",
+   "line": 381,
+   "kind": "константа",
+   "before": "0.6",
+   "after": "1.6",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0406",
+   "module": "islands",
+   "line": 381,
+   "kind": "сравнение",
+   "before": "sea_share < 0.15",
+   "after": "sea_share <= 0.15",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0407",
+   "module": "islands",
+   "line": 381,
+   "kind": "константа",
+   "before": "0.15",
+   "after": "1.15",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "islands-0426",
+   "module": "islands",
+   "line": 395,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0016",
+   "module": "validate",
+   "line": 80,
+   "kind": "логика",
+   "before": "not (isinstance(value, float) and math.isnan(value))",
+   "after": "(isinstance(value, float) and math.isnan(value))",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C1",
+     "REQ-0002#C1",
+     "REQ-0002#C7",
+     "REQ-0003#C1",
+     "REQ-0003#C2",
+     "REQ-0004#C1",
+     "REQ-0007#C1",
+     "REQ-0007#C2",
+     "REQ-0007#C4",
+     "REQ-0008#C1",
+     "REQ-0008#C2"
+    ]
+   }
+  },
+  {
+   "id": "validate-0062",
+   "module": "validate",
+   "line": 114,
+   "kind": "сравнение",
+   "before": "abs(elev - dem_point) > 1.0",
+   "after": "abs(elev - dem_point) >= 1.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0064",
+   "module": "validate",
+   "line": 114,
+   "kind": "константа",
+   "before": "1.0",
+   "after": "2.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0080",
+   "module": "validate",
+   "line": 132,
+   "kind": "сравнение",
+   "before": "name is not None",
+   "after": "name is None",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0084",
+   "module": "validate",
+   "line": 135,
+   "kind": "логика",
+   "before": "nearest is not None and nearest < 0",
+   "after": "(nearest is not None) or (nearest < 0)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0122",
+   "module": "validate",
+   "line": 171,
+   "kind": "сравнение",
+   "before": "length >= I07_MIN_LENGTH_M",
+   "after": "length > I07_MIN_LENGTH_M",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0130",
+   "module": "validate",
+   "line": 174,
+   "kind": "сравнение",
+   "before": "nearest < 3000",
+   "after": "nearest <= 3000",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0133",
+   "module": "validate",
+   "line": 176,
+   "kind": "сравнение",
+   "before": "water.get(\"visible\") is not False",
+   "after": "water.get(\"visible\") is False",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0002#C1",
+     "REQ-0002#C7"
+    ]
+   }
+  },
+  {
+   "id": "validate-0135",
+   "module": "validate",
+   "line": 177,
+   "kind": "логика",
+   "before": "not water.get(\"hidden_share\")",
+   "after": "(water.get(\"hidden_share\"))",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0002#C1",
+     "REQ-0002#C3",
+     "REQ-0002#C7"
+    ]
+   }
+  },
+  {
+   "id": "validate-0144",
+   "module": "validate",
+   "line": 186,
+   "kind": "логика",
+   "before": "water.get(\"flow_chosen\") and water.get(\"flow_rule\") is None",
+   "after": "not (water.get(\"flow_chosen\") and water.get(\"flow_rule\") is None)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0146",
+   "module": "validate",
+   "line": 186,
+   "kind": "сравнение",
+   "before": "water.get(\"flow_rule\") is None",
+   "after": "water.get(\"flow_rule\") is not None",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0167",
+   "module": "validate",
+   "line": 205,
+   "kind": "сравнение",
+   "before": "\"water.flow\" not in warnings",
+   "after": "\"water.flow\" in warnings",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0005#C4",
+     "REQ-0005#C5"
+    ]
+   }
+  },
+  {
+   "id": "validate-0175",
+   "module": "validate",
+   "line": 215,
+   "kind": "сравнение",
+   "before": "capped is True",
+   "after": "capped is not True",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0187",
+   "module": "validate",
+   "line": 220,
+   "kind": "сравнение",
+   "before": "capped is True",
+   "after": "capped is not True",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0191",
+   "module": "validate",
+   "line": 220,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0197",
+   "module": "validate",
+   "line": 223,
+   "kind": "логика",
+   "before": "not (0.0 <= closure <= 1.0)",
+   "after": "(0.0 <= closure <= 1.0)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0199",
+   "module": "validate",
+   "line": 223,
+   "kind": "сравнение",
+   "before": "0.0 <= closure <= 1.0",
+   "after": "0.0 <= closure < 1.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0202",
+   "module": "validate",
+   "line": 224,
+   "kind": "удалён вызов",
+   "before": "out.append(_violation(\"I-03\", f\"{base}.water_mouth.closure_index\", f\"индекс вне [0,1]: {closure}\", id=wid))",
+   "after": "pass",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0204",
+   "module": "validate",
+   "line": 229,
+   "kind": "логика",
+   "before": "not algo",
+   "after": "(algo)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C2",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "validate-0206",
+   "module": "validate",
+   "line": 232,
+   "kind": "логика",
+   "before": "(pack.get(\"water\") or pack.get(\"sectors\")) and not algo.get(module)",
+   "after": "not ((pack.get(\"water\") or pack.get(\"sectors\")) and not algo.get(module))",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C2",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "validate-0208",
+   "module": "validate",
+   "line": 232,
+   "kind": "логика",
+   "before": "pack.get(\"water\") or pack.get(\"sectors\")",
+   "after": "(pack.get(\"water\")) and (pack.get(\"sectors\"))",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0211",
+   "module": "validate",
+   "line": 238,
+   "kind": "логика",
+   "before": "got and got != version",
+   "after": "not (got and got != version)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C2",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "validate-0217",
+   "module": "validate",
+   "line": 244,
+   "kind": "возврат",
+   "before": "return out",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C2",
+     "REQ-0002#C1",
+     "REQ-0002#C7",
+     "REQ-0004#C1",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0005#C4",
+     "REQ-0006#C1",
+     "REQ-0007#C1",
+     "REQ-0007#C2",
+     "REQ-0007#C4",
+     "REQ-0008#C1",
+     "REQ-0008#C2",
+     "REQ-0011#C1",
+     "REQ-0011#C3"
+    ]
+   }
+  },
+  {
+   "id": "validate-0218",
+   "module": "validate",
+   "line": 250,
+   "kind": "логика",
+   "before": "pack.get(\"sectors\") or []",
+   "after": "(pack.get(\"sectors\")) and ([])",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0007#C1",
+     "REQ-0007#C2",
+     "REQ-0007#C4"
+    ]
+   }
+  },
+  {
+   "id": "validate-0222",
+   "module": "validate",
+   "line": 255,
+   "kind": "логика",
+   "before": "not (0.0 <= val <= 1.0)",
+   "after": "(0.0 <= val <= 1.0)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "validate-0233",
+   "module": "validate",
+   "line": 263,
+   "kind": "логика",
+   "before": "abs(osm - wc) > _calibrate.SECTOR_TOLERANCE",
+   "after": "not (abs(osm - wc) > _calibrate.SECTOR_TOLERANCE)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0007#C1"
+    ]
+   }
+  },
+  {
+   "id": "validate-0240",
+   "module": "validate",
+   "line": 268,
+   "kind": "удалён вызов",
+   "before": "out.append(_violation(\"I-14\", f\"{base}_confidence\", \"расхождение выше допуска при уверенности high\"))",
+   "after": "pass",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0007#C1",
+     "REQ-0007#C2"
+    ]
+   }
+  },
+  {
+   "id": "validate-0284",
+   "module": "validate",
+   "line": 320,
+   "kind": "сравнение",
+   "before": "\"П7\" in str(w)",
+   "after": "\"П7\" not in str(w)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0011#C4"
+    ]
+   }
+  },
+  {
+   "id": "validate-0306",
+   "module": "validate",
+   "line": 351,
+   "kind": "удалён вызов",
+   "before": "out.append(f\"I-07b: {water.get('id') or '?'} — вход и выход в одной горе ({reason})\")",
+   "after": "pass",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C1",
+     "REQ-0003#C2",
+     "REQ-0004#C1"
+    ]
+   }
+  },
+  {
+   "id": "validate-0312",
+   "module": "validate",
+   "line": 365,
+   "kind": "удалён вызов",
+   "before": "existing.append(item)",
+   "after": "pass",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0008",
+   "module": "silhouette",
+   "line": 71,
+   "kind": "константа",
+   "before": "20",
+   "after": "21",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0027",
+   "module": "silhouette",
+   "line": 86,
+   "kind": "арифметика",
+   "before": "n * cell_m",
+   "after": "(n) / (cell_m)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0006#C1",
+     "REQ-0007#C4"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0035",
+   "module": "silhouette",
+   "line": 93,
+   "kind": "константа",
+   "before": "111132.0",
+   "after": "111133.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0040",
+   "module": "silhouette",
+   "line": 94,
+   "kind": "константа",
+   "before": "111132.0",
+   "after": "111133.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0075",
+   "module": "silhouette",
+   "line": 138,
+   "kind": "константа",
+   "before": "80",
+   "after": "81",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0092",
+   "module": "silhouette",
+   "line": 186,
+   "kind": "логика",
+   "before": "not allow_network or os.environ.get(\"GEOSITE_OFFLINE\") == \"1\"",
+   "after": "not (not allow_network or os.environ.get(\"GEOSITE_OFFLINE\") == \"1\")",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0098",
+   "module": "silhouette",
+   "line": 193,
+   "kind": "константа",
+   "before": "True",
+   "after": "False",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0113",
+   "module": "silhouette",
+   "line": 216,
+   "kind": "сравнение",
+   "before": "abs(coords[0][0] - coords[-1][0]) < 1e-9",
+   "after": "abs(coords[0][0] - coords[-1][0]) <= 1e-9",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0115",
+   "module": "silhouette",
+   "line": 216,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0007#C1",
+     "REQ-0007#C2"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0122",
+   "module": "silhouette",
+   "line": 217,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0134",
+   "module": "silhouette",
+   "line": 223,
+   "kind": "константа",
+   "before": "4",
+   "after": "5",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0148",
+   "module": "silhouette",
+   "line": 252,
+   "kind": "логика",
+   "before": "features or sea_polygons",
+   "after": "not (features or sea_polygons)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C1",
+     "REQ-0003#C1",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0005#C4",
+     "REQ-0005#C6",
+     "REQ-0006#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0005#C2",
+     "REQ-0006#C1",
+     "REQ-0007#C2"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0151",
+   "module": "silhouette",
+   "line": 258,
+   "kind": "логика",
+   "before": "len(shell) < 3",
+   "after": "not (len(shell) < 3)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C1",
+     "REQ-0003#C1",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0005#C4",
+     "REQ-0005#C6",
+     "REQ-0006#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0005#C2",
+     "REQ-0006#C1",
+     "REQ-0007#C2"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0154",
+   "module": "silhouette",
+   "line": 260,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0006#C1",
+     "REQ-0007#C2"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0168",
+   "module": "silhouette",
+   "line": 270,
+   "kind": "сравнение",
+   "before": "getattr(feature, \"geom\", \"line\") != \"area\"",
+   "after": "getattr(feature, \"geom\", \"line\") == \"area\"",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C1",
+     "REQ-0003#C1",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0005#C4",
+     "REQ-0006#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0006#C1"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0175",
+   "module": "silhouette",
+   "line": 275,
+   "kind": "логика",
+   "before": "sea_polygons or []",
+   "after": "(sea_polygons) and ([])",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C1",
+     "REQ-0003#C1",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0005#C4",
+     "REQ-0005#C6",
+     "REQ-0006#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0005#C2",
+     "REQ-0006#C1",
+     "REQ-0007#C2"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0195",
+   "module": "silhouette",
+   "line": 301,
+   "kind": "сравнение",
+   "before": "stack.max(axis=0) == stack.min(axis=0)",
+   "after": "stack.max(axis=0) != stack.min(axis=0)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0205",
+   "module": "silhouette",
+   "line": 314,
+   "kind": "возврат",
+   "before": "return Silhouette(lat=lat, lon=lon, radius_km=radius_km, cell_m=cell_m, crs=crs, n=n, x0=x0, y0=y0, water=water, sources=sources, agree=agree, islands=found, primary=primary, rule=rule)",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C1",
+     "REQ-0001#C2",
+     "REQ-0003#C1",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0005#C4",
+     "REQ-0005#C5",
+     "REQ-0005#C6",
+     "REQ-0005#C7",
+     "REQ-0006#C1",
+     "REQ-0007#C4"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0001#C1",
+     "REQ-0001#C2",
+     "REQ-0002#C1",
+     "REQ-0002#C2",
+     "REQ-0003#C1",
+     "REQ-0003#C2",
+     "REQ-0004#C1",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0007#C2",
+     "REQ-0010#C1"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0209",
+   "module": "silhouette",
+   "line": 324,
+   "kind": "арифметика",
+   "before": "sil.n * sil.cell_m",
+   "after": "(sil.n) / (sil.cell_m)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0219",
+   "module": "silhouette",
+   "line": 327,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0009#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0008#C2"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0222",
+   "module": "silhouette",
+   "line": 330,
+   "kind": "удалён вызов",
+   "before": "ds.update_tags(source=\";\".join(sil.sources), radius_km=sil.radius_km, cell_m=sil.cell_m, date=date.today().isoformat())",
+   "after": "pass",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0009#C1"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0238",
+   "module": "silhouette",
+   "line": 348,
+   "kind": "константа",
+   "before": "True",
+   "after": "False",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0243",
+   "module": "silhouette",
+   "line": 353,
+   "kind": "константа",
+   "before": "10000.0",
+   "after": "10001.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0251",
+   "module": "silhouette",
+   "line": 357,
+   "kind": "константа",
+   "before": "2000.0",
+   "after": "2001.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0260",
+   "module": "silhouette",
+   "line": 391,
+   "kind": "константа",
+   "before": "0.0",
+   "after": "1.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0273",
+   "module": "silhouette",
+   "line": 400,
+   "kind": "цикл",
+   "before": "continue",
+   "after": "break",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0282",
+   "module": "silhouette",
+   "line": 408,
+   "kind": "возврат",
+   "before": "return {\"type\": \"FeatureCollection\", \"name\": \"islands\", \"features\": features}",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0007#C4"
+    ]
+   }
+  },
+  {
+   "id": "silhouette-0283",
+   "module": "silhouette",
+   "line": 413,
+   "kind": "удалён вызов",
+   "before": "out_dir.mkdir(parents=True, exist_ok=True)",
+   "after": "pass",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0296",
+   "module": "silhouette",
+   "line": 431,
+   "kind": "сравнение",
+   "before": "sil.channels is None",
+   "after": "sil.channels is not None",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "silhouette-0298",
+   "module": "silhouette",
+   "line": 436,
+   "kind": "арифметика",
+   "before": "out_dir / \"silhouette.json\"",
+   "after": "(out_dir) * (\"silhouette.json\")",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0007#C1",
+     "REQ-0007#C3",
+     "REQ-0007#C4",
+     "REQ-0008#C1",
+     "REQ-0008#C2",
+     "REQ-0008#C3",
+     "REQ-0010#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0008#C1",
+     "REQ-0008#C2",
+     "REQ-0008#C3",
+     "REQ-0009#C1"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0003",
+   "module": "hydro",
+   "line": 36,
+   "kind": "арифметика",
+   "before": "Path.home() / \".cache\"",
+   "after": "(Path.home()) * (\".cache\")",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0016",
+   "module": "hydro",
+   "line": 65,
+   "kind": "логика",
+   "before": "path.exists() and not rebuild",
+   "after": "(path.exists()) or (not rebuild)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0020",
+   "module": "hydro",
+   "line": 72,
+   "kind": "удалён вызов",
+   "before": "np.save(path, rows)",
+   "after": "pass",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0026",
+   "module": "hydro",
+   "line": 85,
+   "kind": "константа",
+   "before": "0.0",
+   "after": "1.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0033",
+   "module": "hydro",
+   "line": 95,
+   "kind": "арифметика",
+   "before": "bx - ax",
+   "after": "(bx) + (ax)",
+   "tests": "свои",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0003#C1"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0037",
+   "module": "hydro",
+   "line": 96,
+   "kind": "арифметика",
+   "before": "dy * dy",
+   "after": "(dy) / (dy)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C3",
+     "REQ-0002#C1",
+     "REQ-0002#C2",
+     "REQ-0003#C1",
+     "REQ-0003#C2",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0005#C4",
+     "REQ-0005#C5",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0006#C3"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1",
+     "REQ-0002#C2",
+     "REQ-0002#C5",
+     "REQ-0003#C1"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0042",
+   "module": "hydro",
+   "line": 97,
+   "kind": "константа",
+   "before": "0.0",
+   "after": "1.0",
+   "tests": "свои",
+   "evidence": {
+    "glm-5.3-flash": [
+     "REQ-0003#C1"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0053",
+   "module": "hydro",
+   "line": 104,
+   "kind": "константа",
+   "before": "10.0",
+   "after": "11.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0056",
+   "module": "hydro",
+   "line": 108,
+   "kind": "сравнение",
+   "before": "index is None",
+   "after": "index is not None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0002#C1",
+     "REQ-0002#C2",
+     "REQ-0003#C1",
+     "REQ-0003#C2",
+     "REQ-0004#C2",
+     "REQ-0004#C3",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0005#C4",
+     "REQ-0005#C5",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0006#C3"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0058",
+   "module": "hydro",
+   "line": 109,
+   "kind": "константа",
+   "before": "110.54",
+   "after": "111.54",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0063",
+   "module": "hydro",
+   "line": 111,
+   "kind": "сравнение",
+   "before": "index[:, 1] <= lon + dlon",
+   "after": "index[:, 1] < lon + dlon",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0067",
+   "module": "hydro",
+   "line": 111,
+   "kind": "константа",
+   "before": "3",
+   "after": "4",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0080",
+   "module": "hydro",
+   "line": 122,
+   "kind": "сравнение",
+   "before": "dist < best[\"distance_m\"]",
+   "after": "dist <= best[\"distance_m\"]",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0082",
+   "module": "hydro",
+   "line": 124,
+   "kind": "логика",
+   "before": "best is None or best[\"distance_m\"] > max_km * 1000.0",
+   "after": "not (best is None or best[\"distance_m\"] > max_km * 1000.0)",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0002#C1"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0083",
+   "module": "hydro",
+   "line": 124,
+   "kind": "логика",
+   "before": "best is None or best[\"distance_m\"] > max_km * 1000.0",
+   "after": "(best is None) and (best[\"distance_m\"] > max_km * 1000.0)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0084",
+   "module": "hydro",
+   "line": 124,
+   "kind": "сравнение",
+   "before": "best is None",
+   "after": "best is not None",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0002#C1"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0085",
+   "module": "hydro",
+   "line": 124,
+   "kind": "сравнение",
+   "before": "best[\"distance_m\"] > max_km * 1000.0",
+   "after": "best[\"distance_m\"] >= max_km * 1000.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0098",
+   "module": "hydro",
+   "line": 137,
+   "kind": "константа",
+   "before": "111.32",
+   "after": "112.32",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0102",
+   "module": "hydro",
+   "line": 138,
+   "kind": "арифметика",
+   "before": "lon + dlon",
+   "after": "(lon) - (dlon)",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C2",
+     "REQ-0004#C3"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0105",
+   "module": "hydro",
+   "line": 138,
+   "kind": "арифметика",
+   "before": "lon - dlon",
+   "after": "(lon) + (dlon)",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C2",
+     "REQ-0004#C3"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0106",
+   "module": "hydro",
+   "line": 139,
+   "kind": "сравнение",
+   "before": "index[:, 2] <= lat + dlat",
+   "after": "index[:, 2] < lat + dlat",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0109",
+   "module": "hydro",
+   "line": 139,
+   "kind": "сравнение",
+   "before": "index[:, 4] >= lat - dlat",
+   "after": "index[:, 4] > lat - dlat",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0118",
+   "module": "hydro",
+   "line": 148,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "hydro-0123",
+   "module": "hydro",
+   "line": 163,
+   "kind": "логика",
+   "before": "reaches is not None",
+   "after": "not (reaches is not None)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C2",
+     "REQ-0004#C3"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0001#C1"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0144",
+   "module": "hydro",
+   "line": 202,
+   "kind": "логика",
+   "before": "not points or not rivers",
+   "after": "(not points) and (not rivers)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0006#C2",
+     "REQ-0006#C3"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0146",
+   "module": "hydro",
+   "line": 202,
+   "kind": "логика",
+   "before": "not rivers",
+   "after": "(rivers)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0005#C1",
+     "REQ-0005#C5",
+     "REQ-0006#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0147",
+   "module": "hydro",
+   "line": 203,
+   "kind": "удалён вызов",
+   "before": "warnings.append(\"hydro: участок есть, но совпадения с руслом проверить нечем — порядок не проставлен\")",
+   "after": "pass",
+   "tests": "",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0006#C3"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0160",
+   "module": "hydro",
+   "line": 211,
+   "kind": "логика",
+   "before": "share >= min_share and (best is None or share > best[0])",
+   "after": "(share >= min_share) or (best is None or share > best[0])",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0005#C2",
+     "REQ-0006#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C2",
+     "REQ-0002#C5"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0167",
+   "module": "hydro",
+   "line": 213,
+   "kind": "сравнение",
+   "before": "best is None",
+   "after": "best is not None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0005#C4",
+     "REQ-0005#C5",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0006#C3"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1"
+    ]
+   }
+  },
+  {
+   "id": "hydro-0168",
+   "module": "hydro",
+   "line": 214,
+   "kind": "удалён вызов",
+   "before": "warnings.append( f\"hydro: порядок {reach.get('order')} и расход {reach.get('discharge_m3s')} м3/с \" f\"остались только в site.hydro — русло у участка с участком HydroRIVERS не совпало\")",
+   "after": "pass",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0006#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C2",
+     "REQ-0002#C5"
+    ]
+   }
+  },
+  {
+   "id": "water_pack-0005",
+   "module": "water_pack",
+   "line": 24,
+   "kind": "логика",
+   "before": "getattr(m, \"names\", []) or []",
+   "after": "(getattr(m, \"names\", [])) and ([])",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0021",
+   "module": "water_pack",
+   "line": 79,
+   "kind": "сравнение",
+   "before": "len(pts) > 3",
+   "after": "len(pts) >= 3",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0022",
+   "module": "water_pack",
+   "line": 79,
+   "kind": "константа",
+   "before": "3",
+   "after": "4",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0033",
+   "module": "water_pack",
+   "line": 79,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0041",
+   "module": "water_pack",
+   "line": 84,
+   "kind": "цикл",
+   "before": "continue",
+   "after": "break",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0046",
+   "module": "water_pack",
+   "line": 89,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0051",
+   "module": "water_pack",
+   "line": 94,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0052",
+   "module": "water_pack",
+   "line": 94,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0063",
+   "module": "water_pack",
+   "line": 104,
+   "kind": "сравнение",
+   "before": "frame.dist < r1",
+   "after": "frame.dist <= r1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0073",
+   "module": "water_pack",
+   "line": 109,
+   "kind": "сравнение",
+   "before": "lo <= hi",
+   "after": "lo < hi",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0074",
+   "module": "water_pack",
+   "line": 109,
+   "kind": "сравнение",
+   "before": "frame.bearing >= lo",
+   "after": "frame.bearing > lo",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0086",
+   "module": "water_pack",
+   "line": 123,
+   "kind": "логика",
+   "before": "abs(coords[0][0] - coords[-1][0]) > 1e-9 or abs(coords[0][1] - coords[-1][1]) > 1e-9",
+   "after": "(abs(coords[0][0] - coords[-1][0]) > 1e-9) and (abs(coords[0][1] - coords[-1][1]) > 1e-9)",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0092",
+   "module": "water_pack",
+   "line": 123,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C4",
+     "REQ-0003#C3"
+    ]
+   }
+  },
+  {
+   "id": "water_pack-0093",
+   "module": "water_pack",
+   "line": 123,
+   "kind": "константа",
+   "before": "1e-9",
+   "after": "1.000000001",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0100",
+   "module": "water_pack",
+   "line": 123,
+   "kind": "константа",
+   "before": "1e-9",
+   "after": "1.000000001",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0110",
+   "module": "water_pack",
+   "line": 153,
+   "kind": "логика",
+   "before": "getattr(f, \"holes\", None) or []",
+   "after": "(getattr(f, \"holes\", None)) and ([])",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C4"
+    ]
+   }
+  },
+  {
+   "id": "water_pack-0113",
+   "module": "water_pack",
+   "line": 156,
+   "kind": "константа",
+   "before": "0",
+   "after": "1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0114",
+   "module": "water_pack",
+   "line": 157,
+   "kind": "константа",
+   "before": "1",
+   "after": "2",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0116",
+   "module": "water_pack",
+   "line": 158,
+   "kind": "логика",
+   "before": "poly.is_empty or poly.area < min_area_m2",
+   "after": "(poly.is_empty) and (poly.area < min_area_m2)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C3"
+    ]
+   }
+  },
+  {
+   "id": "water_pack-0120",
+   "module": "water_pack",
+   "line": 161,
+   "kind": "константа",
+   "before": "0.0",
+   "after": "1.0",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0133",
+   "module": "water_pack",
+   "line": 174,
+   "kind": "арифметика",
+   "before": "lo + 15.0 * k / 6.0",
+   "after": "(lo) - (15.0 * k / 6.0)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0135",
+   "module": "water_pack",
+   "line": 174,
+   "kind": "арифметика",
+   "before": "15.0 * k",
+   "after": "(15.0) / (k)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C4"
+    ]
+   }
+  },
+  {
+   "id": "water_pack-0146",
+   "module": "water_pack",
+   "line": 178,
+   "kind": "арифметика",
+   "before": "outer + inner",
+   "after": "(outer) - (inner)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0156",
+   "module": "water_pack",
+   "line": 186,
+   "kind": "логика",
+   "before": "not piece.is_empty",
+   "after": "(piece.is_empty)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0194",
+   "module": "water_pack",
+   "line": 217,
+   "kind": "арифметика",
+   "before": "(y0 + y1) / 2.0",
+   "after": "(y0 + y1) * (2.0)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0195",
+   "module": "water_pack",
+   "line": 217,
+   "kind": "арифметика",
+   "before": "y0 + y1",
+   "after": "(y0) - (y1)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0196",
+   "module": "water_pack",
+   "line": 217,
+   "kind": "константа",
+   "before": "2.0",
+   "after": "3.0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0199",
+   "module": "water_pack",
+   "line": 219,
+   "kind": "сравнение",
+   "before": "r0 <= dist < r1",
+   "after": "r0 <= dist <= r1",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0201",
+   "module": "water_pack",
+   "line": 221,
+   "kind": "арифметика",
+   "before": "(math.degrees(math.atan2(mx, my)) + offset) % 360.0",
+   "after": "(math.degrees(math.atan2(mx, my)) + offset) * (360.0)",
+   "tests": "свои",
+   "evidence": {}
+  },
+  {
+   "id": "water_pack-0207",
+   "module": "water_pack",
+   "line": 223,
+   "kind": "константа",
+   "before": "3",
+   "after": "4",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "calibrate-0002",
+   "module": "calibrate",
+   "line": 20,
+   "kind": "константа",
+   "before": "0.03",
+   "after": "1.03",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C2",
+     "REQ-0002#C1",
+     "REQ-0003#C1",
+     "REQ-0004#C1",
+     "REQ-0005#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0001#C2",
+     "REQ-0004#C2",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0007#C1",
+     "REQ-0007#C2",
+     "REQ-0008#C1"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0004",
+   "module": "calibrate",
+   "line": 41,
+   "kind": "константа",
+   "before": "0.01",
+   "after": "1.01",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C1",
+     "REQ-0009#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C4",
+     "REQ-0006#C1"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0005",
+   "module": "calibrate",
+   "line": 42,
+   "kind": "константа",
+   "before": "0.25",
+   "after": "1.25",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0009#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C5"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0006",
+   "module": "calibrate",
+   "line": 45,
+   "kind": "константа",
+   "before": "0.6",
+   "after": "1.6",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0005#C1"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0007",
+   "module": "calibrate",
+   "line": 46,
+   "kind": "константа",
+   "before": "0.10",
+   "after": "1.1",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0005#C3"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0008",
+   "module": "calibrate",
+   "line": 48,
+   "kind": "константа",
+   "before": "0.3",
+   "after": "1.3",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0006#C1"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0011",
+   "module": "calibrate",
+   "line": 56,
+   "kind": "константа",
+   "before": "False",
+   "after": "True",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "calibrate-0012",
+   "module": "calibrate",
+   "line": 57,
+   "kind": "константа",
+   "before": "False",
+   "after": "True",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1",
+     "REQ-0005#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0006#C1",
+     "REQ-0007#C1",
+     "REQ-0007#C2"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0015",
+   "module": "calibrate",
+   "line": 67,
+   "kind": "логика",
+   "before": "sea",
+   "after": "not (sea)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0002#C1",
+     "REQ-0003#C1",
+     "REQ-0004#C1",
+     "REQ-0005#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0001#C2",
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3",
+     "REQ-0006#C1",
+     "REQ-0006#C2",
+     "REQ-0007#C1",
+     "REQ-0007#C2"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0016",
+   "module": "calibrate",
+   "line": 71,
+   "kind": "логика",
+   "before": "osm < BLIND_OSM and wc >= BLIND_WC",
+   "after": "not (osm < BLIND_OSM and wc >= BLIND_WC)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0003#C1",
+     "REQ-0004#C1",
+     "REQ-0005#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0005#C1",
+     "REQ-0006#C1",
+     "REQ-0007#C1"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0020",
+   "module": "calibrate",
+   "line": 73,
+   "kind": "возврат",
+   "before": "return \"axis_line\" if (linear_km or 0.0) >= AXIS_LINEAR_KM else \"stale_osm\"",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0001#C2",
+     "REQ-0003#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0006#C1",
+     "REQ-0006#C2"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0025",
+   "module": "calibrate",
+   "line": 74,
+   "kind": "логика",
+   "before": "diff < 0",
+   "after": "not (diff < 0)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1",
+     "REQ-0005#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0005#C1",
+     "REQ-0007#C1"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0026",
+   "module": "calibrate",
+   "line": 74,
+   "kind": "сравнение",
+   "before": "diff < 0",
+   "after": "diff <= 0",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "calibrate-0028",
+   "module": "calibrate",
+   "line": 77,
+   "kind": "логика",
+   "before": "(built_share or 0.0) >= URBAN_SHADOW_BUILT and abs(diff) <= URBAN_SHADOW_MAX_GAP",
+   "after": "not ((built_share or 0.0) >= URBAN_SHADOW_BUILT and abs(diff) <= URBAN_SHADOW_MAX_GAP)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0031",
+   "module": "calibrate",
+   "line": 77,
+   "kind": "логика",
+   "before": "built_share or 0.0",
+   "after": "(built_share) and (0.0)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0004#C1",
+     "REQ-0011#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0005#C1",
+     "REQ-0005#C2",
+     "REQ-0005#C3"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0036",
+   "module": "calibrate",
+   "line": 92,
+   "kind": "сравнение",
+   "before": "reason == \"sea_in_ring\"",
+   "after": "reason != \"sea_in_ring\"",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0007#C1",
+     "REQ-0008#C1",
+     "REQ-0008#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C3",
+     "REQ-0003#C4"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0037",
+   "module": "calibrate",
+   "line": 93,
+   "kind": "возврат",
+   "before": "return \"high\" if abs(ring_diff) <= RING_TOLERANCE else \"medium\"",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0008#C1",
+     "REQ-0008#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C4"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0038",
+   "module": "calibrate",
+   "line": 93,
+   "kind": "логика",
+   "before": "abs(ring_diff) <= RING_TOLERANCE",
+   "after": "not (abs(ring_diff) <= RING_TOLERANCE)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0008#C1",
+     "REQ-0008#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C4"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0042",
+   "module": "calibrate",
+   "line": 94,
+   "kind": "сравнение",
+   "before": "abs(_diff(osm, wc)) > SECTOR_TOLERANCE",
+   "after": "abs(_diff(osm, wc)) >= SECTOR_TOLERANCE",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "calibrate-0044",
+   "module": "calibrate",
+   "line": 96,
+   "kind": "логика",
+   "before": "abs(ring_diff) > RING_TOLERANCE",
+   "after": "not (abs(ring_diff) > RING_TOLERANCE)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0007#C2",
+     "REQ-0007#C3"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0003#C1",
+     "REQ-0003#C2"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0045",
+   "module": "calibrate",
+   "line": 96,
+   "kind": "сравнение",
+   "before": "abs(ring_diff) > RING_TOLERANCE",
+   "after": "abs(ring_diff) >= RING_TOLERANCE",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "calibrate-0048",
+   "module": "calibrate",
+   "line": 108,
+   "kind": "возврат",
+   "before": "return round(float(osm), 4)",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0010#C1"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C3"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0050",
+   "module": "calibrate",
+   "line": 109,
+   "kind": "логика",
+   "before": "osm < BLIND_OSM or osm < BLIND_RATIO * wc",
+   "after": "(osm < BLIND_OSM) and (osm < BLIND_RATIO * wc)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0009#C1"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0051",
+   "module": "calibrate",
+   "line": 109,
+   "kind": "сравнение",
+   "before": "osm < BLIND_OSM",
+   "after": "osm <= BLIND_OSM",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "calibrate-0052",
+   "module": "calibrate",
+   "line": 109,
+   "kind": "сравнение",
+   "before": "osm < BLIND_RATIO * wc",
+   "after": "osm <= BLIND_RATIO * wc",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "calibrate-0053",
+   "module": "calibrate",
+   "line": 109,
+   "kind": "арифметика",
+   "before": "BLIND_RATIO * wc",
+   "after": "(BLIND_RATIO) / (wc)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0009#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C5"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0054",
+   "module": "calibrate",
+   "line": 110,
+   "kind": "логика",
+   "before": "reason in {\"axis_line\", \"stale_osm\"} and blind and wc >= BLIND_WC",
+   "after": "not (reason in {\"axis_line\", \"stale_osm\"} and blind and wc >= BLIND_WC)",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0009#C1",
+     "REQ-0009#C2",
+     "REQ-0009#C3",
+     "REQ-0011#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1",
+     "REQ-0002#C4",
+     "REQ-0002#C5"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0059",
+   "module": "calibrate",
+   "line": 111,
+   "kind": "константа",
+   "before": "4",
+   "after": "5",
+   "tests": "",
+   "evidence": {}
+  },
+  {
+   "id": "calibrate-0060",
+   "module": "calibrate",
+   "line": 112,
+   "kind": "возврат",
+   "before": "return round(float(osm), 4)",
+   "after": "return None",
+   "tests": "свои",
+   "evidence": {
+    "deepseek-v4.1-flash": [
+     "REQ-0009#C2",
+     "REQ-0009#C3",
+     "REQ-0011#C2"
+    ],
+    "glm-5.3-flash": [
+     "REQ-0002#C1",
+     "REQ-0002#C2",
+     "REQ-0002#C5"
+    ]
+   }
+  },
+  {
+   "id": "calibrate-0063",
+   "module": "calibrate",
+   "line": 117,
+   "kind": "логика",
+   "before": "reason is None",
+   "after": "not (reason is None)",
+   "tests": "свои",
+   "evidence": {}
+  }
+ ]
+}

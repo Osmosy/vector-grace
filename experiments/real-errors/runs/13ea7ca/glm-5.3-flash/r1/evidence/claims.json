@@ -1,0 +1,225 @@
+{
+  "REQ-0001": {
+    "text": "Склейка по имени: подряд идущие куски одной реки сшиваются по ближайшим концам, если разрыв не больше max_gap_m (150 м); куски с большим разрывом остаются отдельными линиями; у каждой линии поле ways равно числу кусков, из которых она состоит.",
+    "source": "docs water.merge_by_name: «Подряд идущие куски сшиваются по ближайшим концам, если разрыв не больше max_gap_m; иначе линия остаётся отдельной»; README: «линии сначала склеиваются по имени, и только потом измеряются»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два стыкующихся куска одной реки дают одну линию с ways=2.",
+        "expect": [
+          {"match": {"event": "MERGE.RESULT", "detail.lines": 1, "detail.ways0": 2}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Два куска одной реки (оба с именем R) с разрывом больше 150 м остаются двумя линиями, и у каждой ways=1 — число её собственных кусков.",
+        "expect": [
+          {"match": {"event": "MERGE.RESULT", "detail.lines": 2, "detail.name0": "R", "detail.name1": "R", "detail.ways0": 1, "detail.ways1": 1}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Куски A, B, C одной реки: C стыкуется с A, B стыкуется с C только со стороны, уже занятой A. Итог: линия A+C (ways=2) и отдельная однокусная линия B с ways=1.",
+        "expect": [
+          {"match": {"event": "MERGE.RESULT", "detail.lines": 2, "detail.name0": "R", "detail.name1": "R", "detail.ways0": 2, "detail.ways1": 1}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Скрытая вода: труба — свойство всей линии, а не ближайшего куска: hidden_share ≥ 0.8 → kind: culvert и visible: false; река с коротким засыпанным участком (hidden_share < 0.8) остаётся видимой рекой, даже если ближайший кусок помечен tunnel=culvert.",
+    "source": "README: «труба — свойство всей линии (hidden_share ≥ 0.8), а не ближайшего куска: иначе поверхностная река с коротким тоннелем становится трубой»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия с hidden_share=0.93 получает kind=culvert и visible=false.",
+        "expect": [
+          {"match": {"event": "MEASURE.DONE", "detail.kind": "culvert", "detail.visible": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Линия с hidden_share=0.10 и тегом tunnel=culvert у ближайшего куска остаётся kind=river и visible=true.",
+        "expect": [
+          {"match": {"event": "MEASURE.DONE", "detail.kind": "river", "detail.visible": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Приливность и теги склейки: теги берутся у куска, ближайшего к участку (приливность — свойство места); тег tidal=yes у ближайшего куска попадает в теги склеенной линии.",
+    "source": "README: «теги для приливности и порядка отрисовки берутся у куска, ближайшего к участку»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Склейка двух кусков T (ближайший к участку — приливной) несёт tidal=yes в тегах линии.",
+        "expect": [
+          {"match": {"event": "MERGE.RESULT", "detail.tidal": "yes"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Приливная река у участка: flow_rule=2, flow_confidence=medium, tidal=true.",
+        "expect": [
+          {"match": {"event": "MEASURE.DONE", "detail.flow_rule": 2, "detail.flow_confidence": "medium", "detail.tidal": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Водные врата: ширина долины — расстояние до подъёма борта на 20 м (шаг 50 м, предел 3 км в каждую сторону); сторона без подъёма за 3 км — упор в предел (capped_sides + 1, сторона = 3000 м); оба борта упёрлись → closure_index null, closure_reason flat_valley; enclosure = mean(hills)/(width/2); closure_index = enclosure/(1+enclosure); высота борта — максимум превышения по всему профилю до конца замера; уверенность low при упоре или enclosure < 0.05, high при enclosure ≥ 0.2, иначе medium.",
+    "source": "docs/calc/water_mouth.md (формула и пороги зафиксированы, ТЗ W1)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "V-образная долина со склонами 30°: closure_index ≥ 0.7, width_capped false.",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.closure_index": {"gte": 0.7}, "detail.width_capped": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Плоская равнина: оба борта упёрлись в предел (по 3000 м, ширина 6000 м), closure_index null, reason flat_valley.",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.closure_index": null, "detail.closure_reason": "flat_valley", "detail.capped_sides": 2, "detail.width_m": 6000.0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Высота борта — максимум по всему профилю до конца замера: если за найденным порогом 20 м есть плато ещё на 60 м выше, максимум борта должен отразить плато (≥ 40 м над водой), а не значение в точке первого подъёма.",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.max_hill": {"gte": 40.0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Правило уверенности соблюдено на всех замерах врат: low при упоре в предел или enclosure < 0.05, high при enclosure ≥ 0.2, иначе medium.",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.conf_rule_ok": true}, "min": 1},
+          {"none": {"event": "MOUTH.DONE", "detail.conf_rule_ok": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Слияния: точки пересечения разных водотоков и общие узлы; близкие точки одной пары схлопываются; слияние ищется у всех кусков одной реки (ключ — uid куска); на линию не больше 5 ближайших.",
+    "source": "docs water.find_confluences (W3); README: «у реки одна запись, слияния собираются по всем её кускам»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Y-образное соединение реки и притока даёт ровно одну запись слияния.",
+        "expect": [
+          {"match": {"event": "CONFLUENCE.LINE", "detail.count": 1}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Двойное пересечение двух линий даёт две записи с разными расстояниями.",
+        "expect": [
+          {"match": {"event": "CONFLUENCE.LINE", "detail.count": 2, "detail.distinct_dists": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Слияние на дальнем куске разорванной реки находится: запись у куска, ключом которого является uid (содержит #), не меньше одной.",
+        "expect": [
+          {"match": {"event": "CONFLUENCE.LINE", "detail.by_uid": true, "detail.count": {"gte": 1}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Петля — свойство русла, а не участка: ratio = длина по руслу / разрыв, петля только при ratio ≥ 3 вместе с поворотом ≥ 180° и площадью кольца ≥ 0.05·gap²; положение участка — отдельное поле site_position (inside / outside_convex / outside_concave); кандидаты ограничены точками ближе 8 км от участка.",
+    "source": "README (петля или изгиб), docs water._detect_loop (R4)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "U-образное русло: петля найдена (is_loop=true), gap < 1100 м, along > 1500 м.",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.is_loop": true, "detail.gap_m": {"lt": 1100.0}, "detail.along_m": {"gt": 1500.0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Прямая линия: петли нет (результат None).",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.none": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Кольцо с перешейком: участок в центре кольца → site_position inside; участок снаружи кольца → site_position outside_*; положение участка соответствует тому, лежит ли он внутри замкнутого контура (проверяется в провeре независимо, лучом по контуру из точек входа).",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.origin_inside": true, "detail.pos": "inside"}, "min": 1},
+          {"match": {"event": "LOOP.DONE", "detail.origin_inside": false, "detail.pos": {"in": ["outside_convex", "outside_concave"]}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Петля в 40 км от участка не попадает в результат: кандидаты ограничены окрестностью участка.",
+        "expect": [
+          {"match": {"event": "LOOP.DONE", "detail.none": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Направление течения: пять правил выбора; правило 5 («рельеф молчит») применяется, когда уклон по рельефу не читается; причина записывается в dem_reason, а не выдаётся за измерение.",
+    "source": "README: «уклон рельефа регрессией по длине (±2 км) с dem_slope_snr; пять правил выбора»; «у Темзы в городе уклон по DSM не читается (dem_reason: no_dem_values), и это записано, а не выдано за измерение»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Без DEM и без тегов направления: правило 5, flow_chosen взят у OSM, dem_reason записан (не отсутствует).",
+        "expect": [
+          {"match": {"event": "MEASURE.DONE", "detail.flow_rule": 5, "detail.dem_reason": {"in": ["no_dem", "no_dem_values", "flat"]}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Одна река — одна запись: записи группируются по нормализованному имени, остаётся кусок, ближайший к участку, число кусков пишется в pieces.",
+    "source": "docs water._one_entry_per_name: «одна река — одна запись… число кусков пишется в pieces»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Два разорванных куска реки R в радиусе участка после measure_water дают одну запись с pieces=2 и именем R.",
+        "expect": [
+          {"match": {"event": "MEASURE_WATER.DONE", "detail.entries": 1, "detail.pieces0": 2, "detail.name0": "R"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Отношения OSM: кусок без своего имени получает имя отношения (и метку _rel); куски дальше keep_factor·radius от участка выбрасываются.",
+    "source": "README: «кусок без своего имени получает имя отношения»; docs water.relation_ways: «Куски дальше keep_factor * radius от участка выбрасываются»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Анонимный кусок из отношения получает имя отношения «Тест» и метку _rel=99.",
+        "expect": [
+          {"match": {"event": "RELWAYS.DONE", "detail.name0": "Тест", "detail.rel0": "99"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Из двух кусков отношения (ближний id=1, дальний id=2 за сотни км) остаётся только id=1.",
+        "expect": [
+          {"match": {"event": "RELWAYS.DONE", "detail.ids": [1]}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Члены отношения-линии не помечаются замкнутыми: closed=true только если геометрия самого куска образует кольцо.",
+    "source": "тест test_relation_closed_flag_only_for_rings; смысл поля closed: иначе линейный член читается как полигон и раздувает площадь воды",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У линейного члена отношения closed=false, у кольцевого closed=true — в одном вызове parse_features.",
+        "expect": [
+          {"match": {"event": "PARSE.CLOSED", "detail.closed": [false, true]}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

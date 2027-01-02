@@ -1,0 +1,10 @@
+{
+  "REQ-0001#C1": "validate() проверяет у loop только ratio >= 3 и не требует site_inside=true; поэтому петля с ratio >= 3 вне контура не получает I-05.",
+  "REQ-0002#C1": "validate() принимает closure_index=1.0, проверяя 0 <= closure_index <= 1.0, хотя по формуле поле должно лежать в [0, 1).",
+  "REQ-0002#C3": "I-04 в validate() срабатывает только при width_capped is True и не срабатывает по факту capped_sides >= 2, если флаг width_capped не выставлен.",
+  "REQ-0003#C3": "I-02 в validate() проверяется только для nearest_m воды и не проверяет отрицательные dist_m у слияний.",
+  "REQ-0003#C4": "I-02 в validate() не проверяет отрицательные расстояния dist_km у четырёх духов.",
+  "REQ-0012#C1": "to_objects() не передаёт в WaterObject поля flow_chosen, flow_rule и flow_confidence из WaterMetrics, поэтому выбранное направление течения теряется при сборке пакета.",
+  "REQ-0013#C1": "to_objects() копирует из water_mouth только mountain, closure_index, width_m, left_hill_m и right_hill_m, теряя width_capped, capped_sides, closure_confidence и enclosure.",
+  "REQ-0014#C1": "to_objects() не передаёт bend_kind из WaterMetrics в WaterObject, поэтому вид изгиба теряется при сборке пакета."
+}

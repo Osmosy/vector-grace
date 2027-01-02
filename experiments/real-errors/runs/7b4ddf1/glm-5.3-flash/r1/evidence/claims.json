@@ -1,0 +1,228 @@
+{
+  "REQ-0001": {
+    "text": "Петля русла признаётся петлёй только при выполнении всех трёх условий: ratio = длина по руслу / разрыв ≥ 3, накопленный поворот русла ≥ 180°, площадь кольца ≥ 0.05·gap². Если хотя бы одно не выполнено — это изгиб, а не петля (loop не публикуется). Положение участка относительно петли — отдельное поле site_position: inside / outside_convex / outside_concave.",
+    "source": "README.md «Петля или изгиб», правило R4 в water._detect_loop и инвариант I-05",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого результата _detect_loop флаг is_loop истинен тогда и только тогда, когда одновременно ratio ≥ 3, turn_deg ≥ 180 и area_k ≥ 0.05 у выбранной пары.",
+        "expect": [
+          {"match": {"event": "LOOP.CHECK", "detail.consistent": true}, "min": 1},
+          {"none": {"event": "LOOP.CHECK", "detail.consistent": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Если is_loop ложен, а ratio выбранной пары ≥ 3, то хотя бы одно из двух оставшихся условий (поворот ≥ 180°, площадь ≥ 0.05·gap²) нарушено — «петля по одному отношению» невозможна.",
+        "expect": [
+          {"none": {"event": "LOOP.CHECK", "detail.ratio_ge_3_but_not_loop": true}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Когда результат не None, site_position определён и принадлежит множеству {inside, outside_convex, outside_concave}.",
+        "expect": [
+          {"match": {"event": "LOOP.CHECK", "detail.position_ok": true}, "min": 1},
+          {"none": {"event": "LOOP.CHECK", "detail.position_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Водные врата: ширина долины — расстояние до подъёма борта на 20 м, предел замера 3 км в каждую сторону (упёршаяся сторона помечается, ширина за неё = 3 км). enclosure = mean(левый борт, правый борт) / (width/2); closure_index = enclosure / (1 + enclosure), монотонно в [0,1). Если обе стороны упёрлись в предел (capped_sides == 2), closure_index = null и closure_reason = flat_valley. Уверенность: low при любом упоре в предел или enclosure < 0.05, high при enclosure ≥ 0.2, иначе medium.",
+    "source": "docs/calc/water_mouth.md, поля water_mouth в пакете",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При capped_sides ≥ 2 closure_index равен null и причина — flat_valley; при capped_sides < 2 closure_index совпадает с независимо пересчитанным enclosure/(1+enclosure) (с округлением кода до 3 знаков).",
+        "expect": [
+          {"match": {"event": "MOUTH.CHECK", "detail.closure_ok": true}, "min": 1},
+          {"none": {"event": "MOUTH.CHECK", "detail.closure_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "closure_confidence совпадает с правилом из документации: low при упоре в предел или enclosure < 0.05, high при enclosure ≥ 0.2, иначе medium.",
+        "expect": [
+          {"match": {"event": "MOUTH.CHECK", "detail.confidence_ok": true}, "min": 1},
+          {"none": {"event": "MOUTH.CHECK", "detail.confidence_ok": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Ширина согласована с пределом замера: при capped_sides == 2 ширина равна 6000 м (3 км + 3 км); при capped_sides == 1 ширина больше 3000 м (найденная половина + предел 3000 м); при capped_sides == 0 ширина положительна.",
+        "expect": [
+          {"match": {"event": "MOUTH.CHECK", "detail.width_ok": true}, "min": 1},
+          {"none": {"event": "MOUTH.CHECK", "detail.width_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Инвариант I-07: у видимого водотока in_mountain не должен совпадать с out_mountain. Исключения записаны явно: водоток скрыт (hidden_share ≥ 0.8 или visible: false), есть петля, пересечений круга 2 км меньше двух. Нарушение пишется кодом I-07 в quality.violations; проверка не чинит данные, а называет нарушение.",
+    "source": "docs/calc/invariants.md I-07, validate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого водотока пакета наличие нарушения I-07 совпадает с независимой проверкой правила: совпадение гор при отсутствии всех трёх исключений (скрытость, петля, crossings_2km < 2).",
+        "expect": [
+          {"match": {"event": "INVAR.I07", "detail.checked": true}, "min": 1},
+          {"none": {"event": "INVAR.I07", "detail.expected_vs_actual_mismatch": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Инвариант I-10: поля с эвристикой обязаны нести парную уверенность (flow_chosen → flow_confidence, water_mouth.closure_index и enclosure → closure_confidence); поле без пары — нарушение. Кроме того, низкая уверенность (low) должна звучать в quality.warnings.",
+    "source": "docs/calc/invariants.md I-10, CONFIDENCE_PAIRS",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Наличие нарушения I-10 для каждого водотока совпадает с независимой проверкой: есть эвристическое поле без парного confidence, либо flow_confidence = low без упоминания water.flow/flow_conflict в quality.warnings.",
+        "expect": [
+          {"match": {"event": "INVAR.I10", "detail.checked": true}, "min": 1},
+          {"none": {"event": "INVAR.I10", "detail.expected_vs_actual_mismatch": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Инвариант I-04: если обе стороны профиля врат упёрлись в предел (capped_sides ≥ 2), closure_index не может быть задан. Инвариант I-12: при флаге предела (width_capped или capped_sides > 0) ни closure_index, ни width_m, ни left_hill_m, ни right_hill_m не могут быть нулём.",
+    "source": "docs/calc/invariants.md (коды I-04, I-12), validate.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Наличие нарушений I-04 и I-12 для каждого водотока совпадает с независимой проверкой условий по документации.",
+        "expect": [
+          {"match": {"event": "INVAR.I0412", "detail.checked": true}, "min": 1},
+          {"none": {"event": "INVAR.I0412", "detail.i04_mismatch": true}},
+          {"none": {"event": "INVAR.I0412", "detail.i12_mismatch": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Труба (скрытая вода) — свойство всей линии, а не ближайшего куска: линия с hidden_share ≥ 0.8 получает kind: culvert и visible: false; река с коротким засыпанным участком (hidden_share < 0.8) остаётся рекой и видимой. У трубы течения нет: правило направления 0, flow_chosen отсутствует.",
+    "source": "README.md «Скрытая вода», water.measure_feature (E-012)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждой измеренной линии русла: если линия помечена скрытой или hidden_share ≥ 0.8, kind == 'culvert' и visible == False; иначе kind — исходный вид линии и visible == (hidden_share < 0.8).",
+        "expect": [
+          {"match": {"event": "WATER.KIND", "detail.checked": true}, "min": 1},
+          {"none": {"event": "WATER.KIND", "detail.kind_ok": false}},
+          {"none": {"event": "WATER.KIND", "detail.visible_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У трубы flow_rule == 0 и flow_chosen is None.",
+        "expect": [
+          {"none": {"event": "WATER.KIND", "detail.culvert_flow_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Приливность: тег OSM tidal у воды у участка, иначе таблица известных границ (data/tidal_limits.json), иначе null — без догадок. Если источник — тег, значение tidal совпадает со значением тега.",
+    "source": "README.md «Приливность», water.measure_feature / tides.status",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Когда приливность определена по тегу (tidal_source == 'osm_tag'), значение tidal совпадает с нормализованным значением тега ('yes' → True, 'no' → False).",
+        "expect": [
+          {"match": {"event": "TIDAL.TAG", "detail.checked": true}, "min": 1},
+          {"none": {"event": "TIDAL.TAG", "detail.tag_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Когда ни тега, ни записи таблицы для имени нет, tidal в момент измерения равен null (решение откладывается резолверам, догадки нет).",
+        "expect": [
+          {"match": {"event": "TIDAL.TAG", "detail.no_source_null_ok": true}, "min": 1},
+          {"none": {"event": "TIDAL.TAG", "detail.no_source_null_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Слияния: считаются только между руслами (линиями), контуры водоёмов не участвуют; близкие точки одной пары (≤ 50 м) схлопываются в одну запись; на каждый водоток — не больше 5 ближайших слияний, отсортированных по расстоянию; расстояние не больше радиуса выборки.",
+    "source": "README.md «Слияния», water.find_confluences / _dedupe_confluences, E-017",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "После дедупликации у одного водотока нет двух записей слияния с одним партнёром ближе 50 м по расстоянию.",
+        "expect": [
+          {"match": {"event": "CONF.DEDUPE", "detail.checked": true}, "min": 1},
+          {"none": {"event": "CONF.DEDUPE", "detail.dupes_left": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Каждая запись слияния: dist_m в пределах радиуса, список отсортирован по возрастанию dist_m и не длиннее 5.",
+        "expect": [
+          {"match": {"event": "CONF.LIST", "detail.checked": true}, "min": 1},
+          {"none": {"event": "CONF.LIST", "detail.list_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Обрезка линии окном сохраняет границу круга точкой пересечения: если линия выходит за предел, каждый вырезанный кусок, чей исходный отрезок пересекает границу, начинается и кончается на расстоянии, равном пределу (а не на последнем узле внутри круга); внутренние точки куска лежат внутри предела.",
+    "source": "README.md (окно склейки max(1.5·R, 12 км)), water.clip_near docstring",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого вызова clip_near, где линия выходит за предел, у каждого куска, порождённого пересечением границы, концы лежат на пределе (в пределах допуска на шаг бисекции и проекцию UTM — 1 м), а внутренние точки — не дальше предела.",
+        "expect": [
+          {"match": {"event": "CLIP.CHECK", "detail.clipped": true}, "min": 1},
+          {"none": {"event": "CLIP.CHECK", "detail.boundary_ok": false}},
+          {"none": {"event": "CLIP.CHECK", "detail.interior_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Склейка по имени считает hidden_share как долю длины скрытых кусков в общей длине водотока (округление до 2 знаков); значение в [0,1] или None, если длины нет.",
+    "source": "README.md «Скрытая вода» (труба — свойство всей линии), water.merge_by_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждой склеенной линии hidden_share совпадает с независимо посчитанной долей длины скрытых кусков её группы (по нормализованному имени и типу геометрии), с допуском на округление 0.01.",
+        "expect": [
+          {"match": {"event": "MERGE.SHARE", "detail.checked": true}, "min": 1},
+          {"none": {"event": "MERGE.SHARE", "detail.share_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Направление течения по правилам: приливная река — решает OSM (правило 2, уверенность medium); у канала и трубы течения нет (правило 0, flow_chosen отсутствует); явный тег direction/oneway — правило 1. flow_chosen не публикуется без flow_rule (I-08).",
+    "source": "README.md «Направление течения», water.measure_feature, docs/calc (W4)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если вода приливная (tidal is True) и не труба/канал, flow_rule == 2.",
+        "expect": [
+          {"match": {"event": "FLOW.RULE", "detail.checked": true}, "min": 1},
+          {"none": {"event": "FLOW.RULE", "detail.tidal_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У канала flow_rule == 0 и flow_chosen is None.",
+        "expect": [
+          {"match": {"event": "FLOW.RULE", "detail.checked": true}, "min": 1},
+          {"none": {"event": "FLOW.RULE", "detail.canal_rule_ok": false}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Если flow_chosen задан, flow_rule не пуст (I-08 на уровне измерения).",
+        "expect": [
+          {"none": {"event": "FLOW.RULE", "detail.chosen_without_rule": true}}
+        ]
+      }
+    ]
+  }
+}

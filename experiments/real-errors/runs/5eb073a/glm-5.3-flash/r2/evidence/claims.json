@@ -1,0 +1,101 @@
+{
+  "REQ-0001": {
+    "text": "Выбор значения доли воды: основа — OSM; WorldCover заменяет её только когда OSM воды почти не видит (osm < 0.5% или osm < 25% от wc) и wc ≥ 1%, и только с причиной axis_line/stale_osm. Во всех остальных случаях остаётся OSM.",
+    "source": "docs/calc/water_share.md («Правило выбора значения»), docs/calc/water_share_calibration.md, calibrate.choose",
+    "claims": [
+      {"id": "C1", "text": "При слепом OSM и причине axis_line/stale_osm выбранное значение равно wc", "expect": [{"match": {"event": "CALIB.CHOOSE", "detail.blind": true, "detail.reason": {"in": ["axis_line", "stale_osm"]}, "detail.wc_ok": true, "detail.chosen_is_wc": true}, "min": 1}]},
+      {"id": "C2", "text": "При слепом OSM, но другой причине (например tidal_flat/shadow), значение остаётся OSM", "expect": [{"match": {"event": "CALIB.CHOOSE", "detail.blind": true, "detail.reason": {"in": ["tidal_flat", "shadow", "bridge", "dock_lock"]}, "detail.chosen_is_wc": false}, "min": 1}]},
+      {"id": "C3", "text": "Когда OSM видит сопоставимо с снимком (не слепой), значение остаётся OSM даже при причине stale_osm", "expect": [{"match": {"event": "CALIB.CHOOSE", "detail.blind": false, "detail.chosen_is_osm": true}, "min": 1}]},
+      {"id": "C4", "text": "Слепой OSM без причины axis_line/stale_osm не подменяется снимком", "expect": [{"match": {"event": "CALIB.CHOOSE", "detail.blind": true, "detail.reason": {"in": ["tidal_flat", "shadow", "bridge", "dock_lock"]}, "detail.chosen_is_osm": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0002": {
+    "text": "Причина расхождения OSM/WorldCover в клине: None при расхождении в допуске 3 п.п.; axis_line при osm<0.5%, wc≥1% и линейной воде ≥0.3 км; stale_osm иначе при слепом OSM и при разрыве в пользу снимка (кроме тени в застройке ≥60% и разрыве ≤10 п.п.); tidal_flat при osm>wc на приливной реке.",
+    "source": "docs/calc/water_share.md (таблица кодов), calibrate.reason_for",
+    "claims": [
+      {"id": "C1", "text": "Расхождение в допуске — причина None", "expect": [{"match": {"event": "CALIB.REASON", "detail.within_tolerance": true, "detail.reason_is_none": true}, "min": 1}]},
+      {"id": "C2", "text": "Слепой OSM с длинной линейной водой — axis_line; без неё — stale_osm", "expect": [
+        {"match": {"event": "CALIB.REASON", "detail.blind": true, "detail.linear_ok": true, "detail.reason": "axis_line"}, "min": 1},
+        {"match": {"event": "CALIB.REASON", "detail.blind": true, "detail.linear_ok": false, "detail.reason": "stale_osm"}, "min": 1}
+      ]},
+      {"id": "C3", "text": "Тень ставится только в плотной застройке (≥60%) и при разрыве ≤10 п.п.; иначе stale_osm", "expect": [
+        {"match": {"event": "CALIB.REASON", "detail.diff_negative": true, "detail.shadow_conditions": true, "detail.reason": "shadow"}, "min": 1},
+        {"match": {"event": "CALIB.REASON", "detail.diff_negative": true, "detail.shadow_conditions": false, "detail.reason": "stale_osm"}, "min": 1}
+      ]},
+      {"id": "C4", "text": "OSM шире на приливной реке — tidal_flat; без прилива — stale_osm", "expect": [
+        {"match": {"event": "CALIB.REASON", "detail.diff_positive": true, "detail.tidal": true, "detail.reason": "tidal_flat"}, "min": 1},
+        {"match": {"event": "CALIB.REASON", "detail.diff_positive": true, "detail.tidal": false, "detail.reason": "stale_osm"}, "min": 1}
+      ]}
+    ]
+  },
+  "REQ-0003": {
+    "text": "Уверенность калибровки: low, если клин вне допуска или есть причина; medium, если клин в норме, но кольцо вне допуска 1 п.п.; high иначе.",
+    "source": "docs/calc/water_share.md (W3, допуски), calibrate.confidence_for",
+    "claims": [
+      {"id": "C1", "text": "Клин вне допуска или причина есть — low", "expect": [{"match": {"event": "CALIB.CONF", "detail.sector_out_or_reason": true, "detail.conf": "low"}, "min": 1}]},
+      {"id": "C2", "text": "Клин в норме, кольцо вне допуска — medium", "expect": [{"match": {"event": "CALIB.CONF", "detail.sector_out_or_reason": false, "detail.ring_out": true, "detail.conf": "medium"}, "min": 1}]},
+      {"id": "C3", "text": "Всё в допуске — high", "expect": [{"match": {"event": "CALIB.CONF", "detail.sector_out_or_reason": false, "detail.ring_out": false, "detail.conf": "high"}, "min": 1}]}
+    ]
+  },
+  "REQ-0004": {
+    "text": "Водные врата: если обе стороны профиля упёрлись в предел 3 км (capped_sides = 2), closure_index равен null с причиной flat_valley; упёршаяся сторона не знает высоту борта — там null, а не 0; ширина упёршейся стороны принимается 3 км и width_capped = true.",
+    "source": "docs/calc/water_mouth.md (п.2, п.6, «Предел замера»), water._water_mouth",
+    "claims": [
+      {"id": "C1", "text": "capped_sides = 2 ⟹ closure_index null и closure_reason flat_valley", "expect": [{"match": {"event": "MOUTH.DONE", "detail.capped_sides": 2, "detail.closure_index_is_none": true, "detail.reason_flat_valley": true}, "min": 1}]},
+      {"id": "C2", "text": "Упёршаяся сторона без найденного борта даёт null в left_hill_m/right_hill_m, а не 0", "expect": [{"match": {"event": "MOUTH.DONE", "detail.capped_sides": 2, "detail.hills_are_none_not_zero": true}, "min": 1}]},
+      {"id": "C3", "text": "При любом упоре width_capped = true", "expect": [{"match": {"event": "MOUTH.DONE", "detail.capped_sides_gte_1": true, "detail.width_capped": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0005": {
+    "text": "Уверенность closure_confidence: low при любом упоре в предел или enclosure < 0.05; high при enclosure ≥ 0.2; иначе medium.",
+    "source": "docs/calc/water_mouth.md (п.7, «Предел замера»), water._water_mouth",
+    "claims": [
+      {"id": "C1", "text": "Упор в предел или enclosure < 0.05 ⟹ low", "expect": [{"match": {"event": "MOUTH.DONE", "detail.capped_sides_gte_1": true, "detail.conf": "low"}, "min": 1}, {"match": {"event": "MOUTH.DONE", "detail.enclosure_lt_005": true, "detail.conf": "low"}, "min": 1}]},
+      {"id": "C2", "text": "enclosure ≥ 0.2 без упора ⟹ high", "expect": [{"match": {"event": "MOUTH.DONE", "detail.enclosure_gte_02": true, "detail.capped_sides_gte_1": false, "detail.conf": "high"}, "min": 1}]}
+    ]
+  },
+  "REQ-0006": {
+    "text": "Петля — свойство русла: is_loop истинно только при ratio ≥ 3, повороте ≥ 180° и площади кольца ≥ 0.05·gap²; если хотя бы одно условие не выполнено, is_loop ложно (это изгиб). Положение участка — отдельное поле site_position, а не признак петли.",
+    "source": "README.md («Петля или изгиб»), docs/calc/water_share.md, water._detect_loop / loop_confidence",
+    "claims": [
+      {"id": "C1", "text": "Выполнены все три порога ⟹ is_loop = true", "expect": [{"match": {"event": "LOOP.DONE", "detail.all_thresholds_met": true, "detail.is_loop": true}, "min": 1}]},
+      {"id": "C2", "text": "ratio ≥ 3, но поворот < 180° или площадь мала ⟹ is_loop = false", "expect": [{"match": {"event": "LOOP.DONE", "detail.ratio_met": true, "detail.all_thresholds_met": false, "detail.is_loop": false}, "min": 1}]},
+      {"id": "C3", "text": "ratio < 3 ⟹ is_loop = false независимо от остального", "expect": [{"match": {"event": "LOOP.DONE", "detail.ratio_met": false, "detail.is_loop": false}, "min": 1}]},
+      {"id": "C4", "text": "site_position пишется отдельно от is_loop и принимает значения внутри и снаружи", "expect": [
+        {"match": {"event": "LOOP.DONE", "detail.site_position": "inside"}, "min": 1},
+        {"match": {"event": "LOOP.DONE", "detail.site_position": {"in": ["outside_convex", "outside_concave"]}}, "min": 1}
+      ]}
+    ]
+  },
+  "REQ-0007": {
+    "text": "Склейка по имени: вид склейки — старший по рангу (river > canal > stream > lake > dock > sea), а не вид самого длинного или последнего куска; у кусков одной реки uid различаются при совпадающем key.",
+    "source": "water.merge_by_name (KIND_RANK, комментарий «один старый кусок waterway=stream не переименовывает Волгу»), tests/test_water.py",
+    "claims": [
+      {"id": "C1", "text": "Вид склейки равен максимуму KIND_RANK по кускам", "expect": [{"match": {"event": "MERGE.DONE", "detail.kind_rank_ok": true}, "min": 1}]},
+      {"id": "C2", "text": "uid уникальны внутри результата склейки", "expect": [{"match": {"event": "MERGE.DONE", "detail.uid_unique": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0008": {
+    "text": "Скрытая вода: линия с hidden_share ≥ 0.8 — culvert и visible = false; линия с коротким подземным участком (hidden_share < 0.8) остаётся своим видом и видимой.",
+    "source": "README.md («Скрытая вода», «труба — свойство всей линии»), water.measure_feature",
+    "claims": [
+      {"id": "C1", "text": "hidden_share ≥ 0.8 ⟹ kind = culvert и visible = false", "expect": [{"match": {"event": "MEASURE.DONE", "detail.hidden_share_gte_08": true, "detail.kind": "culvert", "detail.visible": false}, "min": 1}]},
+      {"id": "C2", "text": "hidden_share < 0.8 ⟹ вид сохраняется (не culvert) и visible = true", "expect": [{"match": {"event": "MEASURE.DONE", "detail.hidden_share_lt_08": true, "detail.kind": {"ne": "culvert"}, "detail.visible": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0009": {
+    "text": "Слияния: ищутся только у линий русла (не контуров водоёмов); куски одной реки не дают слияния друг с другом; близкие точки пересечения (≤50 м) схлопываются в одну запись; на линию не больше 5 ближайших, отсортированных по расстоянию.",
+    "source": "README.md (слияния), docs/calc/invariants.md I-13, water.find_confluences",
+    "claims": [
+      {"id": "C1", "text": "Записи слияний каждой линии отсортированы по dist_m и их не больше 5", "expect": [{"match": {"event": "CONFL.DONE", "detail.sorted_and_capped": true}, "min": 1}]},
+      {"id": "C2", "text": "Одноимённые линии не участвуют в слиянии друг с другом (пересечений одноимённых нет)", "expect": [{"match": {"event": "CONFL.DONE", "detail.no_self_pairs": true}, "min": 1}]}
+    ]
+  },
+  "REQ-0010": {
+    "text": "Обрезка линии окном: граница круга сохраняется точкой пересечения — крайние точки каждого куска лежат на радиусе окна (а не на последнем узле внутри), и в кусок не попадает ни одна точка за пределом.",
+    "source": "water.clip_near (docstring «граница сохраняется точкой пересечения»), tests/test_water.py::test_clip_near_keeps_boundary_points",
+    "claims": [
+      {"id": "C1", "text": "Все точки кусков внутри круга; у обрезанных кусков крайние точки на радиусе окна", "expect": [{"match": {"event": "CLIP.DONE", "detail.all_inside": true, "detail.edges_on_radius": true}, "min": 1}]}
+    ]
+  }
+}

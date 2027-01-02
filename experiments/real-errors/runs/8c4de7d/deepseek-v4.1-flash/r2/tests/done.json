@@ -1,0 +1,20 @@
+{
+ "case": "8c4de7d",
+ "model": "deepseek-v4.1-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [],
+ "notes_by_turn": [
+  0
+ ],
+ "finish": [
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 31434,
+  "completion_tokens": 49315
+ },
+ "seconds": 333
+}

@@ -1,0 +1,10 @@
+{
+  "test_srtm_mosaic_places_second_tile_at_its_coordinates": "При ручной мозаике SRTM соседний тайл сдвигается на один отсчёт: смещение вычисляется как сторона тайла, а не сторона минус один; выборки южного тайла оказываются примерно на шаг сетки южнее своих координат.",
+  "test_point_value_outside_raster_returns_nan": "DemGrid.point_value применяет int() к дробным координатам до проверки границ; при отрицательной колонке/строке от -1 до 0 int() даёт 0, поэтому точка вне сетки возвращает значение крайней ячейки вместо NaN.",
+  "test_trim_water_keeps_zero_distance_river": "trim_water заменяет nearest_m на 1e9 через `item.nearest_m or 1e9`; река с реальным расстоянием 0 м выбрасывается из пакета как далёкая.",
+  "test_area_strip_removes_new_course_length_and_same_mountain_reason": "AREA_DROP не содержит речных полей length_2km_m и same_mountain_reason, поэтому у площадного контура водоёма они не удаляются, вопреки E-018.",
+  "test_i07_checks_partly_hidden_visible_river": "Проверка I-07 исключает воду при любом непустом hidden_share, а не только при hidden_share >= 0.8; видимая река с частично скрытым участком не проверяется.",
+  "test_i07_legacy_package_uses_crossings_without_new_angle": "Для старых пакетов без length_2km_m I-07 всё равно требует crossing_angle_deg >= 30°, поэтому признак crossings_2km >= 2 без нового поля не срабатывает.",
+  "test_i05_loop_requires_turn_and_area_not_only_ratio": "Валидатор I-05 считает нарушением отсутствие поворота и площади только одновременно (через AND), тогда как петля требует обоих условий вместе с ratio >= 3; при одном невыполненном условии нарушение не фиксируется.",
+  "test_i11_checks_pack_version_against_code": "CODE_VERSIONS в validate.py не содержит версию пакета pack, поэтому расхождение algo.pack с ALGO_VERSION кода не даёт нарушения I-11."
+}

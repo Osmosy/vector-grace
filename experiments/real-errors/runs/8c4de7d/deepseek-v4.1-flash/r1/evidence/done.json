@@ -1,0 +1,26 @@
+{
+ "case": "8c4de7d",
+ "model": "deepseek-v4.1-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0009#C3: ожидалось ≥1 записей {\"event\": \"CLI.WATER\", \"detail.water_count\": {\"gte\": 2}}, найдено 0"
+ ],
+ "notes_by_turn": [
+  2,
+  1,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 132938,
+  "completion_tokens": 138073
+ },
+ "seconds": 851
+}

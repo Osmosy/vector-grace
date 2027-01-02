@@ -1,0 +1,250 @@
+{
+  "REQ-0001": {
+    "text": "Поле length_2km_m для I-07 должно быть длиной той части русла, которая действительно лежит внутри круга 2 км вокруг участка.",
+    "source": "docs/calc/invariants.md, I-07a; src/geosite/water.py, _coverage_m",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого вызова _coverage_m результат совпадает с независимо посчитанной длиной пересечения ломаной с кругом радиуса 2 км с точностью 1 м.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.COVERAGE2KM",
+              "detail.consistent": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.COVERAGE2KM",
+              "detail.consistent": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Отношение-мультиполигон OSM должно собираться в площади целиком: все внешние кольца и все участки берега, а не только ограниченное число полигонов.",
+    "source": "docs/calc/water_share.md, «Как считается теперь»; README, раздел «Вода» (Темза — 88 полигонов)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для отношения с 12 независимыми замкнутыми внешними кольцами parse_features возвращает все 12 площадей.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.RELATION_ASSEMBLED",
+              "detail.complete": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.RELATION_ASSEMBLED",
+              "detail.complete": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "В пакет должны попадать русла ближе 3 км, включая русло на расстоянии 0 м; нулевое расстояние — допустимый измеренный результат, а не отсутствие данных.",
+    "source": "README, таблица «Что именно считается» и Water (ближайшее расстояние); src/geosite/pack.py, trim_water",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Русло с nearest_m = 0 сохраняется trim_water.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.TRIM_ZERO",
+              "detail.all_zero_kept": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.TRIM_ZERO",
+              "detail.all_zero_kept": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Видимость ухода воды — это прямая видимость из точки участка (глаз 2 м) до точки выхода воды; при наличии рельефа и водных врат результат должен быть логическим, а не отсутствовать.",
+    "source": "README, таблица Water, строка «Видимость ухода воды»; src/geosite/water.py, _line_of_sight",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если у линии есть water_mouth и передан DEM, outflow_visible является true/false и не равен null.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.OUTFLOW_VISIBILITY",
+              "detail.visibility_is_bool": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.OUTFLOW_VISIBILITY",
+              "detail.visibility_missing": {"eq": true}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Водные врата должны считать width_capped/lat sides, enclosure и closure_index по формуле enclosure/(1+enclosure), а при обоих упёртых бортах давать null/flat_valley; уверенность должна следовать правилам low/high/medium.",
+    "source": "docs/calc/water_mouth.md, пункты 1–7 и раздел о width_capped",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для каждого результата _water_mouth формула замыкания, признак flat_valley, width_capped и closure_confidence согласованы между собой.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.MOUTH_RULE",
+              "detail.all_ok": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.MOUTH_RULE",
+              "detail.all_ok": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Обрезка русла окном должна сохранять любой участок, который хотя бы пересекает круг окна, включая случай одного узла внутри и случай отрезка с обоими концами вне круга.",
+    "source": "src/geosite/water.py, clip_runs_near и clip_near; docs/calc/invariants.md, I-07 (длина русла в круге)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "clip_runs_near возвращает непустой диапазон для ломаной, которая проходит через круг, даже если внутри круга находится только одна вершина.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CLIP_RUNS",
+              "detail.should_keep": {"eq": true},
+              "detail.kept": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.CLIP_RUNS",
+              "detail.should_keep": {"eq": true},
+              "detail.kept": {"eq": false}
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "clip_near возвращает непустой кусок для отрезка, который пересекает круг, даже если оба его конца лежат вне круга.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CLIP_NEAR",
+              "detail.should_keep": {"eq": true},
+              "detail.kept": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.CLIP_NEAR",
+              "detail.should_keep": {"eq": true},
+              "detail.kept": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Слияния водотоков должны находиться в пределах выборки 8 км, независимо от того, что ближайшая к участку точка притока сама находится дальше 3 км.",
+    "source": "README, таблица Water, строка «Слияния»; src/geosite/water.py, measure_water/find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Для двух рек, пересекающихся в 5 км от участка, приток с ближайшей точкой дальше 3 км всё равно получает общую запись слияния с главной рекой.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.CONFLUENCE_RADIUS",
+              "detail.both_found": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.CONFLUENCE_RADIUS",
+              "detail.both_found": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Труба — свойство всей линии: водоток считается culvert только при hidden_share не меньше 0.8 (или явном признаке всей линии), а короткий подземный кусок поверхностной реки не делает всю реку трубой.",
+    "source": "README, таблица Water, строка «Скрытая вода»; docs/calc/invariants.md, I-07 (исключения)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Вид, вычисленный measure_feature, совпадает с независимым правилом по hidden/hidden_share всей линии.",
+        "expect": [
+          {
+            "match": {
+              "event": "WATER.HIDDEN_KIND",
+              "detail.consistent": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "WATER.HIDDEN_KIND",
+              "detail.consistent": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "При онлайн-запуске после получения узкой выборки воде должен быть разрешён сетевой запрос широкой выборки для определения приливности по известной границе; иначе таблица приливов не может быть применена.",
+    "source": "src/geosite/water.py, _resolve_tidal_by_reach; README, таблица Water, строка «Приливность»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Когда CLI сам загружает узкий ответ Overpass в онлайн-режиме и передаёт его в measure_water, параметр allow_network остаётся истинным для последующего широкого запроса.",
+        "expect": [
+          {
+            "match": {
+              "event": "TIDAL.NETWORK_ALLOWED",
+              "detail.allowed": {"eq": true}
+            },
+            "min": 1
+          },
+          {
+            "none": {
+              "event": "TIDAL.NETWORK_ALLOWED",
+              "detail.allowed": {"eq": false}
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

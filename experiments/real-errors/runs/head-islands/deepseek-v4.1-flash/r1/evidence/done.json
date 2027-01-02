@@ -1,0 +1,20 @@
+{
+ "case": "head-islands",
+ "model": "deepseek-v4.1-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [],
+ "notes_by_turn": [
+  0
+ ],
+ "finish": [
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 18894,
+  "completion_tokens": 42132
+ },
+ "seconds": 240
+}

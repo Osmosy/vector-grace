@@ -1,0 +1,22 @@
+{
+ "case": "cc22586",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [],
+ "notes_by_turn": [
+  3,
+  0
+ ],
+ "finish": [
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 68630,
+  "completion_tokens": 27225
+ },
+ "seconds": 371
+}

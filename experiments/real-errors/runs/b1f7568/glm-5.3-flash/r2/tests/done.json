@@ -1,0 +1,26 @@
+{
+ "case": "b1f7568",
+ "model": "glm-5.3-flash",
+ "run": 2,
+ "arm": "tests",
+ "usable": true,
+ "notes": [
+  "test_same_mountain_tangent_piece: упал (AssertionError)"
+ ],
+ "notes_by_turn": [
+  9,
+  6,
+  1
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 231440,
+  "completion_tokens": 27434
+ },
+ "seconds": 324
+}

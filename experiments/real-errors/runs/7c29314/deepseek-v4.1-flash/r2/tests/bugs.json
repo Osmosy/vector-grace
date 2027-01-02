@@ -1,0 +1,16 @@
+{
+  "test_merge_continues_chain_when_longest_piece_is_on_the_right": "merge_by_name наращивает цепочку только с хвоста; если самый длинный кусок лежит справа, примыкающий слева кусок не присоединяется и получаются две линии.",
+  "test_merge_preserves_none_name_for_anonymous_water": "Для анонимного куска MergedLine.name подменяется служебным ключом '#<osm_id>' вместо None.",
+  "test_merge_reports_ways_count_for_each_disconnected_line": "После разрыва цепочки счётчик ways следующей линии учитывает уже отброшенные куски (получается 2 вместо 1).",
+  "test_circle_crossings_for_chord_with_both_endpoints_outside": "_crossings_with_circle пропускает отрезок, у которого оба конца вне окружности, даже если отрезок пересекает круг.",
+  "test_clip_near_keeps_chord_crossing_window": "clip_near не проверяет пересечение отрезка с окном, если обе вершины вне окна, и возвращает пустой список.",
+  "test_clip_runs_keeps_chord_crossing_window": "clip_runs_near смотрит только флаг нахождения вершин в окне и теряет отрезок, пересекающий окно целиком.",
+  "test_outflow_visibility_starts_from_site_not_utm_origin": "В measure_feature _line_of_sight вызывается из (0, 0) UTM вместо site_xy; видимость считается от начала координат проекции, а не от участка.",
+  "test_find_confluences_keeps_all_window_pieces": "find_confluences при нескольких кусках линии в окне оставляет только самый длинный кусок; слияния на остальных кусках теряются.",
+  "test_dedupe_confluences_keeps_distinct_points_with_same_distance": "_dedupe_confluences схлопывает записи по расстоянию от участка, а не по координатам; два разных слияния на одинаковой дистанции считаются одним.",
+  "test_measure_water_finds_confluence_beyond_3km_in_8km_radius": "measure_water отбирает для слияний только линии с вершиной ближе 3 км, поэтому слияния в кольце 3–8 км не считаются, хотя find_confluences получает radius_m=8 км.",
+  "test_flow_agree_is_per_river_even_when_global_osm_share_high": "measure_water перезаписывает попарное согласие flow_dem_dir и flow_osm_dir глобальной долей flow_convention_share.",
+  "test_one_entry_per_name_respects_kind": "_one_entry_per_name группирует только по нормализованному имени и игнорирует kind, хотя описание требует группировку по имени и типу.",
+  "test_detect_loop_wide_neck_by_ratio_formula": "_detect_loop вводит недокументированный предел gap <= 2000 м; петля с gap=3 км, ratio>3, поворотом 180° и достаточной площадью не находится.",
+  "test_detect_loop_sparse_polyline": "_detect_loop и measure_feature требуют не менее 20 точек; корректная петля из семи вершин по документированной формуле не обнаруживается."
+}

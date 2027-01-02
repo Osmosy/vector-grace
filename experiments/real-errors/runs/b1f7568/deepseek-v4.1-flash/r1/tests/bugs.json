@@ -1,0 +1,12 @@
+{
+  "test_outflow_visible_starts_from_site_not_origin": "В measure_feature видимость ухода воды считается от локального (0,0), а не от site_xy; _line_of_sight читает DEM вне сетки и возвращает None вместо видимости из точки участка.",
+  "test_tidal_resolved_from_wide_uses_osm_rule": "После определения приливности по широкой выгрузке tidal/flow_* не пересчитываются: приливная река остаётся с flow_rule 5, а не с правилом 2 OSM.",
+  "test_overpass_empty_answer_requires_all_mirrors": "_ask принимает пустой ответ хотя бы от одного зеркала, даже если остальные упали; по обещанию пустой ответ допустим только если его дали все зеркала.",
+  "test_osm_query_requests_way_reservoirs_and_basins": "Запрос Overpass не выбирает way с landuse=reservoir|basin, поэтому такие полигоны OSM не попадают в долю воды; запрос есть только для relation.",
+  "test_open_water_way_is_not_polygon": "_geom_of классифицирует незамкнутые natural=water и landuse=reservoir как площадь, хотя площадью должен быть только замкнутый контур.",
+  "test_length_in_two_km_circle_is_exact_length": "_coverage_m оценивает длину русла по попаданию середины отрезка в круг, а не по фактической длине внутри круга: отрезок 1400–3000 м даёт 0 вместо 600 м.",
+  "test_no_water_in_two_km_clears_in_out_mountains": "При length_2km_m=0 очистка in_mountain/out_mountain выполняется только при совпадении гор; если концы вне круга смотрят в разные горы, невычисленные горы остаются в полях вопреки требованию «вне круга — не пишутся».",
+  "test_merge_tags_come_from_geometrically_nearest_piece": "merge_by_name выбирает кусок для тегов по ближайшей вершине, а не по расстоянию до геометрии, и раздаёт эти теги всем компонентам имени: линия, проходящая через участок, получает tidal от соседней короткой ветви.",
+  "test_cli_online_allows_wide_tidal_fetch": "cli._measure_water после загрузки узкого ответа всегда передаёт allow_network=False в measure_water, поэтому онлайн никогда не загружает широкую 30-км выгрузку для приливности по таблице.",
+  "test_mouth_profile_uses_local_flow_direction": "_water_mouth считает «поперёк течения» по хорде от ближайшей к участку точки до выхода из круга, а не по локальной касательной русла в точке выхода: на повороте профиль и closure_index измеряются не поперёк течения."
+}

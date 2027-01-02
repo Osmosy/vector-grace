@@ -1,0 +1,13 @@
+{
+  "test_water_objects_preserve_bend_kind_and_dem_fields": "water_pack.to_objects не передаёт в WaterObject bend_kind, dem_reason, dem_slope_m_per_km и dem_slope_snr, поэтому обещанные поля измерения пропадают из пакета.",
+  "test_water_objects_preserve_confluence_kind": "water_pack.to_objects отбрасывает поле kind у слияний, хотя пакет обязан содержать тип слияния.",
+  "test_outflow_visibility_is_measured_from_site": "measure_feature передаёт в _line_of_sight начальную точку (0, 0) в абсолютных UTM-координатах вместо координат участка, поэтому видимость ухода воды не измеряется и получается null.",
+  "test_osm_query_requests_landuse_reservoir_and_basin": "Запрос Overpass не выбирает площадные water/landuse=reservoir и landuse=basin, хотя доля воды обязана считаться по этим полигонам.",
+  "test_landuse_reservoir_polygon_is_counted_in_water_share": "parse_features классифицирует landuse=reservoir/basin как other и выбрасывает полигон до расчёта доли воды.",
+  "test_closed_waterway_riverbank_is_parsed_as_area_water": "Замкнутый waterway=riverbank без natural=water классифицируется как other и не попадает в площадную воду.",
+  "test_closed_area_no_line_is_not_counted_as_water_polygon": "polygon_features считает полигоном любой замкнутый объект по координатам, игнорируя geom='line' и area=no, из-за чего линейное русло попадает в площадь воды.",
+  "test_linear_water_length_is_clipped_to_ring": "linear_water_by_sector относит весь отрезок по его середине к кольцу/сектору и не обрезает длину по границам кольца и секторов.",
+  "test_one_entry_per_name_keeps_distinct_water_types": "_one_entry_per_name группирует только по имени и сливает реку и озеро с одинаковым названием, хотя это разные водные объекты.",
+  "test_tidal_tag_lookup_matches_normalized_alias": "_resolve_tidal_by_tags сравнивает имена буквально и не находит тег tidal у куска того же водотока с алиасом («River X» / «The X»).",
+  "test_i07_flags_visible_same_entry_exit": "validate не записывает нарушение I-07 для видимого водотока с одинаковыми in_mountain и out_mountain при crossings_2km=2, hidden_share=0 и отсутствии петли; пакет не получает нарушение I-07."
+}

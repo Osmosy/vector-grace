@@ -1,0 +1,103 @@
+{
+  "REQ-0001": {
+    "text": "Море в кольце определяется согласием признаков; любой признак OSM (coastline, polygon, tidal) даёт present=true; вид моря по старшинству тегов: harbour → lagoon → bay → estuary → ocean (docs/calc/sea.md, «Вид моря», правило 1).",
+    "source": "docs/calc/sea.md + src/geosite/sea.py (docstring модуля)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если в кольце есть и гавань (water=harbour), и залив (natural=bay), вид моря — harbour (старше залива по документированному порядку).",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.has_harbour": true, "detail.has_bay": true, "detail.kind": "harbour"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Залив-полигон без береговой линии, без прилива и без снимка — самостоятельный признак OSM: present=true, а не false (правило 1 docs/calc/sea.md: «есть любой признак OSM → present: true»).",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.polygon_only": true, "detail.present": true}, "min": 1},
+          {"none": {"event": "SEA.DETECT", "detail.polygon_only": true, "detail.present": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Ось по модели: спина к главной возвышенности мезо-охвата (кольцо 2–8 км), фасад — в противоположную сторону; гора 子 центрирована на севере (README «Что именно считается», «Использование»).",
+    "source": "README.md, разделы «Использование» и «Что именно считается»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если единственная возвышенность кольца 2–8 км лежит в горе X, фасад = азимут X + 180°, и гора фасада противоположна X.",
+        "expect": [
+          {"match": {"event": "AXIS.MODEL", "detail.opposite": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Поля рельефа считаются по земле (DTM), когда DTM подключён: слой, подписанный у полей рельефа, — dtm, а не dsm_smoothed (docs/calc/dtm.md, docs/calc/dem.md «dem_layer у каждого поля по рельефу»).",
+    "source": "docs/calc/dem.md, docs/calc/dtm.md, pack.build_pack (D2/П7)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если в замере есть DTM (dtm_info.source задан), пакет подписывает рельефные поля слоем dtm.",
+        "expect": [
+          {"match": {"event": "PACK.LAYER", "detail.dtm_source": {"exists": true}, "detail.dem_kind": "dtm"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Приливность: тег OSM tidal, иначе таблица tidal_limits, иначе null без догадок; при расширенной выгрузке русло ниже границы прилива — tidal=true с источником known_limit (README «Вода», тест test_tidal_resolved_from_wide_payload).",
+    "source": "README.md раздел «Вода», docs/calc/rivers.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Русло от границы прилива (Теддингтон) до участка без тега tidal: tidal=true, tidal_source=known_limit.",
+        "expect": [
+          {"match": {"event": "WATER.TIDAL", "detail.name": "River Thames", "detail.tidal": true, "detail.source": "known_limit"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "В пакете слияния собираются только между линиями русел; контуры водоёмов (geom: area) не участвуют ни как запись слияния, ни как партнёр (README, E-017, инвариант I-13).",
+    "source": "README.md «Слияния», tests/test_pack.py::test_i13_confluence_participants_are_lines",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Слияния находятся (на лондонской фикстуре их есть), и ни одна запись слияния не принадлежит площадному контуру, и ни один партнёр слияния не является площадным контуром.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE"}, "min": 1},
+          {"none": {"event": "WATER.CONFLUENCE", "detail.area_participant": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Пустоты в ближних кольцах (>5%) не интерполируются: уверенность рельефа low, ноль не выдаётся за «плоско» (G4.4, pack.build_pack).",
+    "source": "pack.build_pack (G4.4), cli.cmd_pack (G4.4)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если worst_void > 0.05, уверенность рельефа в пакете — low и пустота записана в замер (void_warning).",
+        "expect": [
+          {"match": {"event": "PACK.VOID_CHECK", "detail.worst_void": {"gt": 0.05}, "detail.confidence": "low", "detail.warned": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Офлайн-пересборка: --osm-file доходит до метрик воды, обращений к кешу и сети нет (tests/test_cli_offline.py T1).",
+    "source": "tests/test_cli_offline.py, cli._measure_water",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При переданном payload функции загрузки OSM не вызываются; источник воды — файл.",
+        "expect": [
+          {"match": {"event": "WATER.SOURCE", "detail.via": "payload_file"}, "min": 1},
+          {"none": {"event": "WATER.SOURCE", "detail.via": {"in": ["cache", "network"]}}}
+        ]
+      }
+    ]
+  }
+}

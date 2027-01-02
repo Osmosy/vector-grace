@@ -1,0 +1,282 @@
+{
+  "REQ-0001": {
+    "text": "Водные врата: ширина долины — расстояние до подъёма борта на 20 м; если борт не поднялся за 3 км (60 шагов по 50 м), сторона упёрлась в предел: capped_sides += 1, ширина стороны = 3000 м; высота борта — максимум превышения над водой по всему профилю до конца замера, а не значение в последней точке",
+    "source": "docs/calc/water_mouth.md, пункты 1–3 и раздел «Предел замера и флаг width_capped»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "На V-образном склоне 30° обе стороны находятся в пределах 3 км: width_capped=false, capped_sides=0",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.capped_sides": 0}, "min": 1},
+          {"match": {"event": "MOUTH.DONE", "detail.width_capped": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Высота борта — максимум по всему профилю до конца замера: если после первого подъёма на 20 м склон поднимается выше, в left_hill_m/right_hill_m попадает наибольшее превышение, а не высота в точке первого порога",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.hill_is_profile_max": true}, "min": 2}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Упёршаяся в предел сторона даёт вклад ровно 3000 м в width_m (60 шагов × 50 м), а не ноль и не фактическую длину профиля",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.width_m": {"gte": 3000.0}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "closure_index = enclosure / (1 + enclosure), монотонно в [0, 1); enclosure = mean(left_hill_m, right_hill_m) / (width_m / 2); при capped_sides == 2 closure_index = null и closure_reason = flat_valley",
+    "source": "docs/calc/water_mouth.md, пункты 4–6",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "closure_index строго меньше 1 и равен e/(1+e) для посчитанного enclosure",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.closure_in_range": true}, "min": 1},
+          {"match": {"event": "MOUTH.DONE", "detail.closure_lt_one": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "На плоскости (оба борта не найдены): closure_index = null, closure_reason = flat_valley",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.flat_valley": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "enclosure совпадает с mean(hill_left, hill_right) / (width_m/2), посчитанным независимо",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.enclosure_formula_ok": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "closure_confidence пишется всегда: low при упоре в предел (capped_sides > 0) или enclosure < 0.05; high при enclosure >= 0.2; иначе medium",
+    "source": "docs/calc/water_mouth.md, пункт 7 и абзац «closure_confidence пишется в пакет всегда»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "При любом capped_sides > 0 уверенность low, даже если enclosure >= 0.2",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.capped_sides": {"gt": 0}, "detail.closure_confidence": "low"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При enclosure >= 0.2 без упора уверенность high",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.enclosure": {"gte": 0.2}, "detail.capped_sides": 0, "detail.closure_confidence": "high"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Поле closure_confidence присутствует в каждом непустом water_mouth (пишется всегда)",
+        "expect": [
+          {"match": {"event": "MOUTH.DONE", "detail.has_confidence": true}, "min": 1},
+          {"none": {"event": "MOUTH.DONE", "detail.has_confidence": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Петля или изгиб: ratio = длина по руслу / разрыв; петля — только при ratio >= 3 И участок внутри контура (site_inside), иначе bend_kind: bend",
+    "source": "README.md, таблица «Что считается по каждой воде», строка «Петля или изгиб»; LOOP_MIN_RATIO = 3.0",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "ratio >= 3 и участок внутри контура → bend_kind = loop и loop заполнен (ratio и site_inside посчитаны независимой геометрией)",
+        "expect": [
+          {"match": {"event": "BEND.DONE", "detail.ratio": {"gte": 3.0}, "detail.site_inside": true, "detail.bend_kind": "loop"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "ratio >= 3, но участок снаружи контура → bend_kind = bend, loop = null (ratio и site_inside посчитаны независимой геометрией)",
+        "expect": [
+          {"match": {"event": "BEND.DONE", "detail.ratio": {"gte": 3.0}, "detail.site_inside": false, "detail.bend_kind": "bend", "detail.loop_is_none": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "ratio < 3 (но >= 1.5) → bend_kind = bend, loop = null, даже если участок внутри контура (ratio и site_inside посчитаны независимой геометрией)",
+        "expect": [
+          {"match": {"event": "BEND.DONE", "detail.ratio": {"gte": 1.5, "lt": 3.0}, "detail.bend_kind": "bend", "detail.loop_is_none": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "來水 / 去水 — азимуты входа и выхода из круга 2 км, переведённые в горы; вход — пересечение русла с окружностью 2 км сверху по течению, выход — снизу",
+    "source": "README.md, таблица «Что считается по каждой воде», строки «來水 / 去水» и «Ближайшее расстояние»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "in_mountain и out_mountain вычислены от азимутов точек, лежащих на окружности радиуса 2 км от участка (когда русло пересекает круг дважды)",
+        "expect": [
+          {"match": {"event": "INOUT.DONE", "detail.crossings": {"gte": 2}, "detail.on_circle": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "in_mountain соответствует точке входа (выше по течению), out_mountain — точке выхода: при течении downstream_toward_end вход — первое пересечение, выход — последнее",
+        "expect": [
+          {"match": {"event": "INOUT.DONE", "detail.upstream_is_first_crossing": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Направление течения: пять правил выбора; приливная река — решает OSM (правило 2, уверенность medium); в пакете пишутся flow_chosen, flow_rule, flow_confidence; при расхождении OSM и рельефа пишется предупреждение flow_conflict",
+    "source": "README.md, раздел «Вода», таблица, строка «Направление течения» и абзац про Лондон",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Приливная река (tidal=true) без явного тега direction: правило 2, flow_chosen = направление OSM, уверенность medium",
+        "expect": [
+          {"match": {"event": "FLOW.DONE", "detail.rule": 2, "detail.chosen": "downstream_toward_end", "detail.confidence": "medium"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При расхождении направления OSM и рельефа (snr >= 3) выбирается правило 4 с уверенностью low, и пишется предупреждение flow_conflict в quality.warnings",
+        "expect": [
+          {"match": {"event": "FLOW.DONE", "detail.rule": 4, "detail.confidence": "low"}, "min": 1},
+          {"match": {"event": "FLOW.DONE", "detail.conflict_warned": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "flow_rule и flow_confidence заполнены при любом непустом flow_chosen",
+        "expect": [
+          {"match": {"event": "FLOW.DONE", "detail.has_rule": true, "detail.has_confidence": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Приливность: тег OSM tidal, иначе таблица tidal_limits; нет данных — null, без догадок. Если у склеенной линии теги расходятся, берётся кусок, ближайший к участку",
+    "source": "README.md, таблица «Приливность»; docstring _resolve_tidal_by_tags",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если ни тега, ни записи в таблице нет — tidal остаётся null (без догадок)",
+        "expect": [
+          {"match": {"event": "TIDAL.DONE", "detail.tidal_exists": false}, "min": 1},
+          {"none": {"event": "TIDAL.DONE", "detail.guessed": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Когда у реки есть и тегированные, и нетегированные куски, tidal берётся с куска, ближайшего к участку, а не с первого попавшегося",
+        "expect": [
+          {"match": {"event": "TIDAL.DONE", "detail.from_nearest_tagged": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Слияния: точки пересечения разных водотоков, схлопнутые ближе merge_m в одну запись; совпадающие концы линий (общий узел OSM) тоже слияние; на каждый водоток не больше max_per_line=5 ближайших, отсортированных по расстоянию",
+    "source": "README.md, таблица, строка «Слияния»; docstring find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Список слияний каждого водотока отсортирован по возрастанию dist_m и не длиннее 5",
+        "expect": [
+          {"match": {"event": "CONFL.DONE", "detail.sorted": true, "detail.capped": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Две линии, чьи концы совпадают в общем узле (без пересечения отрезков), дают одну запись слияния",
+        "expect": [
+          {"match": {"event": "CONFL.DONE", "detail.shared_node_hit": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Склейка линий по имени: подряд идущие куски сшиваются по ближайшим концам, если разрыв не больше max_gap_m=150 м; иначе остаются отдельными; анонимные куски не склеиваются вовсе",
+    "source": "README.md, раздел «Вода»; docstring merge_by_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Куски одной реки с разрывом <= 150 м склеиваются в одну линию",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.joined": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Куски одной реки с разрывом > 150 м остаются отдельными линиями",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.joined": false, "detail.gap_m": {"gt": 150.0}}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Анонимные куски (без имени), даже соприкасающиеся, не склеиваются",
+        "expect": [
+          {"match": {"event": "MERGE.DONE", "detail.anonymous": true, "detail.joined": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Прямой участок у участка — радиус кривизны больше 5 км; обнимает/отворачивается: inner — участок внутри изгиба (с той же стороны, что центр кривизны), outer — снаружи",
+    "source": "README.md, таблица, строки «Обнимает или отворачивается» и «Прямой участок у участка»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "bend = inner тогда и только тогда, когда участок лежит по ту же сторону от русла, что центр кривизны (скалярное произведение положительно), — проверено независимой геометрией",
+        "expect": [
+          {"match": {"event": "BENDSIDE.DONE", "detail.side_ok": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "straight_at_site = true при радиусе кривизны > 5000 м и воде ближе 2 км от участка",
+        "expect": [
+          {"match": {"event": "BENDSIDE.DONE", "detail.radius_m": {"gt": 5000.0}, "detail.straight_at_site": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Инвариант I-12: ноль при флаге предела — значения width_m/left_hill_m/right_hill_m/closure_index не могут быть 0, когда width_capped=true или capped_sides>0; упёршийся в предел замер не должен выдавать ноль как измерение",
+    "source": "src/geosite/validate.py, CODES['I-12'] и проверки в validate(); docs/calc/water_mouth.md («ширина берётся равной 3 км — это записанный предел, а не измерение»)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Пакет с water_mouth, у которого при capped_sides >= 1 высоты бортов или ширина равны 0, признаётся нарушенным (I-12)",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.code": "I-12"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "Инвариант I-10: эвристическое поле без парного confidence — нарушение; низкая уверенность flow обязана звучать в quality.warnings; для water_mouth.closure_index парой является water_mouth.closure_confidence",
+    "source": "src/geosite/validate.py, CONFIDENCE_PAIRS и проверка I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "water_mouth с closure_index, но без closure_confidence, даёт нарушение I-10, путь которого содержит water_mouth.closure_index",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.code": "I-10", "detail.path_is_mouth_closure": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "flow_confidence = low без упоминания water.flow или flow_conflict в warnings даёт I-10, путь которого содержит flow_confidence",
+        "expect": [
+          {"match": {"event": "VALIDATE.DONE", "detail.code": "I-10", "detail.path_is_flow_conf": true}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

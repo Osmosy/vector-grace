@@ -1,0 +1,32 @@
+{
+ "case": "b4ce521",
+ "model": "glm-5.3-flash",
+ "run": 1,
+ "arm": "evidence",
+ "usable": true,
+ "notes": [
+  "REQ-0008#C3: ожидалось ≥1 записей {\"event\": \"LOOP\", \"detail.scenario\": \"neck_inside\", \"detail.ratio\": {\"gte\": 5}, \"detail.turn_deg\": {\"gte\": 180}, \"detail.area_k\": {\"gte\": 0.05}, \"detail.site_position\": \"inside\"}, найдено 0",
+  "REQ-0015#C2: ожидалось ≥1 записей {\"event\": \"VALIDATE\", \"detail.scenario\": \"old_pack_no_climate\", \"detail.total\": 0}, найдено 0",
+  "REQ-0016#C1: ожидалось ≥1 записей {\"event\": \"VALIDATE\", \"detail.scenario\": \"i14_no_reason\", \"detail.has_i14\": true}, найдено 0",
+  "REQ-0016#C2: ожидалось ≥1 записей {\"event\": \"VALIDATE\", \"detail.scenario\": \"i14_high_with_reason\", \"detail.has_i14\": true}, найдено 0",
+  "REQ-0016#C3: ожидалось ≥1 записей {\"event\": \"VALIDATE\", \"detail.scenario\": \"i15_out_of_range\", \"detail.has_i15\": true}, найдено 0",
+  "REQ-0017#C4: ожидалось ≥1 записей {\"event\": \"CALIB.REASONS\", \"detail.reasons\": [\"axis_line\", \"bridge\", \"dock_lock\", \"shadow\", \"stale_osm\", \"tidal_flat\"]}, найдено 0",
+  "REQ-0018#C2: ожидалось ≥1 записей {\"event\": \"CALIB.REASON\", \"detail.scenario\": \"shadow_small_gap_dense\", \"detail.reason\": \"shadow\"}, найдено 0"
+ ],
+ "notes_by_turn": [
+  67,
+  15,
+  7
+ ],
+ "finish": [
+  "stop",
+  "stop",
+  "stop"
+ ],
+ "max_tokens": 96000,
+ "usage": {
+  "prompt_tokens": 176002,
+  "completion_tokens": 65006
+ },
+ "seconds": 762
+}

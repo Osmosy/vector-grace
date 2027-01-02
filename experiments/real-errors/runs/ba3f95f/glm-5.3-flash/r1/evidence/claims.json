@@ -1,0 +1,249 @@
+{
+  "REQ-0001": {
+    "text": "Есть любой OSM-признак моря (береговая линия в кольце, полигон моря, приливная вода у берега) — sea.present = true; уверенность high, если ближайший признак не дальше 2 км, иначе medium.",
+    "source": "docs/calc/sea.md, раздел «Правила согласия», п. 1; докстринг sea.py",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Береговая линия в круге 8 км даёт present: true с признаком coastline в evidence.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "coastline_in_ring", "detail.checks.osm_implies_true": true, "detail.present": true, "detail.kinds_in": "coastline"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Уверенность high, когда ближайший OSM-признак в пределах 2 км, и medium, когда дальше.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "coastline_in_ring", "detail.confidence": "high"}, "min": 1},
+          {"match": {"event": "SEA.DETECT", "detail.case": "coastline_far", "detail.confidence": "medium"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Полигон моря (natural=bay) при подтверждении вторым признаком (снимок ≥ 30 %) даёт present: true и вид залива.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "bay_polygon_corroborated", "detail.present": true, "detail.kind": "bay"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Признак только coastline_wide (берег в 15 км, дальше 8 км) — present: true, confidence: medium.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "wide_only", "detail.present": true, "detail.confidence": "medium"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C5",
+        "text": "Приливная вода считается признаком только когда берег есть в 15 км; приливная река без берега рядом морю не равна.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "tidal_with_coast", "detail.checks.tidal_evidence_present": true}, "min": 1},
+          {"match": {"event": "SEA.DETECT", "detail.case": "tidal_without_coast", "detail.checks.tidal_evidence_present": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "OSM молчит, а снимок показывает ≥ 30 % постоянной воды — sea.present = null, confidence: low, предупреждение sea_conflict; тихо писать false запрещено.",
+    "source": "docs/calc/sea.md, «Правила согласия», п. 3",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Снимок ≥ 30 % без OSM-признаков — present: null, confidence: low.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "satellite_conflict", "detail.present": null, "detail.confidence": "low"}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для такого ответа conflict_warning возвращает строку, начинающуюся с sea_conflict.",
+        "expect": [
+          {"match": {"event": "SEA.CONFLICT_WARNING", "detail.is_conflict_case": true, "detail.starts_with_sea_conflict": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Граница порога: 29 % воды — ещё present: false (правило 4), 30 % — уже null.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "satellite_below_threshold", "detail.present": false}, "min": 1},
+          {"match": {"event": "SEA.DETECT", "detail.case": "satellite_at_threshold", "detail.present": null}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Ничего нет (ни OSM-признаков, ни снимка ≥ 30 %) и входы правила были — present: false, confidence: medium.",
+    "source": "docs/calc/sea.md, «Правила согласия», п. 4",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Внутренний город (река, снимок 4 %) — present: false, kind: null, deprecated_sea_in_ring: false.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "inland_city", "detail.present": false, "detail.kind": null, "detail.deprecated": false}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Входы правила моря не получены (офлайн без файлов) — ответ «не смотрели»: present: null, confidence: low, а не «моря нет» (W2/E-041).",
+    "source": "docs/calc/sea.md (W2/E-041); докстринг sea.detect",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Без берега, без снимка и без признаков при evidence_available=false — present: null, low; ответ не «моря нет».",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "no_evidence_unavailable", "detail.present": null, "detail.confidence": "low", "detail.checks.not_absent": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "deprecated_sea_in_ring остаётся производным: true тогда и только тогда, когда present: true и ближайший признак не дальше 2000 м.",
+    "source": "docs/calc/sea.md, раздел «Поле в пакете» и правило устаревшего поля",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Берег 1.5 км — deprecated true; берег 12 км — deprecated false при present: true.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "coastline_in_ring", "detail.deprecated": true}, "min": 1},
+          {"match": {"event": "SEA.DETECT", "detail.case": "wide_only", "detail.deprecated": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Ни в одном вызове deprecated_sea_in_ring не расходится с правилом present is true и nearest ≤ 2000.",
+        "expect": [
+          {"none": {"event": "SEA.DETECT", "detail.checks.deprecated_rule_ok": false}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Вид моря по старшинству тегов: harbour → lagoon → bay → estuary → ocean.",
+    "source": "docs/calc/sea.md, «Правила согласия», абзац «Вид моря (sea.kind)»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Когда в кольце есть и гавань, и залив, вид — harbour по старшинству из документации.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "bay_and_harbour", "detail.kind": "harbour"}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Каждый признак пишется в sea.evidence с числами и источником; у polygon — имя, расстояние, площадь и строка source с OSM.",
+    "source": "docs/calc/sea.md, таблица «Признаки» и «Каждый признак пишется в sea.evidence[] с числами и источником»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У polygon-признака заполнены name, distance_m, area_m2 и source, содержащий OSM.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "bay_polygon_corroborated", "detail.checks.polygon_evidence_complete": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У satellite-признака заполнены share и threshold = 0.30.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "satellite_conflict", "detail.checks.satellite_evidence_complete": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Гавань и лагуна без берега в 15 км — не море (портовый бассейн): такие площади отбрасываются, и отбрасывание видно в evidence (polygon_dropped).",
+    "source": "sea.py, комментарий про Амстердам (13 гаваней Западного порта); docs/calc/sea.md — «Port» в имени гаванью не считается",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Гавань без второго признака не делает пакет приморским: present не true из-за одной гавани.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "harbour_alone", "detail.present": false}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Отброшенные площади видны в evidence как polygon_dropped.",
+        "expect": [
+          {"match": {"event": "SEA.DETECT", "detail.case": "harbour_alone", "detail.checks.dropped_recorded": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Слово «Port» в имени само по себе гаванью не считается: Port Jackson с natural=bay — залив.",
+        "expect": [
+          {"match": {"event": "SEA.POLYGONS", "detail.checks.port_not_harbour": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "Признаки моря из отдельного запроса фильтруются: марины и причалы (leisure=marina|slipway) не море; лагуна без natural=bay не море; расстояние считается от центра и объекты дальше радиуса отбрасываются.",
+    "source": "sea.py: payload_polygons, докстринг и комментарии (Сидней: 40 марин)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Марина и одинокая лагуна не попадают в список полигонов моря, залив и place=sea — попадают.",
+        "expect": [
+          {"match": {"event": "SEA.POLYGONS", "detail.case": "mixed_tags", "detail.checks.marina_excluded": true, "detail.checks.lagoon_alone_excluded": true, "detail.checks.bay_included": true, "detail.checks.place_sea_included": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Полигоны дальше радиуса 8 км отброшены, у оставшихся расстояние заполнено и не превышает радиус.",
+        "expect": [
+          {"match": {"event": "SEA.POLYGONS", "detail.case": "mixed_tags", "detail.checks.radius_respected": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Ось по модели: спина к главной возвышенности мезо-охвата (кольцо 2–8 км), фасад — в противоположную сторону; пустые кольца (точка в воде, вне DEM) дают null с причиной, а не ноль и не «спину на север» (E-029).",
+    "source": "README.md, раздел «Использование»; cli.py: докстринг _model_facing (E-029)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Самый высокий сектор в кольце 2–8 км определяет спину: фасад = азимут горы + 180°.",
+        "expect": [
+          {"match": {"event": "CLI.MODEL_FACING", "detail.case": "hill_in_zi", "detail.checks.facing_matches_formula": true, "detail.facing": 180.0}, "min": 1},
+          {"match": {"event": "CLI.MODEL_FACING", "detail.case": "hill_in_wu", "detail.checks.facing_matches_formula": true, "detail.facing": 0.0}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Все кольца 2–8 км пусты — фасад null и в причине упомянута пустота рельефа.",
+        "expect": [
+          {"match": {"event": "CLI.MODEL_FACING", "detail.case": "all_void", "detail.facing": null, "detail.why_mentions_empty": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Ни на одном вызове фасад не расходится с формулой «гора максимума + 180°» и не равен нулю при пустых данных.",
+        "expect": [
+          {"none": {"event": "CLI.MODEL_FACING", "detail.checks.facing_matches_formula": false}},
+          {"none": {"event": "CLI.MODEL_FACING", "detail.case": "all_void", "detail.facing": 0.0}}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Сохранённый ответ Overpass читается из файла: gzip определяется по магии файла, а не по расширению; файл без elements отвергается с сообщением, ожидался JSON ответа Overpass.",
+    "source": "cli.py: докстринг _load_osm_file; README.md, раздел «Тесты» («файлы бывают сжатыми — gzip определяется по магии»)",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Gzip-файл с ответом Overpass читается, число elements совпадает с содержимым файла.",
+        "expect": [
+          {"match": {"event": "CLI.OSM_FILE", "detail.case": "gzip_overpass", "detail.checks.elements_count_ok": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "JSON без elements отвергнут (SystemExit), а не принят как пустой ответ.",
+        "expect": [
+          {"match": {"event": "CLI.OSM_FILE", "detail.case": "no_elements", "detail.rejected": true}, "min": 1}
+        ]
+      }
+    ]
+  }
+}

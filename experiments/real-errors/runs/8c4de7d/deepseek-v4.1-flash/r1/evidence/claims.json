@@ -1,0 +1,303 @@
+{
+  "REQ-0001": {
+    "text": "Скрытая вода: теги culvert/covered/underground определяют подземный водоток; водоток, скрытый на 80% и более, не считается видимым и получает kind culvert, когда скрыт целиком.",
+    "source": "README.md, раздел «Вода», строка «Скрытая вода»; src/geosite/water.py: is_hidden, measure_feature",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "is_hidden возвращает истину для tunnel=culvert, covered=yes и location=underground и ложь для открытой воды.",
+        "expect": [
+          {"match": {"event": "WATER.IS_HIDDEN", "detail.actual": true}, "min": 1},
+          {"none": {"event": "WATER.IS_HIDDEN", "detail.violation": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "При hidden_share >= 0.8 запись воды не видима; полностью скрытый водоток имеет kind=culvert.",
+        "expect": [
+          {"match": {"event": "WATER.METRIC", "detail.hidden_share_ge_08": true}, "min": 1},
+          {"none": {"event": "WATER.METRIC", "detail.hidden_violation": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0002": {
+    "text": "Куски одной реки с нормализованно совпадающим именем (включая River X / The X) склеиваются по ближайшим концам, если разрыв не больше 150 м; куски дальше 150 м и разные имена не склеиваются.",
+    "source": "README.md, раздел «Вода» о склейке ways; src/geosite/water.py: merge_by_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Связные по концам куски одной реки не остаются разбитыми на лишние линии.",
+        "expect": [
+          {"none": {"event": "WATER.MERGE", "detail.extra_lines": {"gt": 0}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Несвязные куски и разные имена не склеиваются в меньшее число линий, чем допускают концы.",
+        "expect": [
+          {"none": {"event": "WATER.MERGE", "detail.missing_lines": {"gt": 0}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Есть подтверждённый случай успешной склейки нескольких кусков в одну линию.",
+        "expect": [
+          {"match": {"event": "WATER.MERGE", "detail.joined_multipiece": true}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0003": {
+    "text": "Направление течения выбирается пятью правилами; в результате всегда есть flow_chosen, flow_rule и flow_confidence; правило 4 означает конфликт DEM и OSM, даёт low-уверенность и выбирает OSM; знак уклона DEM согласован с flow_dem_dir.",
+    "source": "README.md, раздел «Вода», строка «Направление течения»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Поля правила течения присутствуют и внутренне согласованы для каждого измеренного водотока.",
+        "expect": [
+          {"match": {"event": "WATER.METRIC", "detail.flow_rule_valid": true}, "min": 1},
+          {"none": {"event": "WATER.METRIC", "detail.flow_violation": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Правило 4 (конфликт) всегда имеет confidence=low и выбирает OSM-направление.",
+        "expect": [
+          {"none": {"event": "WATER.METRIC", "detail.rule4_violation": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0004": {
+    "text": "Изгиб определяется стороной участка относительно центра кривизны (inner/outer), радиус измеряется в метрах; прямой участок у участка — радиус больше 5 км или кривизна не определена.",
+    "source": "README.md, раздел «Вода», строки «Обнимает или отворачивается» и «Прямой участок у участка»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "straight_at_site соответствует порогу радиуса 5 км для воды в пределах 2 км от участка.",
+        "expect": [
+          {"none": {"event": "WATER.METRIC", "detail.straight_violation": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "bend принимает только значения inner, outer или null.",
+        "expect": [
+          {"none": {"event": "WATER.METRIC", "detail.bend_invalid": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0005": {
+    "text": "Петля задаётся отношением длины по руслу к разрыву при разнесении по длине не менее 1.5 км; петлёй считается только участок при ratio >= 3 и нахождении участка внутри контура (site_inside), иначе bend_kind=bend. В результате петли присутствует site_inside.",
+    "source": "README.md, раздел «Вода», строки «Петля или изгиб» и «Излучина»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "У найденной пары gap/along/ratio согласованы и along не меньше 1500 м.",
+        "expect": [
+          {"none": {"event": "WATER.LOOP", "detail.found": true, "detail.ratio_violation": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Петля не должна обнаруживаться, когда участок находится снаружи контура петли.",
+        "expect": [
+          {"none": {"event": "WATER.LOOP", "detail.loop_outside": true}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "В описании петли присутствует поле site_inside.",
+        "expect": [
+          {"match": {"event": "WATER.LOOP", "detail.found": true, "detail.has_site_inside": true}, "min": 1}
+        ]
+      },
+      {
+        "id": "C4",
+        "text": "Если участок снаружи контура, bend_kind не может быть loop.",
+        "expect": [
+          {"none": {"event": "WATER.METRIC", "detail.loop_bend_outside_violation": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0006": {
+    "text": "Водные врата: enclosure = mean(бортов)/(width/2), closure_index = enclosure/(1+enclosure) в [0,1); при двух упёршихся сторонах closure_index=null и closure_reason=flat_valley; width_capped соответствует ненулевому capped_sides; closure_confidence всегда пишется и равна low при упоре или enclosure<0.05, high при enclosure>=0.2, иначе medium.",
+    "source": "docs/calc/water_mouth.md; docs/calc/invariants.md I-10",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Формулы enclosure и closure_index и диапазон closure_index соблюдаются.",
+        "expect": [
+          {"none": {"event": "WATER.MOUTH", "detail.present": true, "detail.formula_violation": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Флаг width_capped и причина flat_valley при двух упорах согласованы с capped_sides.",
+        "expect": [
+          {"none": {"event": "WATER.MOUTH", "detail.present": true, "detail.cap_violation": true}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "closure_confidence присутствует у каждого результата водных врат.",
+        "expect": [
+          {"match": {"event": "WATER.MOUTH", "detail.present": true}, "min": 1},
+          {"none": {"event": "WATER.MOUTH", "detail.present": true, "detail.confidence_missing": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0007": {
+    "text": "Видимость ухода воды считается прямой видимостью по рельефу из точки участка с глазом 2 м; профиль не начинается вне сетки вместо участка.",
+    "source": "README.md, раздел «Вода», строка «Видимость ухода воды»; docs/calc/water_mouth.md",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Линия видимости не начинается в точке вне DEM, где значение рельефа отсутствует.",
+        "expect": [
+          {"none": {"event": "WATER.LOS", "detail.start_value_nan": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Для линии видимости используется высота глаза 2 м.",
+        "expect": [
+          {"match": {"event": "WATER.LOS", "detail.eye_m": {"eq": 2.0}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0008": {
+    "text": "Приливность определяется тегом OSM tidal у куска той же реки (включая алиасы имени), а при отсутствии тега — таблицей; без данных остаётся null.",
+    "source": "README.md, раздел «Вода», строка «Приливность»; src/geosite/water.py: _resolve_tidal_by_tags",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Если у куска той же нормализованной реки есть тег tidal=yes/no, итоговый tidal совпадает с ним.",
+        "expect": [
+          {"none": {"event": "WATER.TIDAL", "detail.mismatch": true}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Проверка тегов приливности реально выполнялась хотя бы для одного водотока.",
+        "expect": [
+          {"match": {"event": "WATER.TIDAL", "detail.checked": {"gte": 1}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0009": {
+    "text": "В water.geojson геометрия с тем же id, что у объекта воды в пакете, должна быть геометрией именно этого объекта, а не соседнего.",
+    "source": "README.md, раздел «Вода» о water.geojson; src/geosite/cli.py: комментарий W7 в _measure_water",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Минимальное расстояние от участка до геометрии совпадает с nearest_m объекта.",
+        "expect": [
+          {"none": {"event": "CLI.WATER", "detail.geometry_mismatch_count": {"gt": 0}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "У каждого объекта воды есть геометрия с его id.",
+        "expect": [
+          {"none": {"event": "CLI.WATER", "detail.geometry_missing_count": {"gt": 0}}}
+        ]
+      },
+      {
+        "id": "C3",
+        "text": "Сценарий измерения воды содержит как минимум два объекта для сопоставления геометрий.",
+        "expect": [
+          {"match": {"event": "CLI.WATER", "detail.water_count": {"gte": 2}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0010": {
+    "text": "Слияния — это пересечения или общие узлы разных водотоков; для каждого указываются расстояние и гора, расстояние не превышает радиус поиска.",
+    "source": "README.md, раздел «Вода», строка «Слияния»; src/geosite/water.py: find_confluences",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Все записи слияний полны и лежат в пределах заданного радиуса.",
+        "expect": [
+          {"none": {"event": "WATER.CONFLUENCE", "detail.invalid_count": {"gt": 0}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "В тестах действительно найдено хотя бы одно слияние.",
+        "expect": [
+          {"match": {"event": "WATER.CONFLUENCE", "detail.total_links": {"gte": 1}}, "min": 1}
+        ]
+      }
+    ]
+  },
+  "REQ-0011": {
+    "text": "Ось по модели при отсутствии фасада направлена фасадом противоположно главной возвышенности мезо-охвата (кольцо 2–8 км).",
+    "source": "README.md, раздел «Использование»: модель оси; src/geosite/cli.py: _model_facing",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Фасад по модели ровно противоположен направлению на сектор с максимальным превышением в кольце 2–8 км.",
+        "expect": [
+          {"match": {"event": "CLI.MODEL_FACING", "detail.diff_deg": {"gte": 0}}, "min": 1},
+          {"none": {"event": "CLI.MODEL_FACING", "detail.diff_deg": {"gt": 0.1}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0012": {
+    "text": "В результате измерения воды одна река даёт одну запись, а список отсортирован по nearest_m.",
+    "source": "src/geosite/water.py: measure_water, _one_entry_per_name",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Среди итоговых записей нет повторяющихся имён/идентификаторов.",
+        "expect": [
+          {"none": {"event": "WATER.MEASURE", "detail.duplicate_names": {"gt": 0}}}
+        ]
+      },
+      {
+        "id": "C2",
+        "text": "Итоговый список отсортирован по возрастанию nearest_m.",
+        "expect": [
+          {"none": {"event": "WATER.MEASURE", "detail.sort_violation": true}}
+        ]
+      }
+    ]
+  },
+  "REQ-0013": {
+    "text": "Поле flow_agree у конкретного водотока означает согласие DEM-направления и OSM-направления этого водотока; при отсутствии одного из направлений оно не подменяется общим порогом по всем way.",
+    "source": "смысл пользовательского поля flow_agree в выводе geosite water; src/geosite/water.py: measure_feature, measure_water",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "flow_agree каждого водотока не перезаписывается общим логическим порогом доли way.",
+        "expect": [
+          {"match": {"event": "WATER.MEASURE", "detail.flow_agree_checked": {"gte": 1}}, "min": 1},
+          {"none": {"event": "WATER.MEASURE", "detail.flow_agree_violation": {"gt": 0}}}
+        ]
+      }
+    ]
+  },
+  "REQ-0014": {
+    "text": "Профиль водных врат строится поперёк течения в точке выхода воды, а не поперёк хорды от ближайшей к участку точки русла к точке выхода.",
+    "source": "docs/calc/water_mouth.md, шаг 1; README.md, строка «Водные врата»",
+    "claims": [
+      {
+        "id": "C1",
+        "text": "Угол между направлением профиля и локальной касательной русла в точке выхода не превышает 15°.",
+        "expect": [
+          {"match": {"event": "WATER.METRIC", "detail.profile_angle_deg": {"gte": 0}}, "min": 1},
+          {"none": {"event": "WATER.METRIC", "detail.profile_angle_deg": {"gt": 15}}}
+        ]
+      }
+    ]
+  }
+}

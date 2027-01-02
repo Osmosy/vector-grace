@@ -1,0 +1,5 @@
+{
+  "REQ-0001#C1": "sea.detect нарушает правило согласия №1 (README и docs/calc/sea.md: «есть любой признак OSM → present: true»). Полигон natural=bay без второго признака выбрасывается из evidence (ветка corroborated/dropped), и при evidence_available пакет отвечает present: false — «моря нет» вместо документированного true. Нынешний тест test_bay_polygon_without_coastline_is_sea проходит только потому, что в нём подмешан снимок wc_share=0.35, дающий подтверждение.",
+  "REQ-0002#C1": "Порядок старшинства вида моря противоречит документации: README и docs/calc/sea.md обещают harbour → lagoon → bay → estuary → ocean (гавань старше залива), в коде KIND_PRIORITY = [bay, harbour, lagoon, estuary, ocean] — залив всегда побеждает гавань.",
+  "REQ-0003#C1": "Признак tidal проверяется по coast_m (расстояние, измеренное в круге 8 км) с порогом 15 км. Если берег дальше 8 км, coast_m = None даже при найденном wide-береге на 9–15 км (coast_wide_m), и приливная вода не засчитывается — хотя docs/calc/sea.md требует «берег в 15 км», а coastline_wide именно это и устанавливает (случай Сингапура)."
+}

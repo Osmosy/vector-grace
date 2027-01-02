@@ -1,0 +1,9 @@
+{
+  "REQ-0002#C4": "polygon_features проверяет только замкнутость координат и не смотрит на geom/теги: замкнутая линия русла с area=no принимается за полигон, поэтому sector_water_share даёт ей площадь и долю воды.",
+  "REQ-0003#C1": "polygon_features оставляет замкнутую линию русла area=no, потому что для неё достаточно совпадения первой и последней точек; тип геометрии и отсутствие площади не проверяются.",
+  "REQ-0010#C1": "_crossings_with_circle проверяет только смену знака (da-radius)*(db-radius) на концах отрезка и пропускает отрезок, у которого обе вершины вне круга, но сам отрезок проходит через круг; crossings_2km получается 0 вместо 2.",
+  "REQ-0011#C1": "measure_feature вызывает _line_of_sight с начальной точкой np.zeros(2) вместо site_xy, поэтому видимость считается из начала координат UTM, а не из точки участка.",
+  "REQ-0012#C1": "water_pack.to_objects при сборке confluences копирует только with, dist_m, mountain и выбрасывает kind слияния.",
+  "REQ-0012#C2": "water_pack.to_objects не передаёт bend_kind из WaterMetrics в WaterObject, поэтому поле bend_kind теряется в пакете.",
+  "REQ-0012#C3": "water_pack.to_objects не передаёт dem_reason, dem_slope_m_per_km и dem_slope_snr из WaterMetrics в WaterObject, поэтому причина и уклон по рельефу теряются в пакете."
+}
