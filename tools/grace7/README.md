@@ -4,6 +4,8 @@
 
 Зависимостей нет: Python 3.10+, только stdlib. Коды выхода те же, что в `registry/`: `0` чисто (предупреждения допустимы), `1` блокирующие находки, `2` плохой вход.
 
+Впервые здесь? Начни с [практики на примере mini](examples/practice/README.md): четыре шага, ответы проверяет команда.
+
 ## Команды
 
 | Команда | Что делает |
@@ -123,7 +125,7 @@ Rattle (Anthropic, декабрь 2026) не доверяет генератор
 ## Проверка
 
 ```bash
-python3 -m unittest discover -s tests -t .     # 188 тестов
+python3 -m unittest discover -s tests -t .     # 193 теста
 python3 grace7.py --root examples/mini lint --profile strict
 python3 grace7.py --root examples/mini trace --log examples/mini/logs/run.jsonl
 python3 grace7.py --root examples/mini sabotage --scenario "python3 $PWD/examples/run_mini.py {root}"

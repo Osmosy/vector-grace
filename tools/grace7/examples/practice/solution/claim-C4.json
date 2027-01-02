@@ -1,0 +1,17 @@
+{
+  "id": "C4",
+  "text": "Если хотя бы одна попытка удалась, файл загружен, и контрольная сумма совпала",
+  "check": "test",
+  "why_check": "итог виден в записи о завершении загрузки",
+  "depends_on": ["C1"],
+  "shows": "outcome",
+  "expect": [
+    {"match": {"event": "UPL.DONE", "detail.checksum_match": true}, "min": 1},
+    {"none": {"event": "UPL.DONE", "detail.checksum_match": false}}
+  ],
+  "counterexample": {
+    "text": "загрузка завершена, а сумма не совпала",
+    "log": [{"event": "UPL.DONE", "detail": {"checksum_match": false}}]
+  },
+  "tests": ["tests/test_upload.py::test_file_is_in_storage_after_a_failed_attempt"]
+}
